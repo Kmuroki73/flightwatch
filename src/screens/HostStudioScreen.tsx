@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Building2, Camera, CheckCircle2, CircleAlert, Home, ImagePlus, Loader2, Pause, Plus, Send, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Building2, Camera, CheckCircle2, CircleAlert, Home, ImagePlus, Loader2, Pause, Send, Trash2 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
@@ -35,7 +35,7 @@ export function HostStudioScreen({ session, onOpenAccount }: { session:Session|n
         address:form.address.trim(),property_type:form.property_type,currency:form.currency,nightly_rate:Number(form.nightly_rate),
         bedrooms:Number(form.bedrooms),bathrooms:Number(form.bathrooms),max_guests:Number(form.max_guests),
         amenities:form.amenities.split(',').map(x=>x.trim()).filter(Boolean),host_type:form.host_type,host_display_name:form.host_display_name.trim()||session.user.email?.split('@')[0]||'Songa host',
-        contact_email:form.contact_email.trim(),available:form.available,status:'published'
+        contact_email:form.contact_email.trim(),available:form.available,status:'draft'
       }).select('id').single();
       if(insertError)throw insertError;
       const uploaded=[];
@@ -49,6 +49,8 @@ export function HostStudioScreen({ session, onOpenAccount }: { session:Session|n
       }
       const {error:imageError}=await supabase.from('songa_home_images').insert(uploaded);
       if(imageError)throw imageError;
+      const {error:publishError}=await supabase.from('songa_homes').update({status:'published'}).eq('id',home.id).eq('owner_id',session.user.id);
+      if(publishError)throw publishError;
       setNotice('Your property is published and now appears in Songa Homes discovery.');
       setForm(initial);setFiles([]);await load();
     }catch(err){
