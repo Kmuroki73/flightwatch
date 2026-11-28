@@ -3,7 +3,7 @@ import remarkGfm from 'remark-gfm';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, Bell, Bot, ChevronRight, CircleAlert, Clock3, Compass, Filter,
-  Eye, EyeOff, Globe2, Heart, Info, LocateFixed, MessageCircle, Menu, Moon, Plane, PlaneTakeoff, Radar, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, Ticket, X,
+  Eye, EyeOff, Globe2, Heart, Home, Building2, Info, LocateFixed, MessageCircle, Menu, Moon, Plane, PlaneTakeoff, Radar, Search, ShieldAlert, ShieldCheck, Sparkles, Sun, Ticket, X,
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { AirportsScreen as AirportBoardScreen } from '@/screens/AirportBoard';
@@ -13,6 +13,8 @@ import { WhatsAppCompanionScreen } from '@/screens/WhatsAppCompanionScreen';
 import { LiveDeskScreen } from '@/screens/LiveDeskScreen';
 import { WorkspaceScreen } from '@/screens/WorkspaceScreen';
 import { CommerceScreen } from '@/screens/CommerceScreen';
+import { HomesScreen } from '@/screens/HomesScreen';
+import { HostStudioScreen } from '@/screens/HostStudioScreen';
 import { DashboardScreen } from '@/screens/DashboardScreen';
 import { flightProvider, FlightProviderError } from '@/lib/flightProvider';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
@@ -31,6 +33,8 @@ const navItems: { id: Screen; label: string; icon: typeof Plane }[] = [
   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
   { id: 'workspace', label: 'Trip tools', icon: Compass },
   { id: 'commerce', label: 'Travel services', icon: Ticket },
+  { id: 'homes', label: 'Songa Homes', icon: Home },
+  { id: 'host', label: 'Host Studio', icon: Building2 },
   { id: 'live-desk', label: 'Live desk', icon: Activity },
 ];
 
@@ -283,6 +287,8 @@ function App() {
         {screen === 'companion' && <CompanionScreen flight={selectedFlight} session={session} onOpenFlight={() => selectedFlight ? openFlight(selectedFlight) : goTo('home')} />}
         {screen === 'whatsapp' && <WhatsAppCompanionScreen session={session} onOpenFlight={openFlight} onOpenAccount={() => goTo('account')} />}
         {screen === 'commerce' && <CommerceScreen session={session} selectedFlight={selectedFlight} onOpenAccount={() => goTo('account')} />}
+        {screen === 'homes' && <HomesScreen session={session} selectedFlight={selectedFlight} onOpenAccount={() => goTo('account')} />}
+        {screen === 'host' && <HostStudioScreen session={session} onOpenAccount={() => goTo('account')} />}
         {screen === 'account' && <AccountScreen session={session} authReady={authReady} onSessionChange={setSession} onBack={() => goTo('home')} />}
       </main>
       <nav className="mobile-bottom-nav" aria-label="Quick navigation">
