@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowUpRight, Building2, Camera, CheckCircle2, CircleAlert, Home, ImagePlus, Loader2, Pause, Send, Trash2 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
@@ -23,7 +23,7 @@ export function HostStudioScreen({ session, onOpenAccount }: { session:Session|n
     setLoading(false);
   };
   useEffect(()=>{void load();},[session?.user.id]);
-  const publish=async(e:React.FormEvent)=>{
+  const publish=async(e:FormEvent)=>{
     e.preventDefault();setError('');setNotice('');
     if(!session||!supabase){setError('Sign in before publishing a property.');return;}
     if(files.length===0){setError('Add at least one property photo before publishing.');return;}
