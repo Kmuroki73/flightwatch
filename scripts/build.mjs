@@ -1,0 +1,121 @@
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(ROOT, 'dist');
+const ASSETS = path.join(DIST, 'assets');
+const today = new Date().toISOString().slice(0, 10);
+
+const pages = [
+  { path: '/', title: 'Songa | Flight Intelligence, Travel Planning & SongaHomes', description: 'Track flights, receive travel updates and discover accommodation in Kenya and around the world. One intelligent travel companion.', heading: 'Know your journey. Find your stay.', body: 'Search a flight, keep it in view, and discover a place to stay at your destination. Songa connects flight intelligence, travel assistance and SongaHomes.', links: [['/flights/search','Search flight status'],['/homes','Explore SongaHomes'],['/host','List a property for free']] },
+  { path: '/flights/search', title: 'Live Flight Search & Flight Status | Songa', description: 'Search flight numbers, review provider-backed flight status and keep your journey in view with Songa Flight Intelligence.', heading: 'Find your flight. Know what is happening.', body: 'Search a flight number and travel date to request the latest available information from Songa’s configured aviation provider. Data availability depends on the airline, route and provider coverage.', links: [['/my-journeys','My Flight Watch'],['/disruptions','Flight disruption guidance'],['/ai','Ask Songa AI']] },
+  { path: '/disruptions', title: 'Flight Delays & Disruption Information | Songa', description: 'Understand provider-reported flight status changes and practical next steps. Confirm operational changes with your airline.', heading: 'When plans change, get clarity.', body: 'Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.', links: [['/flights/search','Search a flight'],['/services','Travel assistance'],['/ai','Ask Songa AI']] },
+  { path: '/ai', title: 'Songa AI Travel Companion | Songa', description: 'Ask Songa about a flight, travel disruption, destination or accommodation. AI guidance uses connected information where available.', heading: 'A clearer next move for your journey.', body: 'Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.', links: [['/flights/search','Flight search'],['/homes','Find a stay'],['/services','Travel services']] },
+  { path: '/homes', title: 'SongaHomes | Find Apartments, Rentals & Holiday Homes', description: 'Discover short stays, furnished apartments, holiday homes, hotels and long-term rentals in Kenya and worldwide. Free property listings at launch.', heading: 'Find a place. Make yourself at home.', body: 'Explore apartments, bedsitters, furnished rentals, holiday homes, guest houses and hotels in Kenya and international destinations. Listings are free for hosts during the launch period. Contact hosts or continue to an authorised accommodation partner.', links: [['/homes/kenya','Homes across Kenya'],['/homes/short-stays','Short stays'],['/homes/rentals','Long-term rentals'],['/host','List your property free']] },
+  { path: '/homes/kenya', title: 'Homes & Rentals in Kenya | SongaHomes', description: 'Explore apartments, Airbnb-style stays, furnished rentals and holiday homes across Kenya. Free property listings for hosts.', heading: 'Discover homes across Kenya.', body: 'Search apartments, bedsitters, furnished rentals, holiday homes and short stays across Kenya’s counties, cities, estates and neighbourhoods.', links: [['/homes/nairobi','Nairobi apartments'],['/homes/mombasa','Mombasa stays'],['/homes/meru','Meru homes'],['/host','List a property free']] },
+  { path: '/homes/nairobi', title: 'Apartments & Short Stays in Nairobi | SongaHomes', description: 'Discover Nairobi apartments, furnished rentals, short stays and homes. Browse listings and contact hosts directly.', heading: 'Find your Nairobi stay.', body: 'Explore furnished apartments, short-stay accommodation, bedsitters and long-term rentals across Nairobi. Search by property type, location and price.', links: [['/homes','All SongaHomes listings'],['/homes/short-stays','Short stays'],['/homes/rentals','Long-term rentals']] },
+  { path: '/homes/mombasa', title: 'Holiday Homes & Rentals in Mombasa | SongaHomes', description: 'Explore Mombasa holiday homes, apartments, furnished rentals and coastal stays.', heading: 'Find a coastal stay in Mombasa.', body: 'Discover apartments, holiday homes and short stays in Mombasa and surrounding coastal areas. Listing details, rates and availability are supplied by hosts or approved partners.', links: [['/homes','Explore all homes'],['/homes/short-stays','Short stays'],['/host','List your property']] },
+  { path: '/homes/meru', title: 'Homes & Rentals in Meru | SongaHomes', description: 'Discover homes, furnished apartments and short stays in Meru and surrounding towns.', heading: 'Find a place in Meru.', body: 'Explore local rentals, furnished apartments, guest accommodation and short stays around Meru. Hosts can list properties for free during launch.', links: [['/homes/kenya','Explore Kenya'],['/homes/rentals','Long-term rentals'],['/host','List your property']] },
+  { path: '/homes/kisumu', title: 'Apartments & Rentals in Kisumu | SongaHomes', description: 'Discover apartments, furnished rentals, short stays and houses in Kisumu, Kenya.', heading: 'Find your Kisumu stay.', body: 'Explore apartments, furnished rentals, family homes and short stays around Kisumu. Confirm pricing and availability with the property host.', links: [['/homes/kenya','Explore Kenya'],['/homes/rentals','Long-term rentals'],['/host','List a property free']] },
+  { path: '/homes/nakuru', title: 'Apartments & Rentals in Nakuru | SongaHomes', description: 'Explore apartments, houses, short stays and furnished rentals in Nakuru, Kenya.', heading: 'Find a place in Nakuru.', body: 'Browse property listings in Nakuru and nearby areas. Search short stays, furnished accommodation and long-term rental homes.', links: [['/homes/kenya','Explore Kenya'],['/homes/short-stays','Short stays'],['/host','List a property free']] },
+  { path: '/homes/kiambu', title: 'Homes & Rentals in Kiambu County | SongaHomes', description: 'Browse apartments, rentals and family homes in Kiambu County, Kenya.', heading: 'Find a home in Kiambu County.', body: 'Discover rental apartments, family houses and furnished stays across Kiambu County. Listing availability is supplied by the host.', links: [['/homes/nairobi','Nairobi homes'],['/homes/kenya','Explore Kenya'],['/host','List a property free']] },
+  { path: '/homes/nyeri', title: 'Homes & Rentals in Nyeri | SongaHomes', description: 'Discover accommodation, apartments and rentals in Nyeri, Kenya.', heading: 'Find a place in Nyeri.', body: 'Browse furnished accommodation, rentals and short stays in Nyeri and the surrounding highlands.', links: [['/homes/kenya','Explore Kenya'],['/homes/meru','Meru homes'],['/host','List a property free']] },
+  { path: '/homes/nanyuki', title: 'Holiday Homes & Rentals in Nanyuki | SongaHomes', description: 'Explore holiday homes, furnished apartments and stays in Nanyuki, Kenya.', heading: 'Find your Nanyuki stay.', body: 'Discover holiday homes, cottages, furnished rentals and accommodation around Nanyuki. Confirm details with the listing host.', links: [['/homes/kenya','Explore Kenya'],['/homes/nyeri','Nyeri homes'],['/host','List a property free']] },
+  { path: '/homes/naivasha', title: 'Holiday Homes & Rentals in Naivasha | SongaHomes', description: 'Discover holiday homes, cottages and furnished stays in Naivasha, Kenya.', heading: 'Find a Naivasha escape.', body: 'Explore cottages, holiday homes, apartments and furnished stays around Naivasha and Lake Naivasha.', links: [['/homes/kenya','Explore Kenya'],['/homes/short-stays','Short stays'],['/host','List a property free']] },
+  { path: '/homes/kilifi', title: 'Holiday Homes & Rentals in Kilifi | SongaHomes', description: 'Browse coastal holiday homes, apartments and rentals in Kilifi, Kenya.', heading: 'Find a coastal stay in Kilifi.', body: 'Explore coastal holiday homes, rentals and short stays in Kilifi. Property details and availability are provided by hosts or approved partners.', links: [['/homes/mombasa','Mombasa stays'],['/homes/short-stays','Short stays'],['/host','List a property free']] },
+  { path: '/homes/diani', title: 'Diani Beach Holiday Homes & Stays | SongaHomes', description: 'Discover holiday apartments, villas and short stays around Diani Beach, Kenya.', heading: 'Find your Diani escape.', body: 'Browse holiday apartments, private villas and short stays in Diani Beach and the South Coast.', links: [['/homes/mombasa','Coastal stays'],['/homes/short-stays','Short stays'],['/host','List a property free']] },
+  { path: '/homes/watamu', title: 'Watamu Holiday Homes & Stays | SongaHomes', description: 'Explore holiday homes, villas and short stays in Watamu, Kenya.', heading: 'Find your Watamu stay.', body: 'Discover beach houses, holiday villas and short stays around Watamu. Confirm dates, rates and house rules directly with the host.', links: [['/homes/kilifi','Kilifi homes'],['/homes/short-stays','Short stays'],['/host','List a property free']] },
+  { path: '/homes/short-stays', title: 'Short-Stay Apartments & Holiday Homes | SongaHomes', description: 'Browse short-stay apartments, holiday homes, furnished rentals and guest houses in Kenya and internationally.', heading: 'Stay a night, a week or longer.', body: 'Find short stays and holiday accommodation across Kenya and destinations worldwide. Confirm dates, prices and house rules directly with the host or partner.', links: [['/homes','Browse all homes'],['/homes/nairobi','Nairobi stays'],['/homes/mombasa','Mombasa stays']] },
+  { path: '/homes/rentals', title: 'Long-Term Rentals & Houses | SongaHomes', description: 'Explore apartments, houses, bedsitters and long-term rental listings across Kenya and international destinations.', heading: 'A home for the next chapter.', body: 'Browse rental listings for apartments, bedsitters, studios, family homes and furnished monthly stays. Filter by location, property type and budget.', links: [['/homes/kenya','Homes in Kenya'],['/homes/nairobi','Nairobi rentals'],['/host','List a rental free']] },
+  { path: '/host', title: 'List Your Property for Free | SongaHomes Hosts', description: 'List apartments, holiday homes, furnished rentals and guest houses for free on SongaHomes. Reach travellers from Kenya and worldwide.', heading: 'List your property for free.', body: 'SongaHomes gives property owners and agents a place to present accommodation to travellers. Create an account, add property details and photographs, and submit your listing for review.', links: [['/homes','Discover SongaHomes'],['/homes/kenya','Browse Kenya homes'],['/about','About Songa']] },
+  { path: '/services', title: 'Travel Services & Assistance | Songa', description: 'Explore travel assistance and partner services connected to flight intelligence and your journey.', heading: 'Helpful services for the moments around your flight.', body: 'Explore travel assistance, accommodation discovery and approved partner services. Affiliate relationships are labelled, and referral clicks are not confirmed bookings or revenue.', links: [['/disruptions','Flight disruption information'],['/homes','SongaHomes'],['/flights/search','Flight search']] },
+  { path: '/connect', title: 'Songa Connect | Travel & Accommodation Partners', description: 'Partner with Songa to reach travellers through accommodation discovery, guest enquiries and flight-aware arrival coordination.', heading: 'A better arrival for every guest.', body: 'Songa Connect is the partner layer for property hosts, accommodation providers and transfer businesses. Contact Songa to discuss a listing or a partner pilot.', links: [['/host','Host Studio'],['/homes','SongaHomes'],['mailto:partners@songa.co.ke','Contact Songa partnerships']] },
+  { path: '/about', title: 'About Songa | Journey Intelligence', description: 'Songa connects flight intelligence, travel guidance and accommodation discovery for travellers in Kenya and around the world.', heading: 'The journey is more than the flight.', body: 'Songa brings together flight status information, travel guidance and accommodation discovery. The product is designed for travellers in Kenya and international markets, with free property listings during launch.', links: [['/flights/search','Flight intelligence'],['/homes','SongaHomes'],['/host','List a property']] },
+  { path: '/privacy', title: 'Privacy & Data Use | Songa', description: 'Learn how Songa handles account details, flight watches, property enquiries, advertising preferences and personalisation.', heading: 'Your journey information remains yours.', body: 'Songa uses account details, saved flights, travel preferences, property listings and enquiries to provide the services requested. Personal itineraries are not sold to advertisers. Read the full privacy notice in the application and contact privacy@songa.co.ke for privacy requests.', links: [['/about','About Songa'],['/homes','SongaHomes'],['/account','Account']] },
+  { path: '/terms', title: 'Terms of Use | Songa', description: 'Terms for using Songa flight intelligence, SongaHomes property discovery, partner referrals and enquiries.', heading: 'Using Songa.', body: 'Songa provides flight information from configured third-party providers and property details supplied by hosts or approved partners. Songa does not guarantee flight operations, property availability, pricing or booking outcomes. Confirm important details with airlines, hosts and booking partners.', links: [['/privacy','Privacy'],['/flights/search','Flight search'],['/homes','SongaHomes']] }  ,{ path: '/my-journeys', title: 'My Journeys & Flight Watch | Songa', description: 'View flights saved to your private Songa account and review the latest available provider information.', heading: 'Your watched flights, in one place.', body: 'Sign in to review your saved flights and the most recent information available from the configured flight provider.', links: [['/flights/search','Search a flight'],['/account','Sign in']] , noindex: true }
+  ,{ path: '/account', title: 'Sign In or Create an Account | Songa', description: 'Access your Songa flight watchlist, saved journeys, property enquiries and host tools.', heading: 'Your Songa account.', body: 'Sign in or create an account to use private flight watch and property host features.', links: [['/privacy','Privacy'],['/terms','Terms']] , noindex: true }
+  ,{ path: '/calendar', title: 'Travel Calendar | Songa', description: 'Keep your saved flight journeys organised with Songa.', heading: 'Your travel at a glance.', body: 'Sign in to see your saved journeys in your Songa calendar.', links: [['/my-journeys','My journeys'],['/account','Sign in']] , noindex: true }
+  ,{ path: '/profile', title: 'Traveller Profile & Preferences | Songa', description: 'Manage your home airport, preferred currency and travel interests in your private Songa profile.', heading: 'Your journey, your preferences.', body: 'Manage the details used to personalise your own Songa experience. This private area is not indexed.', links: [['/my-journeys','My journeys'],['/privacy','Privacy']] , noindex: true }
+  ,{ path: '/whatsapp', title: 'WhatsApp Flight Alerts | Songa', description: 'Connect WhatsApp to receive Songa flight updates after verifying your number and enabling notifications.', heading: 'Flight updates on WhatsApp.', body: 'Connect and verify your number, then choose which flight notifications you want. This private area is not indexed.', links: [['/my-journeys','My journeys'],['/privacy','Privacy']] , noindex: true }
+  ,{ path: '/admin/homes', title: 'SongaHomes Property Administration', description: 'Private SongaHomes operations workspace.', heading: 'Property operations.', body: 'This workspace is available only to authorised SongaHomes administrators.', links: [['/homes','SongaHomes']] , noindex: true }
+  ,{ path: '/admin/revenue', title: 'Songa Commercial Intelligence', description: 'Private Songa commercial attribution and verified revenue workspace.', heading: 'Revenue, with receipts.', body: 'This workspace is available only to authorised Songa administrators.', links: [['/about','About Songa']] , noindex: true }
+
+];
+
+await rm(DIST, { recursive: true, force: true });
+await mkdir(ASSETS, { recursive: true });
+await cp(path.join(ROOT,'src','index.html'), path.join(DIST,'index.html'));
+await cp(path.join(ROOT,'src','styles.css'), path.join(ASSETS,'app.css'));
+await cp(path.join(ROOT,'src','app.js'), path.join(ASSETS,'app.js'));
+await cp(path.join(ROOT,'public'), DIST, { recursive: true, filter: (src) => !src.endsWith('config.js') });
+
+const publicConfig = {
+  supabaseUrl: process.env.VITE_SUPABASE_URL || '',
+  supabaseAnonKey: process.env.VITE_SUPABASE_ANON_KEY || '',
+  flightSearchFunction: process.env.VITE_FLIGHT_SEARCH_FUNCTION || 'flight-search',
+  aiFunction: process.env.VITE_SONGA_AI_FUNCTION || 'songa-ai-assistant',
+  whatsappLinkFunction: process.env.VITE_WHATSAPP_LINK_FUNCTION || 'whatsapp-link',
+  planBHomesUrl: process.env.VITE_PLANB_HOMES_URL || '',
+  airhelpUrl: process.env.VITE_AIRHELP_URL || '',
+  bookingAffiliateUrl: process.env.VITE_BOOKING_AFFILIATE_URL || '',
+  adsenseClient: process.env.VITE_ADSENSE_CLIENT || '',
+  adsenseHomesSlot: process.env.VITE_ADSENSE_HOMES_SLOT || '',
+  adsenseTravelSlot: process.env.VITE_ADSENSE_TRAVEL_SLOT || '',
+  // Must remain false until an appropriate certified CMP/consent flow has been integrated and verified.
+  adsenseCmpReady: process.env.VITE_ADSENSE_CMP_READY === 'true',
+  supportWhatsApp: process.env.VITE_SUPPORT_WHATSAPP || '',
+  googleSiteVerification: process.env.VITE_GOOGLE_SITE_VERIFICATION || '',
+  ga4MeasurementId: process.env.VITE_GA4_ID || ''
+};
+await writeFile(path.join(DIST,'config.js'), `window.SONGA_CONFIG = ${JSON.stringify(publicConfig, null, 2)};\n`);
+
+const base = await readFile(path.join(DIST,'index.html'),'utf8');
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fallback = (page) => {
+  const links = (page.links||[]).map(([href,label]) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join('');
+  return `<main id="main-content" class="seo-fallback"><article><p><strong>Songa · Journey Intelligence</strong></p><h1>${escapeHtml(page.heading)}</h1><p>${escapeHtml(page.body)}</p><nav aria-label="Related Songa pages"><ul>${links}</ul></nav><p><a href="/">Return to Songa homepage</a></p></article></main>`;
+};
+for (const page of pages) {
+  const route = page.path;
+  const canonical = `https://songa.co.ke${route === '/' ? '/' : route}`;
+  let html = base
+    .replace(/<title>.*?<\/title>/s, `<title>${escapeHtml(page.title)}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(">)/, `$1${escapeHtml(page.description)}$2`)
+    .replace(/(<meta property="og:title" content=")[^"]*(">)/, `$1${escapeHtml(page.title)}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(">)/, `$1${escapeHtml(page.description)}$2`)
+    .replace(/(<meta property="og:url" content=")[^"]*(">)/, `$1${escapeHtml(canonical)}$2`)
+    .replace(/(<link rel="canonical" href=")[^"]*(">)/, `$1${escapeHtml(canonical)}$2`)
+    .replace(/<meta name="robots"[^>]*>/i, `<meta name="robots" content="${page.noindex ? 'noindex,follow' : 'index,follow'}">`);
+  const appStart = html.indexOf('<div id="app"');
+  const scriptMarker = '<script type="module" src="/assets/app.js"></script>';
+  const scriptIndex = html.indexOf(scriptMarker, appStart);
+  if (appStart >= 0 && scriptIndex > appStart) {
+    html = html.slice(0, appStart) + `<div id="app">${fallback(page)}</div>\n  ` + html.slice(scriptIndex);
+  }
+  if (publicConfig.googleSiteVerification) {
+    html = html.replace('</head>', `  <meta name="google-site-verification" content="${escapeHtml(publicConfig.googleSiteVerification)}">\n</head>`);
+  }
+  const structured = {
+    '@context':'https://schema.org',
+    '@type': route.startsWith('/homes') ? 'CollectionPage' : 'WebPage',
+    name: page.title,
+    description: page.description,
+    url: canonical,
+    isPartOf: { '@id':'https://songa.co.ke/#website' },
+    publisher: { '@id':'https://songa.co.ke/#organization' }
+  };
+  html = html.replace('</head>', `  <script type="application/ld+json" id="songa-page-jsonld">${JSON.stringify(structured).replace(/</g,'\\u003c')}</script>\n</head>`);
+  const outDir = route === '/' ? DIST : path.join(DIST, route.slice(1));
+  await mkdir(outDir,{recursive:true});
+  await writeFile(path.join(outDir,'index.html'),html);
+}
+
+const sitemapPages = pages.filter(p => !p.noindex);
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map(p=>`  <url><loc>https://songa.co.ke${p.path==='/'?'/':p.path}</loc><lastmod>${today}</lastmod><changefreq>${p.path.startsWith('/homes')?'daily':'weekly'}</changefreq><priority>${p.path==='/'?'1.0':p.path==='/homes'||p.path==='/flights/search'?'0.9':'0.7'}</priority></url>`).join('\n')}\n</urlset>\n`;
+await writeFile(path.join(DIST,'sitemap.xml'),sitemap);
+await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: https://songa.co.ke/sitemap.xml\n`);
+await writeFile(path.join(DIST,'_redirects'), `# Static SEO routes are emitted as route/index.html and take precedence.\n/* /index.html 200\n`);
+await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml'],exclude:[]},null,2)+'\n');
+await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
+console.log(`Songa 3.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
