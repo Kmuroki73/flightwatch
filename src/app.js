@@ -490,7 +490,9 @@ function homesPage() {
     <div class="stay-desk-trust"><span>✦ Built for travellers worldwide</span><span>◈ Direct host contact</span><span>⌂ Homes, stays & rentals</span><span>✧ Plan B Rentals · Germany</span></div>
   </div></section>
   <section class="stay-ai-band stay-ai-desk" id="stay-ai">
-    <div class="stay-ai-intro"><span class="stay-ai-orb">✦</span><div><div class="eyebrow">YOUR STAY DREAM</div><h2>Describe it. <em>Dream it.</em></h2><p>Tell us about the place, budget, people, dates, mood and the details that matter. No complicated forms.</p></div></div>
+    <div class="stay-ai-intro"><span class="stay-ai-orb">✦</span><div><div class="eyebrow">YOUR STAY DREAM</div><h2>Describe it. <em>Dream it.</em></h2><p>Tell us about the place, budget, people, dates, mood and the details that matter. No complicated forms.
+      <article class="stay-example-post" aria-label="Example of a traveller's stay request"><div class="stay-example-top"><span class="stay-example-avatar">J</span><div><strong>A future Songa traveller</strong><small>Stay request · Example</small></div><span class="stay-example-mark">✦ STAYS AI</span></div><p class="stay-example-copy">“We’re two adults and two kids heading to Meru for a family break. We’d love a clean, cosy 2-bedroom place, a kitchen, secure parking and somewhere the children can relax. 5 nights, around KSh 8,000 a night. If there’s a lovely view or a little outdoor space, even better!”</p><div class="stay-example-tags"><span>2 adults + 2 kids</span><span>2 bedrooms</span><span>5 nights</span><span>~ KSh 8,000 / night</span></div><div class="stay-example-foot"><span>♡ Just describe it naturally</span><span>Stays AI turns the details into a stay search ↗</span></div></article>
+    </div></div>
     <form data-form="stay-ai-search" class="stay-ai-form stay-dream-form">
       <label class="stay-brief-label" for="stay-brief">WHAT DOES YOUR IDEAL STAY LOOK LIKE?</label>
       <textarea id="stay-brief" name="stay_brief" rows="3" placeholder="I’m looking for a quiet two-bedroom home near the beach, for four people, with a kitchen and a pool. Around $80 a night…" required></textarea>
