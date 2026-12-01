@@ -14,7 +14,7 @@ insert into public.songa_homes (
 )
 select a.user_id,
   'Rongai Tsavo Sentinel Studio Apartment',
-  'A comfortable furnished studio apartment in Rongai, Tsavo Sentinel. The property video supplied to Songa shows a bright sleeping area, lounge seating, a window view, free Wi-Fi, kitchen facilities and a secure environment. Contact the host to confirm current availability, exact facilities and rates before travelling.',
+  'A comfortable furnished studio apartment in Rongai, Tsavo Sentinel. The property video supplied to Songa shows a bright sleeping area, lounge seating, a window view, free Wi-Fi, kitchen facilities and a secure environment. Contact the host on 0728 341 237 or 0727 406 519 to confirm current availability, exact facilities and rates before travelling.',
   'Rongai','Kenya','Tsavo Sentinel, Rongai','Studio','KES',null,
   0,1,2,array['Free Wi-Fi','Kitchen facilities','Secure environment','Furnished studio'],
   'individual','Rongai Tsavo Sentinel Host','host-enquiries@songa.co.ke',

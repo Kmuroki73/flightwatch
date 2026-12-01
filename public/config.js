@@ -6,7 +6,7 @@ window.SONGA_CONFIG = window.SONGA_CONFIG || {
   flightSearchFunction: "flight-search",
   aiFunction: "songa-ai-assistant",
   whatsappLinkFunction: "whatsapp-link",
-  planBHomesUrl: "",
+  planBHomesUrl: 'https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u=',
   airhelpUrl: "",
   bookingAffiliateUrl: "",
   carpoolingUrl: "",
