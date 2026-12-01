@@ -161,8 +161,9 @@ async function onRoute() {
   if (kind==='homes') await loadHomes();
   if (kind==='home-detail') await loadHomeDetail();
   if (kind==='watchlist') await loadWatchlist();
+  if (state.user) await loadTravellerProfile();
   if (kind==='home' || kind==='ai') {
-    if (state.user) await Promise.all([loadWatchlist(), loadTravellerProfile()]);
+    if (state.user) await loadWatchlist();
     await loadJourneyDiscovery();
   }
   if (kind==='host') await loadHostListings();
@@ -724,8 +725,18 @@ function whatsappPage() {
 async function loadTravellerProfile(){
   state.travellerProfile=null;
   if(!state.user||!READY)return;
-  try{const rows=await rest('songa_traveller_profiles',`select=user_id,display_name,home_airport,preferred_currency,travel_interests,updated_at&user_id=eq.${encodeURIComponent(state.user.id)}&limit=1`);state.travellerProfile=rows[0]||{preferred_currency:'KES',travel_interests:[]};}
-  catch(e){state.travellerProfile={preferred_currency:'KES',travel_interests:[]};state.notice='Travel preferences are not available until the personalisation migration is applied.';}
+  try{
+    const rows=await rest('songa_traveller_profiles',`select=user_id,display_name,home_airport,preferred_currency,travel_interests,updated_at&user_id=eq.${encodeURIComponent(state.user.id)}&limit=1`);
+    if(rows[0]){state.travellerProfile=rows[0];return;}
+    const metadataName=String(state.user.user_metadata?.full_name||state.user.user_metadata?.name||'').trim().slice(0,80);
+    const fallbackName=metadataName||String(state.user.email||'').split('@')[0].slice(0,80)||null;
+    const profile={user_id:state.user.id,display_name:fallbackName,home_airport:null,preferred_currency:'KES',travel_interests:[],updated_at:new Date().toISOString()};
+    const created=await rest('songa_traveller_profiles','',{method:'POST',body:profile,prefer:'resolution=merge-duplicates,return=representation'});
+    state.travellerProfile=created?.[0]||profile;
+  }catch(e){
+    state.travellerProfile={display_name:state.user.user_metadata?.full_name||null,preferred_currency:'KES',travel_interests:[]};
+    state.notice='Your account is signed in, but the traveller profile could not be synchronised. Check that the Songa personalisation migration is applied.';
+  }
 }
 async function loadWhatsAppStatus(){
   state.whatsappConnection=null;state.whatsappConfigured=false;
@@ -1017,7 +1028,7 @@ async function handleSubmit(event) {
       const mode=form.dataset.mode||'signin';const email=String(fd.get('email')||'').trim();const password=String(fd.get('password')||'');
       const data=await authRequest(mode==='signup'?`signup?redirect_to=${encodeURIComponent(location.origin+'/account')}`:'token?grant_type=password', {email,password});
       if(!data.access_token){notice('Account created. Check your email to confirm the address, then sign in.');return;}
-      state.user=data.user;notice(mode==='signup'?'Your Songa account is ready.':'Welcome back to Songa.');await onRoute();
+      state.user=data.user;await loadTravellerProfile();notice(mode==='signup'?'Your Songa account and traveller profile are ready.':'Welcome back to Songa. Your traveller profile has been refreshed.');await onRoute();
     }
     else if(kind==='host-property'){if(!state.user){routeTo('/account');throw new Error('Sign in before submitting a property.');}const wasEditing=Boolean(state.editingHome);await saveProperty(form,false,state.editingHome?.id||null);state.editingHome=null;await loadHostListings();notice(wasEditing?'Your changes have been saved and sent for review.':'Your free property listing has been submitted for Songa review.');render();}
     else if(kind==='admin-property'){if(!state.isHomesAdmin)throw new Error('Administrator permission is required.');const wasEditing=Boolean(state.editingHome);await saveProperty(form,true,state.editingHome?.id||null);state.editingHome=null;await checkAdmin('admin-homes');notice(wasEditing?'Property changes saved.':'Property saved to SongaHomes inventory.');render();}
