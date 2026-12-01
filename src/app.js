@@ -480,52 +480,49 @@ function disruptionsPage() {
 }
 function aiPage() { return journeyWorkspacePage(); }
 function homesPage() {
-  const f=state.homeFilters; const route=state.route;
-  const preset=route==='/homes/nairobi'?'Nairobi':route==='/homes/mombasa'?'Mombasa':route==='/homes/meru'?'Meru':'';
-  const presetType=route==='/homes/short-stays'?'Short stays':route==='/homes/rentals'?'Long-term rentals':'';
+  const f=state.homeFilters;
   const resultCount=state.homesLoaded?state.homes.length:'—';
-  return `<section class="stay-hero">
-    <div class="stay-hero-inner">
-      <div class="stay-hero-copy">
-        <div class="stay-kicker"><span class="stay-live-dot"></span> SONGA STAY INTELLIGENCE <span class="stay-kicker-divider">/</span> STAY AI</div>
-        <h1>Your next stay<br><em>starts with a smarter search.</em></h1>
-        <p>Find the right house, Airbnb-style escape, two-bedroom apartment or long-term rental — connected to where you’re going.</p>
-        <div class="stay-proof"><span>⌂ Kenya + worldwide</span><span>◈ Direct host enquiries</span><span>✦ Free listings at launch</span></div>
-        <div class="stay-hero-actions"><a class="btn btn-primary" href="#stay-ai" data-stay-scroll="true">Find my stay ↗</a><a class="stay-host-link" href="/host" data-route="/host">I have a property to list <b>↗</b></a></div>
+  return `<section class="stay-desk-hero"><div class="stay-desk-inner">
+    <div class="stay-kicker"><span class="stay-live-dot"></span> SONGAHOMES / STAY INTELLIGENCE</div>
+    <h1>Imagine the stay.<br><em>We’ll help you find it.</em></h1>
+    <p>Describe your ideal stay in everyday language. Start with a dream, a reference photo or your voice — then explore real published places.</p>
+    <div class="stay-desk-trust"><span>✦ Built for travellers worldwide</span><span>◈ Direct host contact</span><span>⌂ Homes, stays & rentals</span></div>
+  </div></section>
+  <section class="stay-ai-band stay-ai-desk" id="stay-ai">
+    <div class="stay-ai-intro"><span class="stay-ai-orb">✦</span><div><div class="eyebrow">YOUR STAY DREAM</div><h2>Describe it. <em>Dream it.</em></h2><p>Tell us about the place, budget, people, dates, mood and the details that matter. No complicated forms.</p></div></div>
+    <form data-form="stay-ai-search" class="stay-ai-form stay-dream-form">
+      <label class="stay-brief-label" for="stay-brief">WHAT DOES YOUR IDEAL STAY LOOK LIKE?</label>
+      <textarea id="stay-brief" name="stay_brief" rows="3" placeholder="I’m looking for a quiet two-bedroom home near the beach, for four people, with a kitchen and a pool. Around $80 a night…" required></textarea>
+      <div class="stay-upload-row">
+        <label class="stay-upload-control" for="stay-image-upload">＋ Add inspiration photo<input id="stay-image-upload" type="file" name="stay_image" accept="image/*" hidden></label>
+        <label class="stay-upload-control" for="stay-audio-upload">＋ Add voice note<input id="stay-audio-upload" type="file" name="stay_audio" accept="audio/*" hidden></label>
+        <button type="button" class="stay-upload-control" data-action="stay-voice">◎ Speak your stay</button>
       </div>
-      <div class="stay-hero-visual">
-        <div class="stay-hero-photo"></div>
-        <div class="stay-photo-label"><span>01 / STAY INTELLIGENCE</span><b>Feel at home, wherever you land.</b></div>
-        <div class="stay-floating-card"><span class="stay-float-icon">✦</span><div><small>YOUR STAY BRIEF</small><b>2-bedroom · Meru · Monthly</b><em>Matched against published listings</em></div></div>
-      </div>
-    </div>
-  </section>
-  <section class="stay-ai-band" id="stay-ai">
-    <div class="stay-ai-intro"><span class="stay-ai-orb">✦</span><div><div class="eyebrow">MEET STAY AI</div><h2>Tell us what <em>home looks like.</em></h2><p>Describe your stay in everyday language. Stay Intelligence turns your brief into filters across published SongaHomes listings.</p></div></div>
-    <form data-form="stay-ai-search" class="stay-ai-form">
-      <label class="stay-brief-label" for="stay-brief">YOUR STAY BRIEF</label>
-      <div class="stay-ai-input-row"><span class="stay-ai-input-icon">✦</span><input id="stay-brief" name="stay_brief" autocomplete="off" placeholder="e.g. A 2-bedroom Airbnb in Meru under KES 35,000 a month" required><button class="btn btn-primary">Find my stay ↗</button></div>
-      <div class="stay-prompt-row"><span>TRY:</span><button type="button" data-action="stay-brief-chip" data-brief="A 2-bedroom furnished apartment in Nairobi for monthly rent">2-bedroom in Nairobi</button><button type="button" data-action="stay-brief-chip" data-brief="An Airbnb short stay in Nanyuki">Airbnb in Nanyuki</button><button type="button" data-action="stay-brief-chip" data-brief="A family house in Meru with 3 bedrooms">Family house in Meru</button><button type="button" data-action="stay-brief-chip" data-brief="A bedsitter in Mombasa under KES 15,000 per month">Bedsitter under KES 15k</button></div>
-      <p class="stay-ai-disclaimer">Stay AI filters actual published listings using your brief. It does not invent properties or confirm availability.</p>
+      <div class="stay-attachment-note" id="stay-attachment-note">Type a description, attach a reference or use voice typing.</div>
+      <div class="stay-ai-submit-row"><button class="btn btn-primary">Find stays for me ↗</button><span>Matches are based on published SongaHomes listings.</span></div>
+      <div class="stay-prompt-row"><span>IDEAS:</span><button type="button" data-action="stay-brief-chip" data-brief="A cosy two-bedroom apartment in Meru for a family">Family stay in Meru</button><button type="button" data-action="stay-brief-chip" data-brief="A romantic safari stay near Maasai Mara">Safari escape</button><button type="button" data-action="stay-brief-chip" data-brief="A furnished apartment in Nairobi for one month">Monthly Nairobi stay</button></div>
     </form>
   </section>
-  <section class="stay-explore-band"><div class="stay-explore-title"><div><div class="eyebrow">EXPLORE STAYS</div><h2>Where are you <em>heading?</em></h2></div><span class="stay-listing-count"><b>${resultCount}</b> <small>published listings loaded</small></span></div>
-    <div class="stay-destination-chips"><a href="/homes/nairobi" data-route="/homes/nairobi">Nairobi <span>↗</span></a><a href="/homes/mombasa" data-route="/homes/mombasa">Mombasa <span>↗</span></a><a href="/homes/meru" data-route="/homes/meru">Meru <span>↗</span></a><a href="/homes/nanyuki" data-route="/homes/nanyuki">Nanyuki <span>↗</span></a><a href="/homes/naivasha" data-route="/homes/naivasha">Naivasha <span>↗</span></a><a href="/homes/kenya" data-route="/homes/kenya">All Kenya <span>↗</span></a><a href="/homes/rentals" data-route="/homes/rentals">Long-term rentals <span>↗</span></a></div>
+  <section class="stay-manual-section">
+    <div class="stay-manual-heading"><div><div class="eyebrow">PREFER TO SEARCH YOURSELF?</div><h2>Make it <em>your search.</em></h2><p>Start with the essentials. Refine your stay as you go.</p></div><span class="stay-listing-count"><b>${resultCount}</b><small>published stays</small></span></div>
+    <form data-form="homes-search" class="stay-manual-search">
+      <label>Where are you going?<input name="q" value="${esc(f.q||'')}" placeholder="City, area or destination"></label>
+      <label>Stay type<select name="type"><option value="">Any type</option>${PROPERTY_TYPES.map(t=>`<option ${f.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>How long?<select name="period"><option value="">Any duration</option><option value="night" ${f.period==='night'?'selected':''}>Nightly stay</option><option value="week" ${f.period==='week'?'selected':''}>Weekly</option><option value="month" ${f.period==='month'?'selected':''}>Monthly rental</option></select></label>
+      <label>Maximum budget<input name="max" type="number" min="0" value="${esc(f.max)}" placeholder="No limit"></label>
+      <label>Currency<select name="currency">${['KES','USD','EUR','GBP','TZS','UGX','AED'].map(c=>`<option ${String(f.currency||'KES').toUpperCase()===c?'selected':''}>${c}</option>`).join('')}</select></label>
+      <label>Bedrooms<input name="bedrooms" type="number" min="0" max="30" value="${esc(f.bedrooms)}" placeholder="Any"></label>
+      <label>Guests<input name="guests" type="number" min="1" max="50" value="${esc(f.guests)}" placeholder="Any"></label>
+      <button class="btn btn-primary">Search stays ↗</button>
+    </form>
   </section>
-  <section class="homes-results-section stay-results-section"><div class="results-head"><div><div class="eyebrow">THE SONGAHOMES COLLECTION</div><h2>${f.q||preset?`Stays around ${esc(f.q||preset)}`:'Find a place that fits your plans.'}</h2><p id="homes-count">${state.homesLoaded?`${state.homes.length} published listings`:'Loading published listings…'}</p></div><div class="stay-results-actions"><a class="btn btn-outline" href="/host" data-route="/host">List your property free ↗</a>${state.isHomesAdmin?'<a class="btn btn-primary" href="/admin/homes" data-route="/admin/homes">Manage inventory ↗</a>':''}</div></div>
-    <div class="stay-results-toolbar"><div class="stay-view-label"><span class="stay-view-dot"></span> LIVE LISTING INVENTORY</div><div class="stay-toolbar-shortcuts"><button type="button" data-action="homes-quick-filter" data-period="night">Short stays</button><button type="button" data-action="homes-quick-filter" data-period="month">Monthly rentals</button><button type="button" data-action="homes-quick-filter" data-bedrooms="2">2 bedrooms</button><button type="button" data-action="clear-home-filters">Reset all</button></div></div>
-    <div class="homes-layout"><aside class="homes-filters stay-filter-panel"><div class="stay-filter-heading"><b>Refine your stay</b><span>FILTERS</span></div>
-      <label>Destination / area<input name="q" value="${esc(f.q||preset)}" placeholder="City, neighbourhood or county"></label>
-      <label>Property type<select name="type"><option value="">All types</option>${PROPERTY_TYPES.map(t=>`<option ${f.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
-      <label>Rental style<select name="period"><option value="">Any duration</option><option value="night" ${f.period==='night'?'selected':''}>Airbnb / short stay · nightly</option><option value="week" ${f.period==='week'?'selected':''}>Weekly</option><option value="month" ${f.period==='month'?'selected':''}>Long-term · monthly</option></select></label>
-      <label>County / region<select name="county"><option value="">All counties</option>${KENYAN_COUNTIES.map(c=>`<option ${f.county===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
-      <div class="form-grid-2"><label>Currency<select name="currency">${['KES','USD','EUR','GBP','TZS','UGX','AED'].map(c=>`<option ${String(f.currency||'KES').toUpperCase()===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Max price<input name="max" type="number" min="0" value="${esc(f.max)}" placeholder="Any"></label></div>
-      <div class="form-grid-2"><label>Bedrooms<input name="bedrooms" type="number" min="0" max="30" value="${esc(f.bedrooms)}" placeholder="Any"></label><label>Guests<input name="guests" type="number" min="1" max="50" value="${esc(f.guests)}" placeholder="Any"></label></div>
-      <button class="btn btn-outline stay-clear-button" data-action="clear-home-filters" type="button">Clear filters</button><div class="filter-note">Only published and available listings appear. Price limits apply to the currency selected.</div>
-    </aside><div class="homes-grid-wrap"><div id="homes-grid" class="homes-grid">${state.homesLoaded?renderHomesCards():'<div class="loading-card">Loading published homes…</div>'}</div></div></div>
+  <section class="stay-featured-section">
+    <div class="stay-manual-heading"><div><div class="eyebrow">HANDPICKED FOR THE JOURNEY</div><h2>Stays worth <em>discovering.</em></h2><p>Explore featured homes and highly rated stays as our host community grows.</p></div><a class="stay-text-link" href="/homes/kenya" data-route="/homes/kenya">Explore all stays ↗</a></div>
+    <div id="homes-grid" class="homes-grid stay-featured-grid">${state.homesLoaded?renderHomesCards():'<div class="loading-card">Discovering published stays…</div>'}</div>
   </section>
-  <section class="stay-host-band"><div class="stay-host-band-icon">⌂</div><div><div class="eyebrow">FOR OWNERS & PROPERTY MANAGERS</div><h2>Have a space worth sharing?</h2><p>Add your house, Airbnb, apartment or rental to Songa. Listings are free during launch.</p></div><a class="btn btn-primary" href="/host" data-route="/host">Add your property ↗</a></section>
-  <section class="planb-partner-strip"><div><div class="eyebrow">SONGAHOMES PARTNER NETWORK</div><h3>More places. <em>More possibilities.</em></h3><p>Partner inventory can appear alongside direct host listings when the provider has authorised the data or referral link.</p></div>${CONFIG.planBHomesUrl?`<a class="btn btn-outline" href="${safeURL(CONFIG.planBHomesUrl)}" target="_blank" rel="noopener sponsored" data-partner="planb">Explore Plan B homes ↗</a>`:'<span class="muted-note">Partner inventory links are added after commercial approval.</span>'}</section>${adSlot('homes')}`;
+  <section class="stay-host-band"><div class="stay-host-band-icon">⌂</div><div><div class="eyebrow">THE SONGA HOST MODEL</div><h2>Turn your space into someone’s next story.</h2><p>List your home, apartment, guesthouse or safari stay. Welcome travellers directly and manage enquiries with Songa.</p></div><a class="btn btn-primary" href="/host" data-route="/host">Become a host ↗</a></section>
+  <section class="stay-advertise-band"><div><div class="eyebrow">REACH THE SONGA TRAVEL COMMUNITY</div><h2>Advertise with us.</h2><p>Put your property, travel brand or destination in front of over 100,000 travellers across the Songa network.</p></div><a class="btn btn-primary" href="mailto:partners@songa.co.ke?subject=Songa%20advertising%20enquiry">Advertise with Songa ↗</a></section>
+  <section class="stay-language-strip"><span>TRAVEL IN YOUR LANGUAGE</span><label for="songa-language">Translate Songa</label><select id="songa-language" data-action="translate-language"><option value="en">English</option><option value="es">Español</option><option value="zh-CN">中文</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><small>English · Spanish · Mandarin · Hindi · Arabic</small></section>`;
 }
 function parseStayBrief(brief) {
   const text=String(brief||'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -991,6 +988,14 @@ async function routeAction(action,el) {
     else if(action==='clear-home-filters'){state.homeFilters={q:'',county:'',type:'',period:'',max:'',currency:'KES',guests:'',bedrooms:''};render();}
     else if(action==='homes-quick-filter'){state.homeFilters={...state.homeFilters,...(el.dataset.period?{period:el.dataset.period}:{}),...(el.dataset.bedrooms?{bedrooms:el.dataset.bedrooms}:{}),...(el.dataset.type?{type:el.dataset.type}:{})};render();}
     else if(action==='stay-brief-chip'){const input=document.getElementById('stay-brief');if(input){input.value=el.dataset.brief||'';input.focus();}}
+    else if(action==='stay-voice'){
+      const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!Speech){notice('Voice typing is not supported in this browser. Use your keyboard microphone or attach an audio note.','error');return;}
+      const recognition=new Speech();recognition.lang=document.documentElement.lang||'en-US';recognition.interimResults=false;recognition.maxAlternatives=1;
+      recognition.onresult=event=>{const input=document.getElementById('stay-brief');if(input){input.value=(input.value+' '+event.results[0][0].transcript).trim();input.focus();}};
+      recognition.onerror=()=>notice('We could not hear that clearly. Please try again.','error');recognition.start();notice('Listening… describe the stay you have in mind.');
+    }
+    else if(action==='translate-language'){const lang=el.value||'en';if(lang!=='en')window.open('https://translate.google.com/translate?sl=auto&tl='+encodeURIComponent(lang)+'&u='+encodeURIComponent(location.href),'_blank','noopener');}
     else if(action==='admin-preset'){const form=document.getElementById('admin-property-form');if(!form)throw new Error('Property form is not available.');const set=(name,value)=>{const field=form.elements.namedItem(name);if(field&&value!==undefined)field.value=value;};set('property_type',el.dataset.type);set('rental_period',el.dataset.period);set('bedrooms',el.dataset.bedrooms);const title=form.elements.namedItem('title');if(title&&!title.value.trim()){const type=el.dataset.type||'Property';title.value=type==='Airbnb / Short stay'?'New short-stay property':`${el.dataset.bedrooms||''}-bedroom ${type}`.replace(/^-/,'');}form.scrollIntoView({behavior:'smooth',block:'start'});}
     else if(action==='admin-status-filter'){state.adminHomeStatus=el.dataset.status||'all';const list=document.getElementById('stay-admin-inventory');if(list)list.innerHTML=renderAdminHomeCards();document.querySelectorAll('[data-action=admin-status-filter]').forEach(b=>b.classList.toggle('active',b.dataset.status===state.adminHomeStatus));}
     else if(action==='homes-at-destination'){const city=state.selectedFlight?.destination?.city;const airport=state.selectedFlight?.destination?.code;state.homeFilters={...state.homeFilters,q:(city&&city!=='Destination unavailable'?city:airport)||'',county:'',type:'',period:'',max:''};routeTo('/homes');}
