@@ -1048,6 +1048,11 @@ function handleJourneyKeydown(event) {
   }
 }
 function handleInput(event) {
+  if(event.target?.id==='stay-image-upload'||event.target?.id==='stay-audio-upload'){
+    const note=document.getElementById('stay-attachment-note');
+    if(note){const files=[...document.querySelectorAll('#stay-image-upload,#stay-audio-upload')].flatMap(x=>[...x.files]).map(x=>x.name);note.textContent=files.length?'Selected: '+files.join(' · '):'Type a description, attach a reference or use voice typing.';}
+    return;
+  }
   if(event.target.matches('.homes-filters input,.homes-filters select')){
     const f=event.target;state.homeFilters={...state.homeFilters,[f.name]:f.value};const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();
   }
