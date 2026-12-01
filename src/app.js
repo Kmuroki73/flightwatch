@@ -484,10 +484,10 @@ function homesPage() {
   const f=state.homeFilters;
   const resultCount=state.homesLoaded?state.homes.length:'—';
   return `<section class="stay-desk-hero"><div class="stay-desk-inner">
-    <div class="stay-kicker"><span class="stay-live-dot"></span> SONGAHOMES / STAY INTELLIGENCE</div>
+    <div class="stay-kicker"><span class="stay-live-dot"></span> SONGAHOMES / STAY INTELLIGENCE · WORLDWIDE</div>
     <h1>Imagine the stay.<br><em>We’ll help you find it.</em></h1>
     <p>Describe your ideal stay in everyday language. Start with a dream, a reference photo or your voice — then explore real published places.</p>
-    <div class="stay-desk-trust"><span>✦ Built for travellers worldwide</span><span>◈ Direct host contact</span><span>⌂ Homes, stays & rentals</span></div>
+    <div class="stay-desk-trust"><span>✦ Built for travellers worldwide</span><span>◈ Direct host contact</span><span>⌂ Homes, stays & rentals</span><span>✧ Plan B Rentals · Germany</span></div>
   </div></section>
   <section class="stay-ai-band stay-ai-desk" id="stay-ai">
     <div class="stay-ai-intro"><span class="stay-ai-orb">✦</span><div><div class="eyebrow">YOUR STAY DREAM</div><h2>Describe it. <em>Dream it.</em></h2><p>Tell us about the place, budget, people, dates, mood and the details that matter. No complicated forms.</p></div></div>
@@ -522,7 +522,7 @@ function homesPage() {
     <div id="homes-grid" class="homes-grid stay-featured-grid">${state.homesLoaded?renderHomesCards():'<div class="loading-card">Discovering published stays…</div>'}</div>
   </section>
   <section class="stay-host-band"><div class="stay-host-band-icon">⌂</div><div><div class="eyebrow">THE SONGA HOST MODEL</div><h2>Turn your space into someone’s next story.</h2><p>List your home, apartment, guesthouse or safari stay. Welcome travellers directly and manage enquiries with Songa.</p></div><a class="btn btn-primary" href="/host" data-route="/host">Become a host ↗</a></section>
-  <section class="stay-advertise-band"><div><div class="eyebrow">REACH THE SONGA TRAVEL COMMUNITY</div><h2>Advertise with us.</h2><p>Put your property, travel brand or destination in front of over 100,000 travellers across the Songa network.</p></div><a class="btn btn-primary" href="mailto:partners@songa.co.ke?subject=Songa%20advertising%20enquiry">Advertise with Songa ↗</a></section>
+  <section class="stay-advertise-band"><div><div class="eyebrow">REACH THE SONGA TRAVEL COMMUNITY</div><h2>Advertise with us.</h2><p>Advertise to 100K+ travellers exploring the world daily through Songa. Reach people planning flights, stays and their next journey.</p></div><a class="btn btn-primary" href="mailto:partners@songa.co.ke?subject=Songa%20advertising%20enquiry">Advertise with Songa ↗</a></section>
   <section class="stay-language-strip"><span>TRAVEL IN YOUR LANGUAGE</span><label for="songa-language">Translate Songa</label><select id="songa-language" aria-label="Translate Songa"><option value="en">English</option><option value="es">Español</option><option value="zh-CN">中文</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select><small>English · Spanish · Mandarin · Hindi · Arabic</small></section>`;
 }
 function parseStayBrief(brief) {
