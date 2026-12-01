@@ -322,7 +322,7 @@ function journeyDiscoveryShelf() {
   const signals=stayRecommendationSignals();
   const hasStayHistory=signals.searches.length>0||signals.views.length>0||signals.flightDestinations.length>0||signals.interests.length>0;
   const flightContent=state.journeyDiscoveryLoading
-    ? '<div class="journey-discovery-empty">Checking the latest airport board…</div>'
+    ? '<div class="journey-discovery-empty">Checking the latest available flight activity…</div>'
     : !READY
       ? '<div class="journey-discovery-empty">Connect Songa to view provider-backed flight activity.</div>'
       : state.journeyDiscoveryError && !flightRows.length
@@ -339,7 +339,7 @@ function journeyDiscoveryShelf() {
         : '<div class="journey-discovery-empty">No published stays are available yet. New host listings will appear here.</div>';
   const fetched=state.journeyDiscoveryFetchedAt?new Date(state.journeyDiscoveryFetchedAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'';
   return `<section class="journey-discovery-shelf" aria-label="Live travel activity and featured stays">
-    <article class="journey-discovery-panel journey-flight-panel"><div class="journey-discovery-heading"><div><span class="journey-discovery-kicker"><i></i> LIVE TRAVEL FEED</span><h2>Flight activity</h2><p>${airport} departures · provider snapshot${fetched?` · updated ${esc(fetched)}`:''}</p></div><div class="journey-discovery-head-actions"><button type="button" data-action="refresh-journey-discovery">Refresh ↻</button><a href="/disruptions" data-route="/disruptions">Help ↗</a></div></div>${flightContent}</article>
+    <article class="journey-discovery-panel journey-flight-panel"><div class="journey-discovery-heading"><div><span class="journey-discovery-kicker"><i></i> LIVE TRAVEL FEED</span><h2>Live flight intelligence</h2><p>Worldwide journey activity · provider snapshot${fetched?` · updated ${esc(fetched)}`:''}</p></div><div class="journey-discovery-head-actions"><button type="button" data-action="refresh-journey-discovery">Refresh ↻</button><a href="/disruptions" data-route="/disruptions">Help ↗</a></div></div>${flightContent}</article>
     <article class="journey-discovery-panel journey-stay-panel"><div class="journey-discovery-heading"><div><span class="journey-discovery-kicker">SONGAHOMES / FOR YOU</span><h2>Recommended stays</h2><p>${hasStayHistory?'Based on your recent searches, saved flights and stay interests':'Featured homes and selected partner listings'}</p></div><a href="/homes" data-route="/homes">Explore all ↗</a></div>${stayContent}</article>
   </section>`;
 }
