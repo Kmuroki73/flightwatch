@@ -445,3 +445,28 @@ body{overflow-x:clip}
 }
 @media(min-width:761px) and (max-width:1050px){.topbar{padding-inline:22px;gap:12px}.main-nav a{padding:9px 8px;font-size:11px}.hero-home{padding-inline:34px;grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Songa cohesive release polish — calm surfaces and compact Stay AI */
+.journey-discovery-panel,.journey-live-flight,.journey-discovery-stay,.journey-task-grid button,
+.journey-message,.journey-no-results,.stay-example-post,.stay-host-band,.stay-advertise-band,
+.property-card,.panel-card,.panel-form,.account-card,.journey-flight-card,.journey-stay-card{border:0!important;outline:0}
+.journey-discovery-panel{background:transparent!important;box-shadow:none!important;padding:8px 4px!important}
+.journey-discovery-heading{border:0!important}
+.journey-live-flight,.journey-discovery-stay,.journey-task-grid button{background:rgba(255,255,255,.045);box-shadow:0 8px 24px rgba(0,0,0,.10);border-radius:14px}
+.journey-welcome{max-width:900px;margin-inline:auto}
+.journey-welcome h1{letter-spacing:-.035em;line-height:1.02}
+.journey-welcome>p{max-width:620px;line-height:1.65}
+.forgot-password-link{display:inline-flex!important;width:auto!important;min-height:40px;align-items:center;margin-top:9px;padding:4px 0!important;color:#f1a46d!important;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px;background:transparent!important;border:0!important;box-shadow:none!important}
+.account-card{background:linear-gradient(145deg,rgba(24,39,58,.94),rgba(14,25,40,.98));box-shadow:0 22px 60px rgba(0,0,0,.18)}
+.stay-ai-band{gap:clamp(22px,4vw,54px);align-items:center}
+.stay-ai-intro>div>p{max-width:430px;margin:10px 0 18px;font-size:14px;line-height:1.6;color:var(--muted,#9aa8b8)}
+.stay-example-post{max-width:440px;margin-top:14px;padding:15px 0 0;background:transparent!important;box-shadow:none!important}
+.stay-example-copy{max-width:420px;margin:0;color:#b7c2cf;font-size:13px;line-height:1.55}
+.stay-example-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.stay-example-tags span{padding:6px 9px;border-radius:999px;background:rgba(233,151,91,.10);color:#e9b184;font-size:10px}
+.stay-example-foot{display:none!important}
+.stay-ai-form{min-width:0}.stay-ai-form textarea{min-height:150px;line-height:1.65}
+.property-card{overflow:hidden;border-radius:22px;background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.025));box-shadow:0 18px 48px rgba(0,0,0,.16)}
+.property-image{border-radius:18px 18px 0 0;min-height:230px}.property-info{padding:20px}
+@media(max-width:760px){.stay-ai-band{display:grid;grid-template-columns:1fr;gap:18px;padding:28px 18px}.stay-ai-intro>div>p{font-size:13px;margin-bottom:10px}.stay-example-post{margin-top:10px;padding-top:8px}.stay-example-copy{font-size:12px;line-height:1.5}.stay-example-tags{gap:6px}.stay-example-tags span{font-size:9px;padding:5px 8px}.stay-ai-form textarea{min-height:125px}.journey-discovery-shelf{height:auto;min-height:0;max-height:none}.journey-discovery-panel{min-height:135px}.account-card{padding:22px!important}}
