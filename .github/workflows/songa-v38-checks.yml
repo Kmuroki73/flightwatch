@@ -1,7 +1,7 @@
 ﻿name: Songa V40 checks
 on:
   push:
-    branches: [songa-v38-cloudflare]
+    branches: [main, songa-v38-cloudflare]
   pull_request:
     branches: [main]
 permissions:
