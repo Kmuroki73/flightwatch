@@ -11,7 +11,7 @@ for(const file of ['src/app.js','scripts/build.mjs','scripts/dev.mjs','scripts/p
   if(r.status!==0)errors.push(`Syntax check failed: ${file}\n${r.stderr||r.stdout}`);
 }
 const app=await readFile(path.join(ROOT,'src/app.js'),'utf8');
-for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_enquiries','songa_revenue_events','songa-ai-assistant','/admin/homes','verify-revenue','analyticsConsent','homes-filter']) if(!app.includes(marker))errors.push(`Missing application integration marker: ${marker}`);
+for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_enquiries','songa_revenue_events','songa-ai-assistant','/admin/homes','verify-revenue','analyticsConsent','homes-filter','journey-host-card','personalizedStayRows','MY FLIGHTS','Recommended stays','app-coming-soon']) if(!app.includes(marker))errors.push(`Missing application integration marker: ${marker}`);
 const sql=await readFile(path.join(ROOT,'supabase/migrations/20261130000100_songa_v40_marketplace_admin_revenue.sql'),'utf8');
 if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(sql))errors.push('Migration contains a destructive table operation.');
 for(const marker of ['songa_homes_admins','songa_is_homes_admin','songa_homes_enforce_moderation','songa_home_enquiries','songa_revenue_events']) if(!sql.includes(marker))errors.push(`Missing V40 database control: ${marker}`);

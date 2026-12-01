@@ -52,3 +52,12 @@ A real browser visual/end-to-end session could not be completed in the build env
 ## Release designation
 
 **Comprehensive buildable release candidate — not yet production-certified.**
+
+## V40.3 personalised Journey Intelligence sidebar (1 Dec 2026)
+
+- Added Flights, Stays, Carpooling and Cargo in the left service rail. Carpooling/Cargo display a clear coming-soon state until configured destinations exist.
+- Added Android and iOS app destinations, configured with optional browser-safe `VITE_ANDROID_APP_URL` / `VITE_IOS_APP_URL` variables; they remain clearly marked coming soon until official store links are populated.
+- Added My Flights list from the existing private Supabase `flight_watches` data.
+- Added a host sign-up/list-property call-to-action linking to the existing Host Studio registration flow.
+- Stay recommendations rank real published inventory using saved traveller preferences, watched-flight destination cities, recent stay searches and viewed stay types. Recent browsing preference signals are stored locally on the current browser/device; no new Supabase table or secret is required.
+- Ratings are not displayed because the current SongaHomes schema has no verified rating/review source. Featured and partner inventory retains its explicit labelling.

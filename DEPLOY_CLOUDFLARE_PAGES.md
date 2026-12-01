@@ -39,6 +39,8 @@ Set these in Cloudflare Pages → Settings → Environment variables for Preview
 - `VITE_PLANB_HOMES_URL` (only after the approved referral URL is confirmed)
 - `VITE_AIRHELP_URL` (approved AirHelp affiliate destination)
 - `VITE_BOOKING_AFFILIATE_URL` (only if the programme is approved)
+- `VITE_CARPOOLING_URL` and `VITE_CARGO_URL` (optional; keep blank until these services have working destination URLs)
+- `VITE_ANDROID_APP_URL` and `VITE_IOS_APP_URL` (optional; add only the official published Google Play / App Store listings)
 - `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_HOMES_SLOT`, `VITE_ADSENSE_TRAVEL_SLOT` (only after AdSense approval)
 - `VITE_ADSENSE_CMP_READY=false` until a compliant CMP is active and verified
 - `VITE_GOOGLE_SITE_VERIFICATION` (optional Search Console token)

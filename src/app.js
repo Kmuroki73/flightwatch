@@ -2,6 +2,7 @@
 const CONFIG = Object.assign({
   supabaseUrl: '', supabaseAnonKey: '', flightSearchFunction: 'flight-search', aiFunction: 'songa-ai-assistant',
   whatsappLinkFunction: 'whatsapp-link', planBHomesUrl: '', airhelpUrl: '', bookingAffiliateUrl: '',
+  carpoolingUrl: '', cargoUrl: '', androidAppUrl: '', iosAppUrl: '',
   adsenseClient: '', adsenseHomesSlot: '', adsenseTravelSlot: '', adsenseCmpReady: false, supportWhatsApp: '', ga4MeasurementId: ''
 }, window.SONGA_CONFIG || {});
 const BASE = String(CONFIG.supabaseUrl || '').replace(/\/$/, '');
@@ -10,7 +11,7 @@ const READY = Boolean(BASE && ANON);
 const SESSION_KEY = 'songa-v40-session';
 const TODAY = new Date().toISOString().slice(0, 10);
 const KENYAN_COUNTIES = ['Baringo','Bomet','Bungoma','Busia','Elgeyo-Marakwet','Embu','Garissa','Homa Bay','Isiolo','Kajiado','Kakamega','Kericho','Kiambu','Kilifi','Kirinyaga','Kisii','Kisumu','Kitui','Kwale','Laikipia','Lamu','Machakos','Makueni','Mandera','Marsabit','Meru','Migori','Mombasa','Murang’a','Nairobi','Nakuru','Nandi','Narok','Nyamira','Nyandarua','Nyeri','Samburu','Siaya','Taita-Taveta','Tana River','Tharaka-Nithi','Trans Nzoia','Turkana','Uasin Gishu','Vihiga','Wajir','West Pokot'];
-const PROPERTY_TYPES = ['Apartment','Bedsitter','Studio','Villa','Holiday home','Furnished apartment','Townhouse','House','Guest house','Hotel','Serviced apartment','Cottage','Room','Other'];
+const PROPERTY_TYPES = ['Apartment','Airbnb / Short stay','Bedsitter','Studio','Villa','Holiday home','Furnished apartment','Townhouse','House','Guest house','Hotel','Serviced apartment','Cottage','Room','Other'];
 const RENTAL_PERIODS = [{v:'night',t:'Per night'},{v:'week',t:'Per week'},{v:'month',t:'Per month'}];
 const IMAGE_FALLBACKS = [
   'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=82',
@@ -19,12 +20,12 @@ const IMAGE_FALLBACKS = [
   'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=1200&q=82'
 ];
 const SEO = {
-  '/': ['Songa | Flight Intelligence, Travel Planning & SongaHomes','Track flights, receive travel updates and discover accommodation in Kenya and around the world. One intelligent travel companion.','Flight intelligence and accommodation discovery, connected.'],
+  '/': ['Songa | Your Journey Intelligence Workspace','Talk to Songa about flights, travel plans, disruptions and places to stay. One personalized workspace for your journey.','Your journey, from take-off to check-in.'],
   '/flights/search': ['Live Flight Search & Flight Status | Songa','Search flight numbers, view provider-backed flight status and keep your journey in view with Songa Flight Intelligence.','Search a flight and understand what is happening before you travel.'],
   '/my-journeys': ['My Flights & Flight Watchlist | Songa','Keep watched flights together, review journey status and return to the flights that matter to you.','Your watched flights, in one place.'],
   '/disruptions': ['Flight Delays & Disruption Information | Songa','Understand provider-reported flight status changes and practical next steps. Always verify operational decisions with your airline.','Clearer information when a journey changes.'],
   '/ai': ['Songa AI Travel Companion | Songa','Ask Songa about a flight, travel disruption, destination or accommodation. AI guidance uses connected information where available.','A more informed next step for your journey.'],
-  '/homes': ['SongaHomes | Find Apartments, Rentals & Holiday Homes','Discover short stays, furnished apartments, holiday homes, hotels and long-term rentals in Kenya and worldwide.','Find a place. Make yourself at home.'],
+  '/homes': ['Songa Stay Intelligence | Find Your Next Stay','Discover houses, Airbnb-style short stays, two-bedroom apartments, furnished rentals and holiday homes across Kenya and worldwide.','Tell Stay AI what you need. Discover real published stays.'],
   '/homes/kenya': ['Homes & Rentals in Kenya | SongaHomes','Explore apartments, Airbnb-style stays, furnished rentals and holiday homes across Kenya. Free property listings for hosts.','Discover stays across Kenya.'],
   '/homes/nairobi': ['Apartments & Short Stays in Nairobi | SongaHomes','Discover Nairobi apartments, furnished rentals, short stays and homes. Browse listings and contact hosts directly.','Find your Nairobi stay.'],
   '/homes/mombasa': ['Holiday Homes & Rentals in Mombasa | SongaHomes','Explore Mombasa holiday homes, apartments, furnished rentals and coastal stays.','Find a coastal stay in Mombasa.'],
@@ -50,7 +51,7 @@ const SEO = {
   '/whatsapp': ['WhatsApp Flight Alerts | Songa','Connect WhatsApp to receive Songa flight updates after verifying your number and enabling notifications.','Flight updates on WhatsApp.'],
   '/my-journeys': ['My Journeys & Flight Watch | Songa','View flights saved to your private Songa account and review the latest available provider information.','Your watched flights, in one place.'],
   '/calendar': ['Travel Calendar | Songa','Keep your saved flight journeys organised with Songa.','Your travel at a glance.'],
-  '/admin/homes': ['SongaHomes Property Administration','Private SongaHomes operations workspace.','Property operations.'],
+  '/admin/homes': ['Songa Stay Manager | Property Inventory','Private Songa property management workspace for houses, apartments and short stays.','Manage the Songa stay inventory.'],
   '/admin/revenue': ['Songa Commercial Intelligence','Private Songa commercial attribution and verified revenue workspace.','Revenue, with receipts.'],
   '/connect': ['Songa Connect | Travel & Accommodation Partners','Partner with Songa for accommodation listings, guest enquiries and arrival coordination.','A better arrival for every guest.']
 };
@@ -58,7 +59,8 @@ const state = {
   route: location.pathname.replace(/\/$/,'') || '/', user: null, session: null, busy: false, notice: '', error: '',
   flightQuery: '', flightDate: TODAY, flightResults: [], selectedFlight: null, watchlist: [], homes: [], homesLoaded: false,
   homeFilters: {q:'',county:'',type:'',period:'',max:'',currency:'KES',guests:'',bedrooms:''}, selectedHome: null, hostListings: [], hostEnquiries: [], editingHome: null, isHomesAdmin: false,
-  adminHomes: [], adminEnquiries: [], revenueEvents: [], aiMessages: [], aiBusy: false, travellerProfile: null, whatsappConnection: null, whatsappConfigured: false, analyticsConsent: localStorage.getItem('songa-analytics-consent') || '', menuOpen: false, theme: localStorage.getItem('songa-theme') || 'dark'
+  adminHomes: [], adminEnquiries: [], adminHomeSearch: '', adminHomeStatus: 'all', revenueEvents: [], aiMessages: [], aiBusy: false, travellerProfile: null, whatsappConnection: null, whatsappConfigured: false, analyticsConsent: localStorage.getItem('songa-analytics-consent') || '', menuOpen: false, theme: localStorage.getItem('songa-theme') || 'dark',
+  journeyDiscoveryFlights: [], journeyDiscoveryDisruptions: [], journeyDiscoveryHomes: [], journeyDiscoveryAirport: 'NBO', journeyDiscoveryFetchedAt: '', journeyDiscoveryLoading: false, journeyDiscoveryLoaded: false, journeyDiscoveryError: ''
 };
 const app = document.getElementById('app');
 
@@ -159,6 +161,10 @@ async function onRoute() {
   if (kind==='homes') await loadHomes();
   if (kind==='home-detail') await loadHomeDetail();
   if (kind==='watchlist') await loadWatchlist();
+  if (kind==='home' || kind==='ai') {
+    if (state.user) await Promise.all([loadWatchlist(), loadTravellerProfile()]);
+    await loadJourneyDiscovery();
+  }
   if (kind==='host') await loadHostListings();
   if (kind==='admin-homes' || kind==='admin-revenue') await checkAdmin(kind);
   if (kind==='calendar') await loadWatchlist();
@@ -179,6 +185,8 @@ function setMeta(path, kind) {
 }
 function icon(name) { const icons={plane:'✈',home:'⌂',radar:'◉',bell:'♧',spark:'✦',globe:'◎',user:'◌',arrow:'↗',search:'⌕',menu:'☰',pin:'⌖',bed:'▤',bath:'▥',heart:'♡',shield:'◈',calendar:'▦',message:'◌',chevron:'›'}; return icons[name]||'·'; }
 function topbar() {
+  const workspace = ['home','ai'].includes(routeKind());
+  if (workspace) return `<header class="topbar journey-topbar"><a class="brand" href="/" data-route="/" aria-label="Songa home"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><div class="journey-topbar-center"><span class="journey-status-dot"></span><span>SONGA 3.0 · JOURNEY INTELLIGENCE</span></div><div class="top-actions"><span class="journey-context-label">${state.travellerProfile?.home_airport ? `HOME AIRPORT · ${esc(state.travellerProfile.home_airport)}` : 'KENYA · WORLDWIDE'}</span><button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${state.user?esc((state.travellerProfile?.display_name || state.user.email || 'Account').split('@')[0]):'Sign in'}</a></div></header>`;
   const nav=[['/flights/search','Flights'],['/homes','SongaHomes'],['/my-journeys','My journeys'],['/ai','Songa AI'],['/whatsapp','WhatsApp'],['/services','Travel services']];
   return `<header class="topbar"><a class="brand" href="/" data-route="/"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><nav class="main-nav ${state.menuOpen?'open':''}">${nav.map(([href,label])=>`<a href="${href}" data-route="${href}" class="${state.route===href || (href==='/homes'&&state.route.startsWith('/homes'))?'active':''}">${label}</a>`).join('')}</nav><div class="top-actions"><button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${state.user?esc((state.user.email||'Account').split('@')[0]):'Sign in'}</a><button class="mobile-menu" data-action="menu" aria-label="Open navigation">☰</button></div></header>`;
 }
@@ -191,16 +199,233 @@ function analyticsConsentBanner(){
 }
 function shell(content) {
   const banner=state.notice?`<div class="notice ${state.error?'error':''}" role="status">${esc(state.notice)}<button data-action="dismiss-notice">×</button></div>`:'';
+  const workspace=['home','ai'].includes(routeKind());
+  if(workspace) return `${topbar()}${banner?`<div class="journey-floating-notice">${banner}</div>`:''}<main id="main-content" class="journey-main">${content}</main>${analyticsConsentBanner()}`;
   return `${topbar()}${banner}<main id="main-content">${content}</main>${footer()}${analyticsConsentBanner()}<nav class="mobile-dock"><a href="/flights/search" data-route="/flights/search">✈<small>Flights</small></a><a href="/homes" data-route="/homes">⌂<small>Homes</small></a><a href="/my-journeys" data-route="/my-journeys">◉<small>Watch</small></a><a href="/ai" data-route="/ai">✦<small>AI</small></a><a href="/account" data-route="/account">◌<small>Account</small></a></nav>`;
 }
-function homePage() {
-  const hasProvider=READY;
-  return `<section class="hero-home"><div class="hero-glow"></div><div class="hero-copy"><div class="eyebrow"><span class="pulse-dot"></span> GLOBAL JOURNEY INTELLIGENCE</div><h1>Know your journey.<br><em>Find your stay.</em></h1><p class="hero-lede">A clearer way to travel. Track what is happening with your flight, stay one step ahead and discover a place that feels right when you arrive.</p><div class="hero-ctas"><a class="btn btn-primary" href="/flights/search" data-route="/flights/search">Explore flight intelligence <span>↗</span></a><a class="btn btn-outline" href="/homes" data-route="/homes">Discover SongaHomes</a></div><div class="hero-proof"><span>✦ Flight intelligence</span><span>⌂ Homes in Kenya & worldwide</span><span>◈ Free property listings</span></div></div><div class="hero-visual"><div class="earth-orbit"><div class="earth-globe"></div><span class="orbit orbit-a"></span><span class="orbit orbit-b"></span><span class="orbit-point point-a">NBO</span><span class="orbit-point point-b">LHR</span><span class="orbit-point point-c">DXB</span></div><div class="telemetry-card"><div class="telemetry-top"><span><i></i> SONGA FLIGHT INTELLIGENCE</span><small>${hasProvider?'CONNECTED':'READY TO CONNECT'}</small></div><div class="telemetry-route"><span>NBO</span><div class="route-line"><i></i><small>GLOBAL ROUTES</small></div><span>WORLD</span></div><div class="telemetry-bottom"><span>FLIGHT WATCH</span><strong>Every journey, in view.</strong><a href="/flights/search" data-route="/flights/search">Track a flight ↗</a></div></div></div></section>
-  <section class="home-search-wrap"><div class="search-tabs"><button class="active" data-action="show-flight-search">${icon('plane')} Flight intelligence</button><button data-route="/homes">${icon('home')} Find a stay</button></div><form class="flight-search-form" data-form="flight-search"><label><span>FLIGHT NUMBER</span><input name="flightNumber" placeholder="e.g. KQ100 or BA63" value="${esc(state.flightQuery)}" required maxlength="12" autocomplete="off"></label><label><span>TRAVEL DATE</span><input name="travelDate" type="date" value="${esc(state.flightDate)}" required></label><button class="btn btn-primary" type="submit">Search flight <span>↗</span></button></form><div class="search-caption"><span>Search supported commercial flights</span><span>${READY?'Connected to Songa flight services':'Connect Songa to your existing Supabase project to enable live search'}</span></div></section>
-  <section class="section-block"><div class="section-heading"><div><div class="eyebrow">THE SONGA DIFFERENCE</div><h2>One journey. <em>Connected decisions.</em></h2><p>Flight intelligence and accommodation discovery should work together, not in separate tabs.</p></div><a class="text-link" href="/about" data-route="/about">Discover Songa ↗</a></div><div class="feature-grid"><article class="feature-card feature-flight"><div class="feature-art art-radar"><span class="radar-ring"></span><span class="radar-sweep"></span><b>NBO</b></div><div class="feature-content"><span class="eyebrow">01 / FLIGHT INTELLIGENCE</span><h3>Know what is happening.</h3><p>Search a flight, follow its status and keep the journey details together. Provider data is labelled with its source and freshness.</p><a href="/flights/search" data-route="/flights/search">Track a flight ↗</a></div></article><article class="feature-card feature-homes"><div class="feature-art art-home"></div><div class="feature-content"><span class="eyebrow">02 / SONGAHOMES</span><h3>Arrive somewhere you love.</h3><p>Discover apartments, short stays, holiday homes and long-term rentals in Kenya and across the world.</p><a href="/homes" data-route="/homes">Explore homes ↗</a></div></article><article class="feature-card feature-ai"><div class="feature-art art-ai"><div class="ai-orb">✦</div><span>YOUR JOURNEY, UNDERSTOOD</span></div><div class="feature-content"><span class="eyebrow">03 / SONGA AI</span><h3>Make the next move clearer.</h3><p>Ask practical questions about your flight, disruption or destination using Songa's connected travel services.</p><a href="/ai" data-route="/ai">Meet Songa AI ↗</a></div></article></div></section>
-  <section class="section-block homes-preview"><div class="section-heading"><div><div class="eyebrow">SONGAHOMES / KENYA + WORLDWIDE</div><h2>Find your kind <em>of stay.</em></h2><p>From city apartments to coastal escapes. Browse real listings published by hosts and partners.</p></div><a class="text-link" href="/homes" data-route="/homes">Explore all homes ↗</a></div><div id="home-preview-grid" class="home-preview-grid"><div class="loading-card">Loading published stays…</div></div><div class="free-listing-band"><div><span class="eyebrow">FOR HOSTS, LANDLORDS & AGENTS</span><h3>List your property. <em>For free.</em></h3><p>Reach travellers planning their next journey. Free listings at launch, with no listing package required.</p></div><a class="btn btn-primary" href="/host" data-route="/host">List a property free ↗</a></div></section>
-  <section class="section-block journey-strip"><div class="eyebrow">BUILT AROUND THE WAY YOU TRAVEL</div><h2>From take-off to <em>check-in.</em></h2><div class="journey-steps"><div><b>01</b><span class="step-icon">✈</span><h3>Search</h3><p>Find the flight and the information that matters.</p></div><div><b>02</b><span class="step-icon">◉</span><h3>Watch</h3><p>Keep your flight in view and return to your journey.</p></div><div><b>03</b><span class="step-icon">⌂</span><h3>Discover</h3><p>Explore accommodation around your destination.</p></div><div><b>04</b><span class="step-icon">✦</span><h3>Move smarter</h3><p>Use connected services to plan your next step.</p></div></div></section>`;
+function journeyGreeting() {
+  const display=String(state.travellerProfile?.display_name || state.user?.user_metadata?.full_name || (state.user?.email ? state.user.email.split('@')[0] : '')).trim();
+  return display ? `Where to next, ${esc(display)}` : 'Where to next';
 }
+
+// Personalisation is deliberately limited to stay preferences. Saved flights remain in the private
+// Supabase Flight Watch table; Songa does not use a traveller's private itinerary for advertising.
+function stayBehaviourKey() { return `songa-stay-behaviour-v1:${state.user?.id || 'guest'}`; }
+function readStayBehaviour() {
+  try { const value=JSON.parse(localStorage.getItem(stayBehaviourKey())||'{}'); return {searches:Array.isArray(value.searches)?value.searches:[],views:Array.isArray(value.views)?value.views:[]}; }
+  catch { return {searches:[],views:[]}; }
+}
+function writeStayBehaviour(value) { try { localStorage.setItem(stayBehaviourKey(),JSON.stringify(value)); } catch { /* Personalisation is optional if storage is unavailable. */ } }
+function rememberStaySearch(filters) {
+  const clean={q:String(filters.q||'').trim().slice(0,80),type:String(filters.type||''),period:String(filters.period||''),bedrooms:String(filters.bedrooms||''),currency:String(filters.currency||'KES'),max:String(filters.max||'')};
+  if(!Object.values(clean).some(Boolean))return;
+  const history=readStayBehaviour();
+  history.searches=[{...clean,at:Date.now()},...history.searches.filter(x=>!(x.q===clean.q&&x.type===clean.type&&x.period===clean.period&&x.bedrooms===clean.bedrooms))].slice(0,8);
+  writeStayBehaviour(history);
+}
+function rememberStayView(home) {
+  if(!home?.id)return;
+  const history=readStayBehaviour();
+  const item={id:String(home.id),city:String(home.city||''),county:String(home.county||''),type:String(home.property_type||''),bedrooms:Number(home.bedrooms||0),period:String(home.rental_period||''),at:Date.now()};
+  history.views=[item,...history.views.filter(x=>x.id!==item.id)].slice(0,12);
+  writeStayBehaviour(history);
+}
+function stayRecommendationSignals() {
+  const history=readStayBehaviour();
+  const interests=Array.isArray(state.travellerProfile?.travel_interests)?state.travellerProfile.travel_interests:String(state.travellerProfile?.travel_interests||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const flightDestinations=(state.watchlist||[]).map(f=>String(f.destination?.city||'').trim()).filter(Boolean);
+  return {searches:history.searches,views:history.views,interests,flightDestinations,currency:String(state.travellerProfile?.preferred_currency||'')};
+}
+function stayRecommendationScore(home,signals=stayRecommendationSignals()) {
+  let score=0;
+  const text=[home.title,home.city,home.county,home.neighborhood,home.property_type,home.description].join(' ').toLowerCase();
+  const latest=signals.searches[0];
+  if(latest){
+    if(latest.q&&text.includes(latest.q.toLowerCase()))score+=10;
+    if(latest.type&&String(home.property_type||'').toLowerCase()===latest.type.toLowerCase())score+=5;
+    if(latest.period&&home.rental_period===latest.period)score+=4;
+    if(latest.bedrooms&&Number(home.bedrooms||0)>=Number(latest.bedrooms))score+=5;
+    if(latest.currency&&String(home.currency||'KES').toUpperCase()===latest.currency.toUpperCase())score+=1;
+    if(latest.max&&String(home.currency||'KES').toUpperCase()===(latest.currency||'KES').toUpperCase()&&Number(home.nightly_rate||0)<=Number(latest.max))score+=3;
+  }
+  for(const view of signals.views.slice(0,4)){
+    if(view.city&&String(home.city||'').toLowerCase()===view.city.toLowerCase())score+=3;
+    if(view.type&&String(home.property_type||'').toLowerCase()===view.type.toLowerCase())score+=2;
+    if(view.bedrooms&&Number(home.bedrooms||0)===view.bedrooms)score+=1;
+  }
+  for(const destination of signals.flightDestinations.slice(0,3))if(text.includes(destination.toLowerCase()))score+=3;
+  for(const interest of signals.interests){const term=String(interest||'').toLowerCase();if(term&&text.includes(term))score+=1;}
+  if(signals.currency&&String(home.currency||'').toUpperCase()===signals.currency.toUpperCase())score+=1;
+  if(home.is_featured)score+=2;
+  if(['planb','affiliate'].includes(String(home.listing_source||'').toLowerCase())||home.partner_listing_url)score+=1;
+  const age=Math.max(0,Date.now()-new Date(home.created_at||0).getTime()); if(age<14*86400000)score+=0.5;
+  return score;
+}
+function stayRecommendationReason(home,signals=stayRecommendationSignals()) {
+  const latest=signals.searches[0];
+  if(latest?.q&&[home.city,home.county,home.neighborhood].some(x=>String(x||'').toLowerCase().includes(latest.q.toLowerCase())))return `Matches your recent search · ${latest.q}`;
+  if(latest?.bedrooms&&Number(home.bedrooms||0)>=Number(latest.bedrooms))return `Matches your ${latest.bedrooms}-bedroom preference`;
+  if(signals.views.some(v=>(v.city&&v.city===home.city)||(v.type&&v.type===home.property_type)))return 'Similar to stays you explored';
+  if(signals.flightDestinations.some(x=>String(home.city||'').toLowerCase().includes(x.toLowerCase())))return 'Near a saved flight destination';
+  if(home.is_featured)return 'Selected by Songa';
+  if(['planb','affiliate'].includes(String(home.listing_source||'').toLowerCase())||home.partner_listing_url)return 'Partner listing';
+  return 'A place to discover';
+}
+function personalizedStayRows(rows) {
+  const signals=stayRecommendationSignals();
+  return rows.slice().sort((a,b)=>stayRecommendationScore(b,signals)-stayRecommendationScore(a,signals));
+}
+function appNavItem(label,iconName,url,feature) {
+  return url ? `<a class="journey-tool-link" href="${safeURL(url)}" target="_blank" rel="noopener"><span>${iconName}</span><span>${label}</span><i>↗</i></a>`
+    : `<button type="button" class="journey-tool-link journey-tool-soon" data-action="app-coming-soon" data-feature="${esc(feature||label)}"><span>${iconName}</span><span>${label}</span><small>SOON</small></button>`;
+}
+function journeyMessageHTML(message) {
+  const isUser=message.role==='user';
+  const content=String(message.content||'').split('\n').map(line=>line?`<p>${esc(line)}</p>`:'<br>').join('');
+  const flights=Array.isArray(message.flights)&&message.flights.length?`<div class="journey-inline-results journey-flight-results">${message.flights.map(journeyFlightResult).join('')}</div>`:'';
+  const homes=Array.isArray(message.homes)&&message.homes.length?`<div class="journey-inline-results journey-home-results">${message.homes.map(journeyHomeResult).join('')}</div>`:'';
+  const noHomes=message.homeSearch && !message.homes?.length?`<div class="journey-no-results"><span>⌂</span><b>No published stays matched this brief.</b><small>Try another location, budget or rental period. Only real published listings are shown.</small></div>`:'';
+  return `<article class="journey-message ${isUser?'from-user':'from-songa'}"><div class="journey-message-avatar">${isUser?esc((state.user?.email||'Y').slice(0,1).toUpperCase()):'<span>✦</span>'}</div><div class="journey-message-body"><div class="journey-message-meta"><b>${isUser?'YOU':'SONGA 3.0'}</b><span>${isUser?'YOUR REQUEST':'JOURNEY INTELLIGENCE'}</span></div><div class="journey-message-copy">${content}</div>${flights}${homes}${noHomes}</div></article>`;
+}
+function journeyFlightResult(flight) {
+  const date=flight.date||flight.scheduledDeparture?.slice(0,10)||'';
+  return `<article class="journey-flight-card"><div class="journey-flight-top"><b>${esc(flight.flightNumber)}</b>${statusBadge(flight.status)}<time>${esc(date)}</time></div><div class="journey-flight-route"><div><strong>${esc(flight.origin.code)}</strong><small>${esc(flight.origin.city)}</small><time>${esc(formatTime(flight.origin.time||flight.scheduledDeparture))}</time></div><span>✈</span><div><strong>${esc(flight.destination.code)}</strong><small>${esc(flight.destination.city)}</small><time>${esc(formatTime(flight.destination.time||flight.scheduledArrival))}</time></div></div><div class="journey-flight-foot"><small>${esc(flight.airline||'Airline unavailable')} · ${esc(flight.source||'Provider source unavailable')}<br>Updated ${esc(new Date(flight.lastUpdatedAt).toLocaleString())}</small><button class="btn btn-small btn-outline" data-action="watch-flight" data-id="${esc(flight.id)}">${state.watchlist.some(w=>w.providerFlightId===(flight.providerFlightId||flight.id))?'In My Journeys':'Save journey'}</button></div></article>`;
+}
+function journeyHomeResult(home) {
+  const image=(home.images||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0]?.public_url;
+  const href=`/homes/${encodeURIComponent(home.slug||home.id)}`;
+  const period=home.rental_period==='month'?'month':home.rental_period==='week'?'week':'night';
+  return `<article class="journey-stay-card"><a class="journey-stay-image" href="${href}" data-route="${href}" ${image?`style="background-image:url('${safeURL(image)}')"`:''} aria-label="View ${esc(home.title)}"></a><div class="journey-stay-main"><div class="journey-stay-type">${esc(home.property_type||'Stay')} · ${Number(home.bedrooms||0)} BEDROOM${Number(home.bedrooms||0)===1?'':'S'}</div><h4><a href="${href}" data-route="${href}">${esc(home.title)}</a></h4><p>${esc(home.neighborhood?home.neighborhood+', ':'')}${esc(home.city||'')}${home.county?`, ${esc(home.county)}`:''}</p><div class="journey-stay-foot"><b>${money(home.nightly_rate,home.currency||'KES')} <small>/ ${period}</small></b><a href="${href}" data-route="${href}">View stay ↗</a></div></div></article>`;
+}
+function journeyDiscoveryFlightCard(flight) {
+  const disruption = ['Delayed','Cancelled','Diverted'].includes(flight.status) || Number(flight.departureDelayMinutes||0) > 0;
+  const time = formatTime(flight.origin?.time || flight.scheduledDeparture);
+  const delay = Number(flight.departureDelayMinutes||0);
+  const detail = flight.status==='Cancelled' ? 'Cancellation reported' : flight.status==='Diverted' ? 'Diversion reported' : delay>0 ? `${delay} min departure delay` : flight.status;
+  return `<article class="journey-live-flight ${disruption?'is-disrupted':''}"><div class="journey-live-flight-head"><b>${esc(flight.flightNumber)}</b>${statusBadge(flight.status)}<time>${esc(time)}</time></div><div class="journey-live-flight-route"><strong>${esc(flight.origin?.code||'---')}</strong><span>→</span><strong>${esc(flight.destination?.code||'---')}</strong></div><div class="journey-live-flight-foot"><span>${esc(detail||'Provider status')}</span><button type="button" data-action="journey-discovery-flight" data-id="${esc(flight.id)}">Details ↗</button></div></article>`;
+}
+function journeyDiscoveryStayCard(home) {
+  const image=(home.images||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0]?.public_url;
+  const href=`/homes/${encodeURIComponent(home.slug||home.id)}`;
+  const period=home.rental_period==='month'?'month':home.rental_period==='week'?'week':'night';
+  const isPartner=['planb','affiliate'].includes(String(home.listing_source||'').toLowerCase()) || Boolean(home.partner_listing_url);
+  const tag=home.is_featured?'SONGA FEATURED':isPartner?'PARTNER LISTING':'HOST LISTED';
+  const reason=stayRecommendationReason(home);
+  return `<article class="journey-discovery-stay"><a class="journey-discovery-stay-image" href="${href}" data-route="${href}" ${image?`style="background-image:url('${safeURL(image)}')"`:''} aria-label="View ${esc(home.title)}"></a><div class="journey-discovery-stay-info"><div class="journey-discovery-stay-tag">${tag}</div><a class="journey-discovery-stay-title" href="${href}" data-route="${href}">${esc(home.title)}</a><span class="journey-discovery-stay-location">${esc([home.neighborhood,home.city,home.county].filter(Boolean).join(' · '))}</span><span class="journey-stay-reason">${esc(reason)}</span><div class="journey-discovery-stay-price"><b>${money(home.nightly_rate,home.currency||'KES')}</b><small>/ ${period}</small><a href="${href}" data-route="${href}">Explore ↗</a></div></div></article>`;
+}
+function journeyDiscoveryShelf() {
+  const airport=esc(state.journeyDiscoveryAirport||'NBO');
+  const flightRows=state.journeyDiscoveryFlights.slice(0,3);
+  const stayRows=personalizedStayRows(state.journeyDiscoveryHomes).slice(0,3);
+  const signals=stayRecommendationSignals();
+  const hasStayHistory=signals.searches.length>0||signals.views.length>0||signals.flightDestinations.length>0||signals.interests.length>0;
+  const flightContent=state.journeyDiscoveryLoading
+    ? '<div class="journey-discovery-empty">Checking the latest airport board…</div>'
+    : !READY
+      ? '<div class="journey-discovery-empty">Connect Songa to view provider-backed flight activity.</div>'
+      : state.journeyDiscoveryError && !flightRows.length
+        ? '<div class="journey-discovery-empty">Live flight activity is unavailable right now. Try a flight search instead.</div>'
+        : flightRows.length
+          ? `${state.journeyDiscoveryDisruptions.length?'<div class="journey-discovery-alert-count">'+state.journeyDiscoveryDisruptions.length+' disruption signal'+(state.journeyDiscoveryDisruptions.length===1?'':'s')+' in this snapshot</div>':''}<div class="journey-live-flight-list">${flightRows.map(journeyDiscoveryFlightCard).join('')}</div>`
+          : '<div class="journey-discovery-empty">The provider returned no departures for this airport at the moment.</div>';
+  const stayContent=state.journeyDiscoveryLoading
+    ? '<div class="journey-discovery-empty">Finding stays worth discovering…</div>'
+    : !READY
+      ? '<div class="journey-discovery-empty">Connect Songa to discover published properties.</div>'
+      : stayRows.length
+        ? `<div class="journey-discovery-stay-list">${stayRows.map(journeyDiscoveryStayCard).join('')}</div>${adSlot('homes')}`
+        : '<div class="journey-discovery-empty">No published stays are available yet. New host listings will appear here.</div>';
+  const fetched=state.journeyDiscoveryFetchedAt?new Date(state.journeyDiscoveryFetchedAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'';
+  return `<section class="journey-discovery-shelf" aria-label="Live travel activity and featured stays">
+    <article class="journey-discovery-panel journey-flight-panel"><div class="journey-discovery-heading"><div><span class="journey-discovery-kicker"><i></i> LIVE TRAVEL FEED</span><h2>Flight activity</h2><p>${airport} departures · provider snapshot${fetched?` · updated ${esc(fetched)}`:''}</p></div><div class="journey-discovery-head-actions"><button type="button" data-action="refresh-journey-discovery">Refresh ↻</button><a href="/disruptions" data-route="/disruptions">Help ↗</a></div></div>${flightContent}</article>
+    <article class="journey-discovery-panel journey-stay-panel"><div class="journey-discovery-heading"><div><span class="journey-discovery-kicker">SONGAHOMES / FOR YOU</span><h2>Recommended stays</h2><p>${hasStayHistory?'Based on your recent searches, saved flights and stay interests':'Featured homes and selected partner listings'}</p></div><a href="/homes" data-route="/homes">Explore all ↗</a></div>${stayContent}</article>
+  </section>`;
+}
+async function loadJourneyDiscovery(force=false) {
+  const airport=String(state.travellerProfile?.home_airport||'NBO').trim().toUpperCase().slice(0,4) || 'NBO';
+  state.journeyDiscoveryAirport=airport;
+  const cacheKey=`songa-journey-discovery-v1:${airport}`;
+  if(!force) {
+    try {
+      const cached=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
+      if(cached && cached.expiresAt>Date.now()) {
+        state.journeyDiscoveryFlights=cached.flights||[];
+        state.journeyDiscoveryDisruptions=cached.disruptions||[];
+        state.journeyDiscoveryHomes=cached.homes||[];
+        state.journeyDiscoveryFetchedAt=cached.fetchedAt||'';
+        state.journeyDiscoveryLoaded=true;
+        return;
+      }
+    } catch { /* Ignore an invalid short-lived browser cache. */ }
+  }
+  state.journeyDiscoveryLoading=true; state.journeyDiscoveryLoaded=false; state.journeyDiscoveryError='';
+  const [flightResult,homeResult]=await Promise.allSettled([
+    fn(CONFIG.flightSearchFunction,{airport,direction:'departures'}),
+    rest('songa_homes','select=id,title,city,country,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,slug,listing_source,partner_listing_url,is_featured,created_at,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=8')
+  ]);
+  if(flightResult.status==='fulfilled') {
+    const data=flightResult.value||{};
+    const all=(data.flights||[]).map(normalizeFlight);
+    const disruptions=all.filter(f=>['Delayed','Cancelled','Diverted'].includes(f.status)||Number(f.departureDelayMinutes||0)>0)
+      .sort((a,b)=>Number(b.departureDelayMinutes||0)-Number(a.departureDelayMinutes||0));
+    const ordinary=all.filter(f=>!disruptions.some(d=>d.id===f.id));
+    state.journeyDiscoveryDisruptions=disruptions.slice(0,3);
+    state.journeyDiscoveryFlights=(disruptions.length?[...disruptions,...ordinary]:ordinary).slice(0,3);
+    state.journeyDiscoveryFetchedAt=data.fetchedAt||all[0]?.lastUpdatedAt||new Date().toISOString();
+  } else {
+    state.journeyDiscoveryFlights=[]; state.journeyDiscoveryDisruptions=[];
+    state.journeyDiscoveryError=flightResult.reason?.message||'Flight board unavailable';
+  }
+  if(homeResult.status==='fulfilled') state.journeyDiscoveryHomes=(homeResult.value||[]).slice(0,12);
+  else if(!state.journeyDiscoveryError) state.journeyDiscoveryError=homeResult.reason?.message||'Stay inventory unavailable';
+  state.journeyDiscoveryLoading=false; state.journeyDiscoveryLoaded=true;
+  try { sessionStorage.setItem(cacheKey,JSON.stringify({expiresAt:Date.now()+5*60*1000,flights:state.journeyDiscoveryFlights,disruptions:state.journeyDiscoveryDisruptions,homes:state.journeyDiscoveryHomes,fetchedAt:state.journeyDiscoveryFetchedAt})); } catch { /* Browser storage is optional. */ }
+}
+
+function journeyWorkspacePage() {
+  const messages=state.aiMessages.map(journeyMessageHTML).join('');
+  const recent=state.watchlist.slice(0,4).map(f=>`<button class="journey-recent-item" data-action="journey-use-watch" data-id="${esc(f.id)}"><span class="journey-recent-plane">✈</span><span><b>${esc(f.flightNumber)}</b><small>${esc(f.origin.code)} → ${esc(f.destination.code)}</small></span><i>↗</i></button>`).join('');
+  return `<section class="journey-workspace">
+    <nav class="journey-mobile-nav" aria-label="Songa services">
+      <a href="/flights/search" data-route="/flights/search">✈ Flights</a><a href="/homes" data-route="/homes">⌂ Stays</a>
+      <button data-action="app-coming-soon" data-feature="Carpooling">⇄ Carpool</button><button data-action="app-coming-soon" data-feature="Cargo">▣ Cargo</button>
+      ${CONFIG.androidAppUrl?`<a href="${safeURL(CONFIG.androidAppUrl)}" target="_blank" rel="noopener">◉ Android</a>`:'<button data-action="app-coming-soon" data-feature="Android app">◉ Android</button>'}
+      ${CONFIG.iosAppUrl?`<a href="${safeURL(CONFIG.iosAppUrl)}" target="_blank" rel="noopener">◌ iOS</a>`:'<button data-action="app-coming-soon" data-feature="iOS app">◌ iOS</button>'}
+      <a href="/host" data-route="/host">⌂ Host</a>
+    </nav>
+    <aside class="journey-sidebar">
+      <button class="journey-new-button" data-action="new-journey"><span>＋</span> New journey</button>
+      <div class="journey-sidebar-label">EXPLORE SONGA</div>
+      <div class="journey-tool-list">
+        <a class="journey-tool-link ${state.route.startsWith('/flights')?'active':''}" href="/flights/search" data-route="/flights/search"><span>✈</span><span>Flights</span><i>↗</i></a>
+        <a class="journey-tool-link ${state.route.startsWith('/homes')?'active':''}" href="/homes" data-route="/homes"><span>⌂</span><span>Stays</span><i>↗</i></a>
+        ${appNavItem('Carpooling','⇄',CONFIG.carpoolingUrl,'Carpooling')}
+        ${appNavItem('Cargo','▣',CONFIG.cargoUrl,'Cargo')}
+      </div>
+      <div class="journey-sidebar-label journey-app-label">GET THE APP</div>
+      <div class="journey-tool-list journey-app-links">
+        ${appNavItem('Android App','◉',CONFIG.androidAppUrl,'Android app')}
+        ${appNavItem('iOS App','◌',CONFIG.iosAppUrl,'iOS app')}
+      </div>
+      <div class="journey-sidebar-divider"></div>
+      <div class="journey-sidebar-heading"><span>MY FLIGHTS</span><a href="/my-journeys" data-route="/my-journeys">See all</a></div>
+      ${state.user?(recent||'<div class="journey-sidebar-empty">Your saved flights will appear here. Search a flight and save it to My Flights.</div>'):'<div class="journey-sidebar-empty">Sign in to keep your flights and travel preferences together.</div>'}
+      <div class="journey-sidebar-spacer"></div>
+      <a class="journey-host-card" href="/host" data-route="/host"><span class="journey-host-icon">⌂</span><span><b>Are you a host?</b><small>List your property for free</small></span><i>↗</i></a>
+      <div class="journey-sidebar-footer"><span class="journey-sidebar-avatar">${state.user?esc((state.user.email||'S').slice(0,1).toUpperCase()):'S'}</span><span><b>${state.user?esc(state.travellerProfile?.display_name||state.user.email):'Travel, connected.'}</b><small>${state.user?'PERSONAL JOURNEY SPACE':'SONGA JOURNEY INTELLIGENCE'}</small></span><a href="/account" data-route="/account" aria-label="Account settings">···</a></div>
+    </aside>
+    <div class="journey-main-panel">
+      <div class="journey-conversation" id="ai-messages">
+        ${state.aiMessages.length?messages:`<div class="journey-welcome"><div class="journey-welcome-mark">✦</div><div class="journey-eyebrow">SONGA 3.0 · JOURNEY INTELLIGENCE</div><h1>${journeyGreeting()}<span class="journey-heading-period">?</span></h1><p>Planning a stay? Catching a flight? Wherever you're headed, Songa brings the useful parts of your journey together.</p><div class="journey-task-grid"><button data-journey-prompt="Help me find and track a flight. Ask me for the flight number and travel date."><span>✈</span><b>Catch a flight</b><small>Check status & save a journey</small><i>↗</i></button><button data-journey-prompt="Help me plan a stay. Ask me for my destination, dates, number of bedrooms and budget."><span>⌂</span><b>Plan a stay</b><small>Airbnbs, apartments & homes</small><i>↗</i></button><button data-journey-prompt="Help me plan my journey from origin to destination, including flight timing, ground transport and arrival details."><span>◎</span><b>Plan the journey</b><small>Connect every part of the trip</small><i>↗</i></button><button data-journey-prompt="My flight has changed or been delayed. Help me understand the latest information and what to do next."><span>◷</span><b>Flight changed?</b><small>Understand your next steps</small><i>↗</i></button></div><div class="journey-welcome-note"><span class="journey-status-dot"></span> One conversation for the moments before departure, in the air and after arrival.</div></div>`}
+        ${state.aiBusy?'<div class="journey-thinking"><span></span><span></span><span></span><b>Songa is thinking through your journey…</b></div>':''}
+      </div>
+      <div class="journey-composer-wrap"><form class="journey-composer" data-form="ai"><textarea name="message" id="journey-message-input" rows="1" maxlength="1200" aria-label="Message Songa about your journey" placeholder="Ask Songa anything about your journey… flights, stays, plans or changes." required></textarea><div class="journey-composer-bottom"><span><kbd>Enter</kbd> to send · <kbd>Shift + Enter</kbd> for a new line</span><button class="journey-send-button" type="submit" ${state.aiBusy?'disabled':''} aria-label="Send to Songa">${state.aiBusy?'…':'↑'}</button></div></form><div class="journey-composer-note">Connected flight information is provider-supplied. Property details and prices are listing or partner supplied.</div></div>
+      ${journeyDiscoveryShelf()}
+    </div>
+  </section>`;
+}
+
+function homePage() { return journeyWorkspacePage(); }
 async function loadPreviewHomes() {
   const el=document.getElementById('home-preview-grid'); if(!el) return;
   try {
@@ -252,18 +477,76 @@ function watchlistPage() {
 function disruptionsPage() {
   return `<section class="page-shell dark-page">${pageTitle('TRAVEL ASSISTANCE / DISRUPTION HUB','When plans change,<br><em>get clarity.</em>','Review provider-reported flight changes and explore practical next steps. Songa does not make airline decisions or determine legal eligibility.')}<div class="disruption-grid"><article><span class="eyebrow">UNDERSTAND YOUR FLIGHT</span><h3>Search the latest status.</h3><p>Look up your flight to see the provider’s latest available status, delays and schedule details.</p><a class="btn btn-primary" href="/flights/search" data-route="/flights/search">Search flight ↗</a></article><article><span class="eyebrow">TRAVEL RIGHTS</span><h3>Check assistance options.</h3><p>Compensation depends on the route, operating carrier, jurisdiction and circumstances. Review your options with a qualified partner.</p>${CONFIG.airhelpUrl?`<a class="btn btn-outline" href="${safeURL(CONFIG.airhelpUrl)}" target="_blank" rel="noopener sponsored" data-partner="airhelp">Explore assistance ↗</a>`:'<span class="muted-note">AirHelp referral link is not configured in this build.</span>'}</article></div><div class="inline-warning">Always confirm operational changes directly with the airline or airport. A delay indication is not a compensation decision.</div></section>`;
 }
-function aiPage() {
-  return `<section class="page-shell ai-page">${pageTitle('SONGA AI / TRAVEL COMPANION','Let’s make your next<br><em>move clearer.</em>','Ask about a flight, a disruption, a destination or a place to stay. Songa uses its connected data where available.')}<div class="ai-shell"><div class="ai-chat-head"><div class="ai-mark">✦</div><div><b>Songa AI</b><small>Travel companion · verified data where connected</small></div><span class="ai-online">${READY?'CONNECTED':'SETUP REQUIRED'}</span></div><div id="ai-messages" class="ai-messages">${state.aiMessages.length?state.aiMessages.map(m=>`<div class="ai-message ${m.role}"><small>${m.role==='user'?'YOU':'SONGA'}</small><p>${esc(m.content)}</p></div>`).join(''):'<div class="ai-welcome"><span>✦</span><h3>What would make your journey easier?</h3><p>Ask about a flight status, prepare for a disruption or discover accommodation near your destination.</p><div class="prompt-chips"><button data-ai-prompt="How can I keep track of a flight?">How Flight Watch works</button><button data-ai-prompt="What should I check before booking a short stay?">Plan a stay</button><button data-ai-prompt="My flight is delayed. What should I do next?">A flight is delayed</button></div></div>'}</div><form class="ai-composer" data-form="ai"><textarea name="message" rows="2" maxlength="1200" placeholder="Ask Songa about your journey…" required></textarea><button class="btn btn-primary" ${state.aiBusy?'disabled':''}>${state.aiBusy?'Thinking…':'Send ↗'}</button></form><p class="ai-footnote">AI guidance is informational. It does not book, rebook, cancel, refund or submit claims. Verify operational decisions with your airline.</p></div></section>`;
-}
+function aiPage() { return journeyWorkspacePage(); }
 function homesPage() {
   const f=state.homeFilters; const route=state.route;
   const preset=route==='/homes/nairobi'?'Nairobi':route==='/homes/mombasa'?'Mombasa':route==='/homes/meru'?'Meru':'';
   const presetType=route==='/homes/short-stays'?'Short stays':route==='/homes/rentals'?'Long-term rentals':'';
-  return `<section class="homes-hero"><div class="homes-hero-copy"><div class="eyebrow">SONGAHOMES / KENYA + THE WORLD</div><h1>Find a place.<br><em>Make yourself at home.</em></h1><p>Discover apartments, short stays, furnished rentals and holiday homes connected to the way you travel.</p><div class="homes-trust"><span>⌂ Free listings at launch</span><span>◎ Kenya + worldwide</span><span>◈ Direct host enquiries</span></div></div><div class="homes-hero-image"></div></section><section class="homes-search-section"><form data-form="homes-search" class="homes-search-form"><label><span>WHERE DO YOU WANT TO STAY?</span><input name="q" value="${esc(f.q||preset)}" placeholder="City, neighbourhood or county"></label><label><span>PROPERTY TYPE</span><select name="type"><option value="">All types</option>${PROPERTY_TYPES.map(t=>`<option ${f.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label><span>RENTAL STYLE</span><select name="period"><option value="">Any duration</option><option value="night" ${f.period==='night'?'selected':''}>Short stay / nightly</option><option value="week" ${f.period==='week'?'selected':''}>Weekly</option><option value="month" ${f.period==='month'?'selected':''}>Long-term / monthly</option></select></label><button class="btn btn-primary">Find homes ↗</button></form><div class="county-quicklinks"><span>Explore Kenya:</span><a href="/homes/nairobi" data-route="/homes/nairobi">Nairobi</a><a href="/homes/mombasa" data-route="/homes/mombasa">Mombasa</a><a href="/homes/meru" data-route="/homes/meru">Meru</a><a href="/homes/kenya" data-route="/homes/kenya">All Kenya</a><a href="/homes/short-stays" data-route="/homes/short-stays">Short stays</a><a href="/homes/rentals" data-route="/homes/rentals">Long-term rentals</a></div></section><section class="homes-results-section"><div class="results-head"><div><div class="eyebrow">DISCOVER / PUBLISHED LISTINGS</div><h2>${f.q||preset?`Places around ${esc(f.q||preset)}`:'Places to stay, wherever you’re going.'}</h2><p id="homes-count">${state.homesLoaded?`${state.homes.length} published listings`:'Loading published listings…'}</p></div><a class="btn btn-outline" href="/host" data-route="/host">List your property free ↗</a></div><div class="homes-layout"><aside class="homes-filters"><b>Refine your search</b><label>County / region<select name="county"><option value="">All counties</option>${KENYAN_COUNTIES.map(c=>`<option ${f.county===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><div class="form-grid-2"><label>Price currency<select name="currency">${['KES','USD','EUR','GBP','TZS','UGX','AED'].map(c=>`<option ${String(f.currency||'KES').toUpperCase()===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Maximum price<input name="max" type="number" min="0" value="${esc(f.max)}" placeholder="Any budget"></label></div><div class="form-grid-2"><label>Guests<input name="guests" type="number" min="1" max="50" value="${esc(f.guests)}" placeholder="Any"></label><label>Bedrooms<input name="bedrooms" type="number" min="0" max="30" value="${esc(f.bedrooms)}" placeholder="Any"></label></div><button class="btn btn-outline" data-action="clear-home-filters" type="button">Clear filters</button><div class="filter-note">Price limits apply only to listings in the selected currency. Only published listings are shown; availability is supplied by the host or approved partner.</div></aside><div class="homes-grid-wrap"><div id="homes-grid" class="homes-grid">${state.homesLoaded?renderHomesCards():`<div class="loading-card">Discovering published stays…</div>`}</div></div></div></section><section class="planb-partner-strip"><div><div class="eyebrow">SONGAHOMES PARTNER NETWORK</div><h3>More places. <em>More possibilities.</em></h3><p>Partner inventory can appear alongside direct host listings when the provider has authorised the data or referral link.</p></div>${CONFIG.planBHomesUrl?`<a class="btn btn-outline" href="${safeURL(CONFIG.planBHomesUrl)}" target="_blank" rel="noopener sponsored" data-partner="planb">Explore Plan B homes ↗</a>`:'<span class="muted-note">Partner inventory links are added after commercial approval.</span>'}</section>${adSlot('homes')}`;
+  const resultCount=state.homesLoaded?state.homes.length:'—';
+  return `<section class="stay-hero">
+    <div class="stay-hero-inner">
+      <div class="stay-hero-copy">
+        <div class="stay-kicker"><span class="stay-live-dot"></span> SONGA STAY INTELLIGENCE <span class="stay-kicker-divider">/</span> STAY AI</div>
+        <h1>Your next stay<br><em>starts with a smarter search.</em></h1>
+        <p>Find the right house, Airbnb-style escape, two-bedroom apartment or long-term rental — connected to where you’re going.</p>
+        <div class="stay-proof"><span>⌂ Kenya + worldwide</span><span>◈ Direct host enquiries</span><span>✦ Free listings at launch</span></div>
+        <div class="stay-hero-actions"><a class="btn btn-primary" href="#stay-ai" data-stay-scroll="true">Find my stay ↗</a><a class="stay-host-link" href="/host" data-route="/host">I have a property to list <b>↗</b></a></div>
+      </div>
+      <div class="stay-hero-visual">
+        <div class="stay-hero-photo"></div>
+        <div class="stay-photo-label"><span>01 / STAY INTELLIGENCE</span><b>Feel at home, wherever you land.</b></div>
+        <div class="stay-floating-card"><span class="stay-float-icon">✦</span><div><small>YOUR STAY BRIEF</small><b>2-bedroom · Meru · Monthly</b><em>Matched against published listings</em></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="stay-ai-band" id="stay-ai">
+    <div class="stay-ai-intro"><span class="stay-ai-orb">✦</span><div><div class="eyebrow">MEET STAY AI</div><h2>Tell us what <em>home looks like.</em></h2><p>Describe your stay in everyday language. Stay Intelligence turns your brief into filters across published SongaHomes listings.</p></div></div>
+    <form data-form="stay-ai-search" class="stay-ai-form">
+      <label class="stay-brief-label" for="stay-brief">YOUR STAY BRIEF</label>
+      <div class="stay-ai-input-row"><span class="stay-ai-input-icon">✦</span><input id="stay-brief" name="stay_brief" autocomplete="off" placeholder="e.g. A 2-bedroom Airbnb in Meru under KES 35,000 a month" required><button class="btn btn-primary">Find my stay ↗</button></div>
+      <div class="stay-prompt-row"><span>TRY:</span><button type="button" data-action="stay-brief-chip" data-brief="A 2-bedroom furnished apartment in Nairobi for monthly rent">2-bedroom in Nairobi</button><button type="button" data-action="stay-brief-chip" data-brief="An Airbnb short stay in Nanyuki">Airbnb in Nanyuki</button><button type="button" data-action="stay-brief-chip" data-brief="A family house in Meru with 3 bedrooms">Family house in Meru</button><button type="button" data-action="stay-brief-chip" data-brief="A bedsitter in Mombasa under KES 15,000 per month">Bedsitter under KES 15k</button></div>
+      <p class="stay-ai-disclaimer">Stay AI filters actual published listings using your brief. It does not invent properties or confirm availability.</p>
+    </form>
+  </section>
+  <section class="stay-explore-band"><div class="stay-explore-title"><div><div class="eyebrow">EXPLORE STAYS</div><h2>Where are you <em>heading?</em></h2></div><span class="stay-listing-count"><b>${resultCount}</b> <small>published listings loaded</small></span></div>
+    <div class="stay-destination-chips"><a href="/homes/nairobi" data-route="/homes/nairobi">Nairobi <span>↗</span></a><a href="/homes/mombasa" data-route="/homes/mombasa">Mombasa <span>↗</span></a><a href="/homes/meru" data-route="/homes/meru">Meru <span>↗</span></a><a href="/homes/nanyuki" data-route="/homes/nanyuki">Nanyuki <span>↗</span></a><a href="/homes/naivasha" data-route="/homes/naivasha">Naivasha <span>↗</span></a><a href="/homes/kenya" data-route="/homes/kenya">All Kenya <span>↗</span></a><a href="/homes/rentals" data-route="/homes/rentals">Long-term rentals <span>↗</span></a></div>
+  </section>
+  <section class="homes-results-section stay-results-section"><div class="results-head"><div><div class="eyebrow">THE SONGAHOMES COLLECTION</div><h2>${f.q||preset?`Stays around ${esc(f.q||preset)}`:'Find a place that fits your plans.'}</h2><p id="homes-count">${state.homesLoaded?`${state.homes.length} published listings`:'Loading published listings…'}</p></div><div class="stay-results-actions"><a class="btn btn-outline" href="/host" data-route="/host">List your property free ↗</a>${state.isHomesAdmin?'<a class="btn btn-primary" href="/admin/homes" data-route="/admin/homes">Manage inventory ↗</a>':''}</div></div>
+    <div class="stay-results-toolbar"><div class="stay-view-label"><span class="stay-view-dot"></span> LIVE LISTING INVENTORY</div><div class="stay-toolbar-shortcuts"><button type="button" data-action="homes-quick-filter" data-period="night">Short stays</button><button type="button" data-action="homes-quick-filter" data-period="month">Monthly rentals</button><button type="button" data-action="homes-quick-filter" data-bedrooms="2">2 bedrooms</button><button type="button" data-action="clear-home-filters">Reset all</button></div></div>
+    <div class="homes-layout"><aside class="homes-filters stay-filter-panel"><div class="stay-filter-heading"><b>Refine your stay</b><span>FILTERS</span></div>
+      <label>Destination / area<input name="q" value="${esc(f.q||preset)}" placeholder="City, neighbourhood or county"></label>
+      <label>Property type<select name="type"><option value="">All types</option>${PROPERTY_TYPES.map(t=>`<option ${f.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label>Rental style<select name="period"><option value="">Any duration</option><option value="night" ${f.period==='night'?'selected':''}>Airbnb / short stay · nightly</option><option value="week" ${f.period==='week'?'selected':''}>Weekly</option><option value="month" ${f.period==='month'?'selected':''}>Long-term · monthly</option></select></label>
+      <label>County / region<select name="county"><option value="">All counties</option>${KENYAN_COUNTIES.map(c=>`<option ${f.county===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+      <div class="form-grid-2"><label>Currency<select name="currency">${['KES','USD','EUR','GBP','TZS','UGX','AED'].map(c=>`<option ${String(f.currency||'KES').toUpperCase()===c?'selected':''}>${c}</option>`).join('')}</select></label><label>Max price<input name="max" type="number" min="0" value="${esc(f.max)}" placeholder="Any"></label></div>
+      <div class="form-grid-2"><label>Bedrooms<input name="bedrooms" type="number" min="0" max="30" value="${esc(f.bedrooms)}" placeholder="Any"></label><label>Guests<input name="guests" type="number" min="1" max="50" value="${esc(f.guests)}" placeholder="Any"></label></div>
+      <button class="btn btn-outline stay-clear-button" data-action="clear-home-filters" type="button">Clear filters</button><div class="filter-note">Only published and available listings appear. Price limits apply to the currency selected.</div>
+    </aside><div class="homes-grid-wrap"><div id="homes-grid" class="homes-grid">${state.homesLoaded?renderHomesCards():'<div class="loading-card">Loading published homes…</div>'}</div></div></div>
+  </section>
+  <section class="stay-host-band"><div class="stay-host-band-icon">⌂</div><div><div class="eyebrow">FOR OWNERS & PROPERTY MANAGERS</div><h2>Have a space worth sharing?</h2><p>Add your house, Airbnb, apartment or rental to Songa. Listings are free during launch.</p></div><a class="btn btn-primary" href="/host" data-route="/host">Add your property ↗</a></section>
+  <section class="planb-partner-strip"><div><div class="eyebrow">SONGAHOMES PARTNER NETWORK</div><h3>More places. <em>More possibilities.</em></h3><p>Partner inventory can appear alongside direct host listings when the provider has authorised the data or referral link.</p></div>${CONFIG.planBHomesUrl?`<a class="btn btn-outline" href="${safeURL(CONFIG.planBHomesUrl)}" target="_blank" rel="noopener sponsored" data-partner="planb">Explore Plan B homes ↗</a>`:'<span class="muted-note">Partner inventory links are added after commercial approval.</span>'}</section>${adSlot('homes')}`;
 }
-function renderHomesCards() {
-  const f=state.homeFilters; const list=state.homes.filter(h=>{
-    const text=[h.title,h.description,h.city,h.county,h.neighborhood,h.country,h.property_type].join(' ').toLowerCase();
+function parseStayBrief(brief) {
+  const text=String(brief||'').toLowerCase().replace(/\s+/g,' ').trim();
+  const filters={q:'',county:'',type:'',period:'',max:'',currency:'KES',guests:'',bedrooms:''};
+  const places=['Nairobi','Mombasa','Meru','Nanyuki','Naivasha','Nakuru','Kisumu','Nyeri','Nairobi','Thika','Eldoret','Kakamega','Kilifi','Diani','Watamu','Malindi','Kiambu','Machakos','Embu','Nanyuki','Isiolo','Laikipia','Nyali','Westlands','Kilimani','Karen','Rongai','Ruiru','Juja','Kitengela','Athi River',...KENYAN_COUNTIES];
+  const matchPlace=places.sort((a,b)=>b.length-a.length).find(place=>text.includes(place.toLowerCase()));
+  if(matchPlace)filters.q=matchPlace;
+  const bedroom=text.match(/\b(\d{1,2})[\s-]*(?:bed(?:room)?s?|br)\b/);if(bedroom)filters.bedrooms=bedroom[1];
+  const guest=text.match(/\b(\d{1,2})\s*(?:guests?|people|persons?)\b/);if(guest)filters.guests=guest[1];
+  if(/monthly|per month|a month|long[ -]?term|rent(?:al)?/.test(text))filters.period='month';
+  else if(/weekly|per week|week stay|a week/.test(text))filters.period='week';
+  else if(/airbnb|short[ -]?stay|nightly|per night|holiday stay|a night/.test(text))filters.period='night';
+  const typeRules=[[/airbnb|short[ -]?stay/,'Airbnb / Short stay'],[/bedsitter/,'Bedsitter'],[/studio/,'Studio'],[/villa/,'Villa'],[/town ?house/,'Townhouse'],[/\bhouse\b|family home/,'House'],[/guest ?house/,'Guest house'],[/hotel/,'Hotel'],[/cottage/,'Cottage'],[/serviced apartment/,'Serviced apartment'],[/furnished apartment/,'Furnished apartment'],[/\bapartment\b|\bflat\b/,'Apartment'],[/\broom\b/,'Room']];
+  for(const [pattern,value] of typeRules){if(pattern.test(text)){filters.type=value;break;}}
+  const currency=text.match(/\b(kes|ksh|usd|eur|gbp|tzs|ugx|aed)\b/i);if(currency)filters.currency=currency[1].toUpperCase()==='KSH'?'KES':currency[1].toUpperCase();
+  const price=text.match(/(?:under|below|less than|max(?:imum)?|budget(?: of)?|up to)\s*(?:(?:kes|ksh|usd|eur|gbp|tzs|ugx|aed)\s*)?([\d,.]+)\s*(k)?/i);
+  if(price){const amount=Number(price[1].replace(/[,.]/g,''))*(price[2]?1000:1);if(Number.isFinite(amount))filters.max=String(amount);}
+  return filters;
+}
+function filterHomeInventory(homes=state.homes, filters=state.homeFilters) {
+  return homes.filter(h=>{
+    const f=filters; const text=[h.title,h.description,h.city,h.county,h.neighborhood,h.country,h.property_type].join(' ').toLowerCase();
     if(f.q&&!text.includes(f.q.toLowerCase()))return false;
     if(f.county&&!String(h.county||'').toLowerCase().includes(f.county.toLowerCase()))return false;
     if(f.type&&h.property_type!==f.type)return false;
@@ -273,6 +556,9 @@ function renderHomesCards() {
     if(f.bedrooms&&Number(h.bedrooms||0)<Number(f.bedrooms))return false;
     return true;
   });
+}
+function renderHomesCards() {
+  const list=filterHomeInventory();
   const count=document.getElementById('homes-count'); if(count)count.textContent=`${list.length} published ${list.length===1?'listing':'listings'}`;
   if(!list.length)return `<div class="empty-preview"><span>⌂</span><strong>No matching homes yet.</strong><p>Try a wider search or check back as new hosts join. Property owners can list free during launch.</p><a href="/host" data-route="/host">List your property free ↗</a></div>`;
   return list.map(propertyCard).join('');
@@ -291,7 +577,7 @@ async function loadHomeDetail() {
     let rows=await rest('songa_homes',`select=id,title,description,city,country,address,property_type,currency,nightly_rate,bedrooms,bathrooms,max_guests,amenities,host_type,host_display_name,available,status,created_at,slug,rental_period,county,neighborhood,contact_phone,whatsapp_number,listing_source,partner_listing_url,is_featured,latitude,longitude,images:songa_home_images(public_url,sort_order)&slug=eq.${encodeURIComponent(slug)}&status=eq.published&available=eq.true&limit=1`);
     if(!rows.length && /^[0-9a-f-]{30,}$/i.test(slug))rows=await rest('songa_homes',`select=id,title,description,city,country,address,property_type,currency,nightly_rate,bedrooms,bathrooms,max_guests,amenities,host_type,host_display_name,available,status,created_at,slug,rental_period,county,neighborhood,contact_phone,whatsapp_number,listing_source,partner_listing_url,is_featured,latitude,longitude,images:songa_home_images(public_url,sort_order)&id=eq.${encodeURIComponent(slug)}&status=eq.published&available=eq.true&limit=1`);
     state.selectedHome=rows[0]||null;
-    if(state.selectedHome)updateHomeSEO(state.selectedHome);
+    if(state.selectedHome){updateHomeSEO(state.selectedHome);rememberStayView(state.selectedHome);}
   } catch(e){state.selectedHome=null;state.notice=e.message;}
 }
 function updateHomeSEO(home){
@@ -324,7 +610,7 @@ function propertyFormFields(admin, home={}) {
   const amenityText=Array.isArray(home.amenities)?home.amenities.join(', '):'';
   return `<label>Property title<input name="title" value="${value('title')}" required minlength="4" maxlength="120" placeholder="e.g. The Meridian Loft"></label>
   <label>Description<textarea name="description" required minlength="20" maxlength="5000" rows="4" placeholder="Describe the property, setting and what makes it special.">${value('description')}</textarea></label>
-  <div class="form-grid-2"><label>Property type<select name="property_type">${PROPERTY_TYPES.map(x=>`<option ${selected(home.property_type||'Apartment',x)}>${esc(x)}</option>`).join('')}</select></label><label>Rental period<select name="rental_period">${RENTAL_PERIODS.map(x=>`<option value="${x.v}" ${selected(home.rental_period||'night',x.v)}>${x.t}</option>`).join('')}</select></label></div>
+  <div class="form-grid-2"><label>Property type<select name="property_type">${PROPERTY_TYPES.map(x=>`<option ${selected(home.property_type||'Apartment',x)}>${esc(x)}</option>`).join('')}</select></label><label>Rental style<select name="rental_period">${RENTAL_PERIODS.map(x=>`<option value="${x.v}" ${selected(home.rental_period||'night',x.v)}>${x.t}</option>`).join('')}</select><small>Airbnb-style stays are usually priced per night.</small></label></div>
   <div class="form-grid-2"><label>Country<input name="country" value="${value('country','Kenya')}" required></label><label>County / region<input name="county" list="songa-county-suggestions" value="${value('county')}" placeholder="County, state or region"></label></div><datalist id="songa-county-suggestions">${KENYAN_COUNTIES.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
   <div class="form-grid-2"><label>City / town<input name="city" value="${value('city')}" placeholder="Nairobi, Mombasa, Meru…" required></label><label>Neighbourhood / estate<input name="neighborhood" value="${value('neighborhood')}" placeholder="Westlands, Nyali…"></label></div>
   <label>Street / area details<input name="address" value="${value('address')}" placeholder="Area, street or landmark"></label>
@@ -349,10 +635,53 @@ async function checkAdmin(kind) {
     try{state.revenueEvents=await rest('songa_revenue_events','select=id,event_type,source,placement,credited_amount,credited_currency,verified_at,created_at&order=created_at.desc&limit=500');}catch(e){state.notice=e.message;}
   }
 }
+function filteredAdminHomes() {
+  const query=String(state.adminHomeSearch||'').trim().toLowerCase();
+  return state.adminHomes.filter(h=>{
+    if(state.adminHomeStatus==='review'&&!['draft','pending_review'].includes(h.status))return false;
+    if(!['all','review'].includes(state.adminHomeStatus)&&h.status!==state.adminHomeStatus)return false;
+    if(query&&!([h.title,h.city,h.county,h.neighborhood,h.country,h.property_type,h.listing_source].join(' ').toLowerCase().includes(query)))return false;
+    return true;
+  });
+}
+function renderAdminHomeCards() {
+  const rows=filteredAdminHomes();
+  if(!rows.length)return `<div class="stay-inventory-empty"><span>⌂</span><b>${state.adminHomes.length?'No listings match these filters.':'Your Songa stay inventory is ready.'}</b><p>${state.adminHomes.length?'Try another search or status filter.':'Add a house, Airbnb-style short stay, bedsitter or apartment using the property form.'}</p></div>`;
+  return rows.map(h=>{
+    const image=(h.images||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))[0]?.public_url;
+    const period=h.rental_period==='month'?'month':h.rental_period==='week'?'week':'night';
+    return `<article class="stay-inventory-card"><div class="stay-inventory-thumb">${image?`<img src="${esc(safeURL(image))}" alt="${esc(h.title)} property" loading="lazy">`:''}<span>${esc(h.property_type||'Property')}</span>${h.is_featured?'<b class="stay-featured-label">FEATURED</b>':''}</div><div class="stay-inventory-card-main"><div class="stay-inventory-card-heading"><div><h4>${esc(h.title)}</h4><p>${esc([h.neighborhood,h.city,h.county,h.country].filter(Boolean).join(' · '))}</p></div>${statusBadge(h.status)}</div><div class="stay-inventory-facts"><span>⌂ ${Number(h.bedrooms||0)} bed</span><span>◧ ${Number(h.bathrooms||0)} bath</span><span>♧ ${Number(h.max_guests||2)} guests</span><span>◷ / ${period}</span></div><div class="stay-inventory-card-foot"><div><b>${money(h.nightly_rate,h.currency||'KES')}</b><small>per ${period}</small></div><div class="stay-inventory-actions"><button type="button" data-action="admin-edit" data-id="${esc(h.id)}">Edit</button><button type="button" data-action="admin-publish" data-id="${esc(h.id)}" data-status="${h.status==='published'?'paused':'published'}">${h.status==='published'?'Pause':'Publish'}</button><button type="button" data-action="admin-feature" data-id="${esc(h.id)}" data-feature="${!h.is_featured}">${h.is_featured?'Unfeature':'Feature'}</button></div></div></div></article>`;
+  }).join('');
+}
 function adminHomesPage() {
-  if(!state.user)return accessRequired('Sign in to access Homes administration.');
-  if(!state.isHomesAdmin)return `<section class="page-shell"><div class="empty-state"><span>◈</span><h2>Administrator access required.</h2><p>This workspace is restricted to authorised Songa administrators. Admin status is verified by the Supabase database, not by a browser setting.</p><a href="/" data-route="/" class="btn btn-outline">Return home</a></div></section>`;
-  return `<section class="page-shell admin-page"><div class="dashboard-heading"><div><div class="eyebrow">SONGA COMMAND / HOMES</div><h1>Property operations.</h1><p>Add, review and manage properties across Kenya and international markets.</p></div><span class="admin-pill">ADMIN</span></div><div class="host-stat-grid"><div><small>TOTAL LISTINGS</small><b>${state.adminHomes.length}</b></div><div><small>PUBLISHED</small><b>${state.adminHomes.filter(h=>h.status==='published').length}</b></div><div><small>NEEDS REVIEW</small><b>${state.adminHomes.filter(h=>h.status!=='published').length}</b></div></div><div class="admin-layout"><form data-form="admin-property" class="panel-form"><div class="eyebrow">${state.editingHome?'EDIT PROPERTY':'ADD A PROPERTY'}</div><h3>${state.editingHome?'Update a SongaHomes listing.':'Publish a property on SongaHomes.'}</h3><p>Use this desk to onboard local and international hosts. Confirm that you have permission to publish each listing.</p>${propertyFormFields(true,state.editingHome||{})}<label>Listing source<select name="listing_source"><option value="admin" ${state.editingHome?.listing_source==='admin'?'selected':''}>SongaHomes curated</option><option value="direct_host" ${state.editingHome?.listing_source==='direct_host'?'selected':''}>Direct host</option><option value="planb" ${state.editingHome?.listing_source==='planb'?'selected':''}>Plan B partner (approved inventory only)</option><option value="affiliate" ${state.editingHome?.listing_source==='affiliate'?'selected':''}>Other affiliate / partner</option><option value="kwako_import" ${state.editingHome?.listing_source==='kwako_import'?'selected':''}>Legacy inventory import</option></select></label><label>Partner listing URL (optional)<input name="partner_listing_url" type="url" value="${esc(state.editingHome?.partner_listing_url||'')}" placeholder="https://…"></label><label>Property photos<input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><small class="form-help">${state.editingHome?'Optional when editing; existing photos stay on the listing.':'Add at least one photo. Up to 8 images, JPEG/PNG/WebP, max 8 MB each.'}</small><label class="check-line"><input name="publish_now" type="checkbox" checked> Publish after saving</label><div class="form-grid-2"><button class="btn btn-primary full-width">${state.editingHome?'Save changes ↗':'Save property ↗'}</button>${state.editingHome?'<button type="button" class="btn btn-outline full-width" data-action="cancel-home-edit">Cancel editing</button>':''}</div></form><div class="admin-listings"><div class="eyebrow">PROPERTY INVENTORY</div><h3>All listings</h3><div class="admin-table-wrap"><table class="data-table"><thead><tr><th>Property</th><th>Location</th><th>Source</th><th>Status</th><th>Action</th></tr></thead><tbody>${state.adminHomes.map(h=>`<tr><td><b>${esc(h.title)}</b><small>${money(h.nightly_rate,h.currency)} / ${esc(h.rental_period||'night')}</small></td><td>${esc(h.city)}, ${esc(h.country)}</td><td>${esc(sourceLabel(h.listing_source))}</td><td>${statusBadge(h.status)}</td><td><button data-action="admin-edit" data-id="${esc(h.id)}">Edit</button> <button data-action="admin-publish" data-id="${esc(h.id)}" data-status="${h.status==='published'?'paused':'published'}">${h.status==='published'?'Pause':'Publish'}</button> <button data-action="admin-feature" data-id="${esc(h.id)}" data-feature="${!h.is_featured}">${h.is_featured?'Unfeature':'Feature'}</button></td></tr>`).join('')||'<tr><td colspan="5">No properties have been added yet.</td></tr>'}</tbody></table></div></div></div><div class="panel-card enquiry-panel"><div class="eyebrow">TRAVELLER INTEREST</div><h3>Marketplace enquiries</h3>${renderEnquiryRows(state.adminEnquiries,true)}</div></section>`;
+  if(!state.user)return accessRequired('Sign in to access the Songa Stay Manager.');
+  if(!state.isHomesAdmin)return `<section class="page-shell"><div class="empty-state"><span>◈</span><h2>Administrator access required.</h2><p>The Stay Manager is restricted to authorised Songa administrators. Admin status is verified by the Supabase database, not by a browser setting.</p><a href="/" data-route="/" class="btn btn-outline">Return home</a></div></section>`;
+  const published=state.adminHomes.filter(h=>h.status==='published').length;
+  const review=state.adminHomes.filter(h=>h.status==='draft'||h.status==='pending_review').length;
+  const featured=state.adminHomes.filter(h=>h.is_featured).length;
+  const enquiries=state.adminEnquiries.filter(e=>e.status==='new').length;
+  const activeFilter=state.adminHomeStatus||'all';
+  return `<section class="page-shell admin-page stay-admin-page">
+    <div class="stay-admin-heading"><div><div class="eyebrow">SONGA COMMAND / STAY INTELLIGENCE</div><h1>Stay <em>Manager.</em></h1><p>One control room for houses, Airbnbs, apartments, furnished rentals and holiday homes.</p><div class="stay-admin-heading-meta"><span class="stay-admin-secure-dot"></span> PRIVATE INVENTORY WORKSPACE <span>·</span> KENYA + INTERNATIONAL</div></div><div class="stay-admin-heading-actions"><a class="btn btn-outline" href="/homes" data-route="/homes">View marketplace ↗</a><span class="admin-pill">ADMIN ACCESS</span></div></div>
+    <div class="stay-admin-stats"><article><small>TOTAL PROPERTIES</small><b>${state.adminHomes.length}</b><span>All inventory sources</span></article><article><small>PUBLISHED & LIVE</small><b>${published}</b><span>Visible to travellers</span></article><article><small>NEEDS REVIEW</small><b>${review}</b><span>Draft / pending approval</span></article><article><small>NEW ENQUIRIES</small><b>${enquiries}</b><span>Awaiting follow-up</span></article></div>
+    <div class="stay-admin-workspace"><div class="stay-admin-form-column"><div class="stay-admin-section-heading"><div><div class="eyebrow">INVENTORY ONBOARDING</div><h2>${state.editingHome?'Edit this property':'Add a new stay'}</h2><p>Capture the property once. Add quality photos, an accurate price and a clear location.</p></div><span class="stay-admin-number">01</span></div>
+      <div class="stay-quick-add"><b>QUICK START</b><div><button type="button" data-action="admin-preset" data-type="House" data-period="month" data-bedrooms="3">⌂ Family house</button><button type="button" data-action="admin-preset" data-type="Airbnb / Short stay" data-period="night" data-bedrooms="2">✦ Airbnb / short stay</button><button type="button" data-action="admin-preset" data-type="Furnished apartment" data-period="month" data-bedrooms="2">▦ 2-bedroom apartment</button><button type="button" data-action="admin-preset" data-type="Bedsitter" data-period="month" data-bedrooms="0">▣ Bedsitter</button><button type="button" data-action="admin-preset" data-type="Villa" data-period="night" data-bedrooms="3">◇ Villa</button></div></div>
+      <form data-form="admin-property" id="admin-property-form" class="panel-form stay-admin-property-form"><div class="eyebrow">${state.editingHome?'EDIT LISTING':'PROPERTY DETAILS'}</div><h3>${state.editingHome?'Update the listing.':'Create your property listing.'}</h3><p>Required: property information, price, location and at least one property photo for new entries.</p>
+        ${propertyFormFields(true,state.editingHome||{})}
+        <label>Inventory source<select name="listing_source"><option value="admin" ${state.editingHome?.listing_source==='admin'?'selected':''}>SongaHomes curated</option><option value="direct_host" ${state.editingHome?.listing_source==='direct_host'?'selected':''}>Direct host</option><option value="planb" ${state.editingHome?.listing_source==='planb'?'selected':''}>Plan B partner · authorised inventory only</option><option value="affiliate" ${state.editingHome?.listing_source==='affiliate'?'selected':''}>Other affiliate / partner</option><option value="kwako_import" ${state.editingHome?.listing_source==='kwako_import'?'selected':''}>Legacy inventory import</option></select></label>
+        <label>Partner listing URL <small>Optional · only for authorised partner listings</small><input name="partner_listing_url" type="url" value="${esc(state.editingHome?.partner_listing_url||'')}" placeholder="https://…"></label>
+        <label class="stay-upload-zone"><span>PROPERTY PHOTOGRAPHY</span><input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><small>${state.editingHome?'Optional when editing; current images are retained.':'Add up to 8 images · JPEG, PNG or WebP · maximum 8 MB each.'}</small></label>
+        <label class="check-line stay-publish-check"><input name="publish_now" type="checkbox" ${state.editingHome?.status==='published'?'checked':''}> Publish after saving (admin approval)</label>
+        <div class="stay-admin-save-row"><button class="btn btn-primary full-width">${state.editingHome?'Save property changes ↗':'Add property to inventory ↗'}</button>${state.editingHome?'<button type="button" class="btn btn-outline full-width" data-action="cancel-home-edit">Cancel editing</button>':''}</div>
+      </form>
+    </div>
+    <div class="stay-admin-inventory-column"><div class="stay-admin-section-heading"><div><div class="eyebrow">LIVE INVENTORY CONTROL</div><h2>All properties</h2><p>Search, review, publish, pause and feature listings.</p></div><span class="stay-admin-number">02</span></div>
+      <div class="stay-inventory-toolbar"><label><span>⌕</span><input name="admin-home-search" value="${esc(state.adminHomeSearch)}" placeholder="Search name, city, county or type…"></label><div class="stay-status-filters"><button type="button" data-action="admin-status-filter" data-status="all" class="${activeFilter==='all'?'active':''}">All <b>${state.adminHomes.length}</b></button><button type="button" data-action="admin-status-filter" data-status="published" class="${activeFilter==='published'?'active':''}">Published</button><button type="button" data-action="admin-status-filter" data-status="review" class="${activeFilter==='review'?'active':''}">Needs review</button><button type="button" data-action="admin-status-filter" data-status="paused" class="${activeFilter==='paused'?'active':''}">Paused</button></div></div>
+      <div class="stay-inventory-list" id="stay-admin-inventory">${renderAdminHomeCards()}</div>
+      <div class="stay-inventory-footnote">Inventory records come from the SongaHomes Supabase database. Only authorised admins can publish, pause or feature listings.</div>
+    </div></div>
+    <div class="panel-card enquiry-panel stay-admin-enquiries"><div class="stay-admin-section-heading"><div><div class="eyebrow">TRAVELLER INTEREST</div><h2>Property enquiries</h2><p>Follow up with people who have asked about a stay.</p></div><span class="stay-admin-number">03</span></div>${renderEnquiryRows(state.adminEnquiries,true)}</div>
+  </section>`;
 }
 function renderEnquiryRows(rows,admin=false){
   if(!rows?.length)return '<div class="empty-inline">No property enquiries have been received yet.</div>';
@@ -444,11 +773,10 @@ function render() {
   else if(kind==='privacy')body=privacyPage();
   else if(kind==='terms')body=termsPage();
   else body=notFoundPage();
-  app.innerHTML=shell(body); document.documentElement.dataset.theme=state.theme;
+  app.innerHTML=shell(body); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
   if(CONFIG.adsenseClient&&CONFIG.adsenseCmpReady===true&&document.querySelector('.adsbygoogle')) { loadAdsense(); }
-  if(kind==='home')loadPreviewHomes();
   if(kind==='homes'&&state.homesLoaded) {const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();}
-  if(kind==='ai')scrollAi();
+  if(kind==='ai'||kind==='home')scrollAi();
 }
 let adsLoaded=false; let adsReady=false;
 function loadAdsense(){
@@ -545,6 +873,77 @@ async function saveWhatsAppPreferences(form){
   await fn(CONFIG.whatsappLinkFunction,{action:'preferences',consent,preferences:{notifyDelayChanges:fd.get('notifyDelayChanges')==='on',notifyCancellationDiversion:fd.get('notifyCancellationDiversion')==='on',notifyDepartureChanges:fd.get('notifyDepartureChanges')==='on',notifyArrivalUpdates:fd.get('notifyArrivalUpdates')==='on'}});
   await loadWhatsAppStatus();
 }
+function localDatePlus(days=0) {
+  const d=new Date(); d.setDate(d.getDate()+days);
+  const offset=d.getTimezoneOffset(); return new Date(d.getTime()-offset*60000).toISOString().slice(0,10);
+}
+function journeyFlightDate(text) {
+  const explicit=String(text).match(/\b(20\d{2}-\d{2}-\d{2})\b/); if(explicit)return explicit[1];
+  if(/\btomorrow\b/i.test(text))return localDatePlus(1);
+  if(/\btoday\b|\btonight\b/i.test(text))return localDatePlus(0);
+  return TODAY;
+}
+function looksLikeStayRequest(text) {
+  return /\b(stay|airbnb|apartment|rental|rentals|bedroom|\d+\s*br\b|bedsitter|studio|villa|hotel|house|accommodation|short[ -]?stay|long[ -]?term|guest house|holiday home|cottage)\b/i.test(text);
+}
+function looksLikeFlightRequest(text) {
+  return /\b(track|check|search|status|watch)\b.{0,24}\bflight\b|\bflight\b.{0,24}\b(status|delayed|delay|cancelled|canceled|diverted|boarding)\b|\b(delayed|cancelled|canceled|diverted)\s+flight\b/i.test(text) || /\b[A-Z]{1,3}\s?\d{1,4}\b/i.test(text);
+}
+async function handleJourneyMessage(text) {
+  const message=String(text||'').trim(); if(!message||state.aiBusy)return;
+  state.aiMessages.push({role:'user',content:message}); state.aiBusy=true; render(); scrollAi();
+  try {
+    const flightMatch=message.match(/\b([A-Z]{1,3}\s?\d{1,4})\b/i);
+    if(looksLikeStayRequest(message) && flightMatch) {
+      if(!READY)throw new Error('Songa needs its existing Supabase connection before it can check flight data and published stays together.');
+      const flightNumber=flightMatch[1].toUpperCase().replace(/\s+/g,'');
+      const date=journeyFlightDate(message);
+      const flightData=await fn(CONFIG.flightSearchFunction,{flightNumber,travelDate:date});
+      const flights=(flightData.flights||[]).map(normalizeFlight); state.flightResults=flights;
+      if(flights[0]){state.selectedFlight=flights[0];sessionStorage.setItem('songa-selected-flight',JSON.stringify(flights[0]));}
+      state.homeFilters=parseStayBrief(message); rememberStaySearch(state.homeFilters);
+      if(!state.homeFilters.q && flights[0]?.destination?.city && flights[0].destination.city!=='Destination unavailable')state.homeFilters.q=flights[0].destination.city;
+      if(!state.homeFilters.q){state.aiMessages.push({role:'assistant',content:`I checked ${flightNumber}${flights.length?' and found provider flight information':''}. Which city or neighbourhood should I search for your stay?` ,flights});return;}
+      await loadHomes();
+      const allMatches=filterHomeInventory(state.homes,state.homeFilters); const matches=allMatches.slice(0,4);
+      const queryLabel=[state.homeFilters.q,state.homeFilters.bedrooms?`${state.homeFilters.bedrooms}+ bedrooms`:'',state.homeFilters.type,state.homeFilters.period==='month'?'monthly':state.homeFilters.period==='night'?'short stay':state.homeFilters.period==='week'?'weekly':''].filter(Boolean).join(' · ');
+      const flightText=flights.length?`I found provider information for ${flightNumber} on ${date}.`:`I could not find a provider result for ${flightNumber} on ${date}.`;
+      const stayText=matches.length?`I also found ${allMatches.length} published stay${allMatches.length===1?'':'s'} around ${queryLabel}.`:`I checked published SongaHomes listings around ${queryLabel}, but none matched all your filters yet.`;
+      state.aiMessages.push({role:'assistant',content:`${flightText} ${stayText} Only published property records are shown below.`,flights,homes:matches,homeSearch:true});
+    } else if(looksLikeStayRequest(message)) {
+      state.homeFilters=parseStayBrief(message); rememberStaySearch(state.homeFilters);
+      if(!state.homeFilters.q){state.aiMessages.push({role:'assistant',content:'Where are you looking to stay? Share a city or neighbourhood, plus your budget and whether you need a nightly, weekly or monthly stay. I will match that against published SongaHomes listings.'});return;}
+      await loadHomes();
+      const allMatches=filterHomeInventory(state.homes,state.homeFilters); const matches=allMatches.slice(0,4);
+      const queryLabel=[state.homeFilters.q,state.homeFilters.bedrooms?`${state.homeFilters.bedrooms}+ bedrooms`:'',state.homeFilters.type,state.homeFilters.period==='month'?'monthly':state.homeFilters.period==='night'?'short stay':state.homeFilters.period==='week'?'weekly':''].filter(Boolean).join(' · ');
+      let reply='I checked the published SongaHomes inventory';
+      if(queryLabel)reply+=` for ${queryLabel}`;
+      reply+=`. ${matches.length?`I found ${allMatches.length} matching ${allMatches.length===1?'listing':'listings'}. Here are the first ${matches.length}.`:'I could not find a published listing that matches every filter yet. You can loosen the location, bedroom or budget requirements.'}`;
+      if(!READY)reply='SongaHomes is not connected to its listing database in this deployment yet. Once the existing Supabase connection and Homes migration are active, I can search real published properties here.';
+      state.aiMessages.push({role:'assistant',content:reply,homes:READY?matches:[],homeSearch:true});
+    } else if(looksLikeFlightRequest(message)) {
+      const match=flightMatch;
+      if(!match) {
+        const reply=/delayed|delay|cancel|divert/i.test(message)
+          ? 'Tell me the airline, flight number, route and the latest message you received. I can help you interpret the situation and identify the next things to check. For a live status lookup, include the flight number and travel date.'
+          : 'Which flight should I look up? Send the airline flight number (for example KQ100, EK720 or BA63) and, if you know it, the travel date. I will check the latest available provider information.';
+        state.aiMessages.push({role:'assistant',content:reply});
+      } else {
+        if(!READY)throw new Error('Flight search is not connected in this deployment yet.');
+        const flightNumber=match[1].toUpperCase().replace(/\s+/g,''); const date=journeyFlightDate(message);
+        const data=await fn(CONFIG.flightSearchFunction,{flightNumber,travelDate:date});
+        const flights=(data.flights||[]).map(normalizeFlight); state.flightResults=flights; if(flights[0]){state.selectedFlight=flights[0];sessionStorage.setItem('songa-selected-flight',JSON.stringify(flights[0]));}
+        state.aiMessages.push({role:'assistant',content:flights.length?`I found ${flights.length} provider result${flights.length===1?'':'s'} for ${flightNumber} on ${date}. The status and update time are shown below.`:`I could not find a matching provider result for ${flightNumber} on ${date}. Check the flight number and date, or try again closer to departure.`,flights});
+      }
+    } else {
+      if(!READY)throw new Error('The Songa AI service is not connected in this deployment. You can still use the direct flight and published-stay search once their service configuration is enabled.');
+      const payload={messages:state.aiMessages.slice(-10).map(m=>({role:m.role,content:m.content})),premium:false,flight:state.selectedFlight?{flightNumber:state.selectedFlight.flightNumber,airline:state.selectedFlight.airline,origin:state.selectedFlight.origin,destination:state.selectedFlight.destination,date:state.selectedFlight.date,dataMode:'live',status:state.selectedFlight.status,source:state.selectedFlight.source,lastUpdatedAt:state.selectedFlight.lastUpdatedAt}:null,traveller:state.travellerProfile?{homeAirport:state.travellerProfile.home_airport,preferredCurrency:state.travellerProfile.preferred_currency,travelInterests:state.travellerProfile.travel_interests}:null};
+      const data=await fn(CONFIG.aiFunction,payload); state.aiMessages.push({role:'assistant',content:data.reply||'I could not prepare a response just now.'});
+    }
+  } catch(e) { state.aiMessages.push({role:'assistant',content:`I couldn't complete that just now. ${e.message}`}); }
+  finally {state.aiBusy=false;render();scrollAi();}
+}
+
 async function sendAI(text) {
   if(!READY)throw new Error('Songa AI needs the existing Supabase Edge Function configuration.');
   state.aiMessages.push({role:'user',content:text}); state.aiBusy=true; render();
@@ -557,7 +956,12 @@ async function sendAI(text) {
 async function routeAction(action,el) {
   try {
     if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
+    else if(action==='new-journey'){state.aiMessages=[];state.aiBusy=false;state.notice='';state.error='';render();}
+    else if(action==='journey-use-watch'){const f=state.watchlist.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;await handleJourneyMessage(`Help me review my saved journey ${f.flightNumber}.`);}}
+    else if(action==='journey-discovery-flight'){const f=state.journeyDiscoveryFlights.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;sessionStorage.setItem('songa-selected-flight',JSON.stringify(f));routeTo('/flights/'+encodeURIComponent(f.flightNumber.replace(/\s+/g,'-'))+'/'+(f.date||TODAY));}}
+    else if(action==='refresh-journey-discovery'){state.journeyDiscoveryLoading=true;render();await loadJourneyDiscovery(true);render();}
     else if(action==='menu'){state.menuOpen=!state.menuOpen;render();}
+    else if(action==='app-coming-soon'){notice(`${el.dataset.feature||'This service'} is being prepared for the Songa 3.0 launch. We will add the official link when it is ready.`);}
     else if(action==='dismiss-notice'){state.notice='';state.error='';render();}
     else if(action==='analytics-accept'){state.analyticsConsent='accepted';localStorage.setItem('songa-analytics-consent','accepted');initAnalytics();recordPageView();render();}
     else if(action==='analytics-reject'){state.analyticsConsent='rejected';localStorage.setItem('songa-analytics-consent','rejected');if(typeof window.gtag==='function')window.gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});render();}
@@ -574,6 +978,10 @@ async function routeAction(action,el) {
     else if(action==='whatsapp-disconnect'){await fn(CONFIG.whatsappLinkFunction,{action:'disconnect'});await loadWhatsAppStatus();notice('WhatsApp has been disconnected from your Songa account.');render();}
     else if(action==='open-flight'){const id=el.dataset.id;state.selectedFlight=state.flightResults.find(x=>x.id===id)||state.watchlist.find(x=>x.id===id)||state.watchlist.find(x=>x.providerFlightId===id)||null;if(state.selectedFlight){sessionStorage.setItem('songa-selected-flight',JSON.stringify(state.selectedFlight));routeTo('/flights/'+encodeURIComponent(state.selectedFlight.flightNumber.replace(/\s+/g,'-'))+'/'+(state.selectedFlight.date||TODAY));} }
     else if(action==='clear-home-filters'){state.homeFilters={q:'',county:'',type:'',period:'',max:'',currency:'KES',guests:'',bedrooms:''};render();}
+    else if(action==='homes-quick-filter'){state.homeFilters={...state.homeFilters,...(el.dataset.period?{period:el.dataset.period}:{}),...(el.dataset.bedrooms?{bedrooms:el.dataset.bedrooms}:{}),...(el.dataset.type?{type:el.dataset.type}:{})};render();}
+    else if(action==='stay-brief-chip'){const input=document.getElementById('stay-brief');if(input){input.value=el.dataset.brief||'';input.focus();}}
+    else if(action==='admin-preset'){const form=document.getElementById('admin-property-form');if(!form)throw new Error('Property form is not available.');const set=(name,value)=>{const field=form.elements.namedItem(name);if(field&&value!==undefined)field.value=value;};set('property_type',el.dataset.type);set('rental_period',el.dataset.period);set('bedrooms',el.dataset.bedrooms);const title=form.elements.namedItem('title');if(title&&!title.value.trim()){const type=el.dataset.type||'Property';title.value=type==='Airbnb / Short stay'?'New short-stay property':`${el.dataset.bedrooms||''}-bedroom ${type}`.replace(/^-/,'');}form.scrollIntoView({behavior:'smooth',block:'start'});}
+    else if(action==='admin-status-filter'){state.adminHomeStatus=el.dataset.status||'all';const list=document.getElementById('stay-admin-inventory');if(list)list.innerHTML=renderAdminHomeCards();document.querySelectorAll('[data-action=admin-status-filter]').forEach(b=>b.classList.toggle('active',b.dataset.status===state.adminHomeStatus));}
     else if(action==='homes-at-destination'){const city=state.selectedFlight?.destination?.city;const airport=state.selectedFlight?.destination?.code;state.homeFilters={...state.homeFilters,q:(city&&city!=='Destination unavailable'?city:airport)||'',county:'',type:'',period:'',max:''};routeTo('/homes');}
     else if(action==='host-edit'){state.editingHome=state.hostListings.find(x=>x.id===el.dataset.id)||null;routeTo('/host');}
     else if(action==='admin-edit'){state.editingHome=state.adminHomes.find(x=>x.id===el.dataset.id)||null;routeTo('/admin/homes');}
@@ -587,6 +995,7 @@ async function routeAction(action,el) {
   } catch(e){notice(e.message||'The action could not be completed. Please try again.','error');}
 }
 function handleRouteClick(event) {
+  const journeyPrompt=event.target.closest('[data-journey-prompt]'); if(journeyPrompt){event.preventDefault();handleJourneyMessage(journeyPrompt.dataset.journeyPrompt||'');return;}
   const prompt=event.target.closest('[data-ai-prompt]'); if(prompt){event.preventDefault();const p=prompt.dataset.aiPrompt;routeTo('/ai');sendAI(p);return;}
   const routeLink=event.target.closest('[data-route]');
   if(routeLink){event.preventDefault();routeTo(routeLink.dataset.route);return;}
@@ -598,7 +1007,8 @@ async function handleSubmit(event) {
   event.preventDefault(); const kind=form.dataset.form;const fd=new FormData(form);
   try {
     if(kind==='flight-search'){await searchFlight(String(fd.get('flightNumber')||''),String(fd.get('travelDate')||TODAY));}
-    else if(kind==='homes-search'){state.homeFilters={...state.homeFilters,q:String(fd.get('q')||'').trim(),type:String(fd.get('type')||''),period:String(fd.get('period')||'')};routeTo('/homes');}
+    else if(kind==='homes-search'){state.homeFilters={...state.homeFilters,q:String(fd.get('q')||'').trim(),type:String(fd.get('type')||''),period:String(fd.get('period')||''),county:String(fd.get('county')||''),currency:String(fd.get('currency')||'KES'),max:String(fd.get('max')||''),bedrooms:String(fd.get('bedrooms')||''),guests:String(fd.get('guests')||'')};rememberStaySearch(state.homeFilters);routeTo('/homes');}
+    else if(kind==='stay-ai-search'){const brief=String(fd.get('stay_brief')||'').trim();state.homeFilters={...state.homeFilters,...parseStayBrief(brief)};rememberStaySearch(state.homeFilters);routeTo('/homes');setTimeout(()=>notice(`Stay Intelligence applied your brief: ${brief}. Browse the published matches below.`),0);}
     else if(kind==='profile'){await saveTravellerProfile(form);notice('Your travel preferences have been saved.');render();}
     else if(kind==='whatsapp-start'){await startWhatsAppLink(form);notice('A WhatsApp verification message has been requested.');render();}
     else if(kind==='whatsapp-verify'){await verifyWhatsAppLink(form);notice('Your WhatsApp number is now verified. Choose the alerts you want to receive.');render();}
@@ -612,13 +1022,20 @@ async function handleSubmit(event) {
     else if(kind==='host-property'){if(!state.user){routeTo('/account');throw new Error('Sign in before submitting a property.');}const wasEditing=Boolean(state.editingHome);await saveProperty(form,false,state.editingHome?.id||null);state.editingHome=null;await loadHostListings();notice(wasEditing?'Your changes have been saved and sent for review.':'Your free property listing has been submitted for Songa review.');render();}
     else if(kind==='admin-property'){if(!state.isHomesAdmin)throw new Error('Administrator permission is required.');const wasEditing=Boolean(state.editingHome);await saveProperty(form,true,state.editingHome?.id||null);state.editingHome=null;await checkAdmin('admin-homes');notice(wasEditing?'Property changes saved.':'Property saved to SongaHomes inventory.');render();}
     else if(kind==='home-enquiry'){await sendEnquiry(form);notice('Your enquiry has been sent. The host or listing contact can respond using the details you provided.');form.reset();}
-    else if(kind==='ai'){const text=String(fd.get('message')||'').trim();if(text)await sendAI(text);}
+    else if(kind==='ai'){const text=String(fd.get('message')||'').trim();if(text)await handleJourneyMessage(text);form.reset();}
   } catch(e){notice(e.message||'The request could not be completed.','error');}
+}
+function handleJourneyKeydown(event) {
+  const input=event.target;
+  if(input?.id==='journey-message-input' && event.key==='Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault(); input.form?.requestSubmit();
+  }
 }
 function handleInput(event) {
   if(event.target.matches('.homes-filters input,.homes-filters select')){
     const f=event.target;state.homeFilters={...state.homeFilters,[f.name]:f.value};const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();
   }
+  if(event.target.matches('[name=admin-home-search]')){state.adminHomeSearch=event.target.value;const list=document.getElementById('stay-admin-inventory');if(list)list.innerHTML=renderAdminHomeCards();}
 }
 function init() {
   const hash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -628,6 +1045,7 @@ function init() {
   document.addEventListener('submit',handleSubmit);
   document.addEventListener('input',handleInput);
   document.addEventListener('change',handleInput);
+  document.addEventListener('keydown',handleJourneyKeydown);
   window.addEventListener('popstate',()=>{state.route=location.pathname.replace(/\/$/,'')||'/';state.selectedHome=null;if(state.route.startsWith('/flights/')){try{state.selectedFlight=JSON.parse(sessionStorage.getItem('songa-selected-flight')||'null');}catch{state.selectedFlight=null;}}onRoute();});
   state.session=getSession();state.theme=localStorage.getItem('songa-theme')||'dark';
   if(state.route==='/homes'){const initialQuery=new URLSearchParams(location.search).get('q');if(initialQuery)state.homeFilters.q=initialQuery.slice(0,100);}

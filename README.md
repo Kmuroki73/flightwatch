@@ -54,6 +54,7 @@ Copy `.env.example` to your local environment or configure the same public varia
 - `VITE_PLANB_HOMES_URL`
 - `VITE_AIRHELP_URL`
 - `VITE_BOOKING_AFFILIATE_URL`
+- `VITE_CARPOOLING_URL`, `VITE_CARGO_URL`, `VITE_ANDROID_APP_URL`, `VITE_IOS_APP_URL` (optional; only set after real destinations are available)
 - `VITE_ADSENSE_CLIENT`, `VITE_ADSENSE_HOMES_SLOT`, `VITE_ADSENSE_TRAVEL_SLOT`
 - `VITE_GOOGLE_SITE_VERIFICATION`
 - `VITE_GA4_ID` (optional GA4 measurement ID; the app only loads analytics after the visitor explicitly opts in)
