@@ -790,3 +790,21 @@ body{overflow-x:clip}
 .songa-feed-video-stage.is-buffering .songa-feed-video-loading{opacity:1}
 .songa-feed-video-stage.is-error .songa-feed-video-error{display:block}
 .songa-feed-video-stage.is-paused:not(.is-loaded) .songa-feed-video-error{display:none}
+
+/* SongaHomes: live-comment style review bubbles and high-visibility host CTA */
+.songa-feed-stay-review{display:flex;align-items:flex-start;gap:8px}
+.songa-feed-chat-avatar{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(244,123,32,.18);color:#ffb37f;font:700 9px var(--songa-feed-font)}
+.songa-feed-chat-avatar.is-review{background:#f47b20;color:#111a24}
+.songa-feed-stay-review>div{display:grid;gap:3px;min-width:0}
+.songa-feed-stay-review .songa-feed-review-label{font-size:6px}
+.songa-feed-stay-review p{font-size:8px;line-height:1.45}
+.songa-feed-stay-bubble{border-radius:13px 13px 13px 4px;background:rgba(255,255,255,.13)}
+.songa-feed-contact-host{min-height:42px;padding:0 17px;font-size:10px;letter-spacing:.01em}
+@media(max-width:760px){
+ .songa-feed-stay-overlay{left:12px;right:62px;bottom:calc(14px + env(safe-area-inset-bottom))}
+ .songa-feed-stay-details{padding:10px 11px;gap:6px}
+ .songa-feed-stay-details h2{font-size:18px}
+ .songa-feed-stay-comments{max-height:104px}
+ .songa-feed-contact-host{width:100%;min-height:39px;justify-content:center}
+ .songa-feed-property-link{padding:7px 4px}
+}
