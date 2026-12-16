@@ -439,11 +439,12 @@ function journeyWorkspacePage() {
 
 const SONGA_FEED_MEDIA = [
   {id:'air-wing-observation',lane:'air',youtubeId:'5E5AGz02sa0',title:'A quiet window-seat view, from cruise to landing',creator:'the very human mind',caption:'A passenger-filmed wing view, changing light and the approach to landing. No narration, just the sound and feel of a real journey.',tag:'PASSENGER VIEW',sourceUrl:'https://www.youtube.com/watch?v=5E5AGz02sa0'},
-  {id:'air-window-ambience',lane:'air',youtubeId:'6Jqj0DYxb3I',title:'Take-off, clouds and the sound of the aircraft',creator:'BlueMonkey 4n6',caption:'A long-form, no-music flight ambience film for people who enjoy the rhythm of being in the air.',tag:'FLIGHT AMBIENCE',sourceUrl:'https://www.youtube.com/watch?v=6Jqj0DYxb3I'},
-  {id:'airport-night-ambience',lane:'air',youtubeId:'GjBHjB0H1bk',title:'The airport at night, then the journey begins',creator:'Flavas of Chill',caption:'A first-person airport-to-flight ambience film. The original creator retains the video and its rights.',tag:'AIRPORT JOURNEY',sourceUrl:'https://www.youtube.com/watch?v=GjBHjB0H1bk'},
-  {id:'home-apartment-tour',lane:'homes',youtubeId:'qw_HUhG1ngg',title:'Inside a 37 m² apartment made for short stays',creator:'Studio Dotti Arquitetura',caption:'A real creator-led apartment tour, with practical ideas for compact holiday accommodation. Inspiration film, not a Songa listing.',tag:'SHORT-STAY DESIGN',sourceUrl:'https://www.youtube.com/watch?v=qw_HUhG1ngg'},
-  {id:'home-rental-tour',lane:'homes',youtubeId:'UHTYd6uNIco',title:'A thoughtful 35 m² rental apartment tour',creator:'Natália Salla',caption:'See how a compact rental can make space for a kitchen, living room, work corner and bedroom. Inspiration film, not a Songa listing.',tag:'RENTAL HOME TOUR',sourceUrl:'https://www.youtube.com/watch?v=UHTYd6uNIco'},
-  {id:'home-villa-tour',lane:'homes',youtubeId:'jXMM3z2rodg',title:'A villa tour, from the entrance to the pool',creator:'Elite Architecture & Living',caption:'A short creator-led look at a luxury villa. This is an inspiration video, not a property advertised by Songa.',tag:'VILLA INSPIRATION',sourceUrl:'https://www.youtube.com/watch?v=jXMM3z2rodg'}
+  {id:'air-nice-landing',lane:'air',youtubeId:'r9zbwTPjibE',title:'A beautiful window-seat landing over Nice',creator:'Marveler · Explore the World in 4K',caption:'A real passenger-window approach above the French Riviera, with the Mediterranean coastline and Nice airport in view.',tag:'REAL FLIGHT · LANDING',sourceUrl:'https://www.youtube.com/watch?v=r9zbwTPjibE'},
+  {id:'air-window-landings',lane:'air',youtubeId:'cLqcVOti13Q',title:'Window-seat landings from 33 flights',creator:"Justin's Travel",caption:'A long-form collection of real passenger-window landings, filmed across different routes and airports.',tag:'WINDOW-SEAT COMPILATION',sourceUrl:'https://www.youtube.com/watch?v=cLqcVOti13Q'},
+  {id:'home-apartment-rental',lane:'homes',youtubeId:'qw_HUhG1ngg',title:'Inside a 37 m² apartment designed for short stays',creator:'Studio Dotti Arquitetura',caption:'A real creator-led apartment tour, with practical ideas for compact holiday accommodation. Inspiration film, not a Songa listing.',tag:'SHORT-STAY DESIGN',sourceUrl:'https://www.youtube.com/watch?v=qw_HUhG1ngg'},
+  {id:'home-apartment-design',lane:'homes',youtubeId:'Pv8Az24Z5Ao',title:'A minimalist 37 m² apartment, room by room',creator:'Studio Dotti Arquitetura',caption:'A thoughtful walkthrough of a compact home, showing how its layout makes room for everyday living. Inspiration film, not a Songa listing.',tag:'APARTMENT TOUR',sourceUrl:'https://www.youtube.com/watch?v=Pv8Az24Z5Ao'},
+  {id:'home-furnished-apartment',lane:'homes',youtubeId:'hjhVZaET7K8',title:'A fully furnished apartment tour',creator:'Jenika Williams',caption:'A furnished apartment walkthrough covering the living room, kitchen, bedroom and bathroom. Inspiration film, not a Songa listing.',tag:'FURNISHED APARTMENT',sourceUrl:'https://www.youtube.com/watch?v=hjhVZaET7K8'},
+  {id:'home-south-africa',lane:'homes',youtubeId:'ROcbpcgI8Mk',title:'Inside a modern South African architectural home',creator:'Boitumelo Mokonyane Studio',caption:'A cinematic walkthrough of a contemporary home in Limpopo, South Africa. Inspiration film, not a Songa listing.',tag:'AFRICAN HOME TOUR',sourceUrl:'https://www.youtube.com/watch?v=ROcbpcgI8Mk'}
 ];
 const SONGA_FEED_STORAGE = 'songa-4.0-feed-preview-v1';
 function readSongaFeedStore() {
@@ -481,13 +482,18 @@ function songaFeedPostById(id) {
   return SONGA_FEED_MEDIA.find(x=>x.id===id) ||
     state.journeyDiscoveryHomes.find(x=>String(x.id)===String(id)) || null;
 }
-function songaFeedVideoMarkup(item) {
+function songaFeedVideoMarkup(item,index=0) {
   const id=String(item.youtubeId||'');
   if(!/^[A-Za-z0-9_-]{11}$/.test(id)) {
     return '<div class="songa-feed-no-player"><b>Video unavailable</b><span>Open the original creator post instead.</span></div>';
   }
-  const embed='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0&modestbranding=1';
-  return '<iframe class="songa-feed-video" src="'+embed+'" title="'+esc(item.title)+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  const source=esc(safeURL(item.sourceUrl||('https://www.youtube.com/watch?v='+id)));
+  const title=esc(item.title||'Travel video');
+  const poster='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+  return '<div class="songa-feed-video-stage" data-video-shell data-youtube-id="'+id+'" data-video-title="'+title+'">'+
+    '<img class="songa-feed-video-poster" src="'+poster+'" alt="" loading="'+(index===0?'eager':'lazy')+'" decoding="async">'+
+    '<span class="songa-feed-video-loading">Preparing video…</span>'+
+    '<a class="songa-feed-video-open" href="'+source+'" target="_blank" rel="noopener noreferrer">Open original video ↗</a></div>';
 }
 
 function songaFeedHomeVisual(home) {
@@ -568,8 +574,52 @@ function songaFeedCurrentItems(filter) {
   if(filter==='Dreams') return [];
   return [...media.slice(0,3),...media.slice(3),...homes];
 }
+let songaFeedVideoObserver=null;
+function activateSongaFeedVideo(stage) {
+  if(!stage||stage.dataset.loaded==='true')return;
+  const id=String(stage.dataset.youtubeId||'');
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;
+  stage.dataset.loaded='true';
+  const title=String(stage.dataset.videoTitle||'Travel video');
+  const frame=document.createElement('iframe');
+  frame.className='songa-feed-video';
+  frame.title=title;
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0&modestbranding=1';
+  frame.loading='eager';
+  frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  frame.allowFullscreen=true;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.addEventListener('load',()=>{stage.classList.remove('is-loading');stage.classList.add('is-loaded');},{once:true});
+  frame.addEventListener('error',()=>{stage.classList.remove('is-loading');stage.classList.add('is-error');},{once:true});
+  stage.classList.add('is-loading');
+  stage.insertBefore(frame,stage.querySelector('.songa-feed-video-loading'));
+}
+function setupSongaFeedVideos() {
+  if(songaFeedVideoObserver){songaFeedVideoObserver.disconnect();songaFeedVideoObserver=null;}
+  const stream=document.getElementById('songa-feed-stream');
+  if(!stream)return;
+  const stages=[...stream.querySelectorAll('[data-video-shell]')];
+  if(!stages.length)return;
+  if(!('IntersectionObserver' in window)){stages.slice(0,2).forEach(activateSongaFeedVideo);return;}
+  songaFeedVideoObserver=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting||entry.intersectionRatio>0){
+        activateSongaFeedVideo(entry.target);
+        songaFeedVideoObserver?.unobserve(entry.target);
+      }
+    });
+  },{root:stream,rootMargin:'240px 0px',threshold:0.08});
+  stages.forEach(stage=>songaFeedVideoObserver.observe(stage));
+  activateSongaFeedVideo(stages[0]);
+}
+
 function songaFeedFilterButton(name,iconText) {
-  return '<button type="button" class="songa-feed-filter '+(songaFeedUI.filter===name?'active':'')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'"><span>'+iconText+'</span>'+esc(name)+'</button>';
+  const active=songaFeedUI.filter===name;
+  return '<button type="button" class="songa-feed-filter '+(active?'active':'')+'" aria-pressed="'+(active?'true':'false')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'"><span>'+iconText+'</span>'+esc(name)+'</button>';
+}
+function songaFeedSideFilterButton(name,iconText,label) {
+  const active=songaFeedUI.filter===name;
+  return '<button class="songa-feed-side-link '+(active?'active':'')+'" aria-pressed="'+(active?'true':'false')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'">'+iconText+' <span>'+label+'</span></button>';
 }
 function songaFeedDreamsView() {
   const dreams=songaFeedUI.dreams;
@@ -589,7 +639,7 @@ function songaFeedPage() {
   const body=filter==='Dreams'?songaFeedDreamsView():
     items.length?'<div class="songa-feed-stream" id="songa-feed-stream">'+items.map((item,i)=>songaFeedPostMarkup(item,i,items.length)).join('')+'</div>':
     '<div class="songa-feed-empty"><span>✈</span><h2>Nothing new in this stream yet.</h2><p>Search for a flight, explore published homes or discover the latest travel films.</p><a href="/flights/search" data-route="/flights/search">Open Flight Watch ↗</a></div>';
-  return '<section class="songa-feed-shell"><div class="songa-feed-headline"><div><span class="songa-feed-eyebrow">THE WORLD, A LITTLE CLOSER</span><h1>Where will your next story take you?</h1></div><span class="songa-feed-market">EUROPE-READY · WORLDWIDE</span></div><form class="songa-feed-search" data-form="songa-feed-search"><span>⌕</span><input name="query" type="search" maxlength="160" placeholder="Search a flight, airport, destination, stay or dream…"><button type="submit" aria-label="Search Songa">Explore ↗</button></form><div class="songa-feed-stories" aria-label="Explore Songa">'+songaFeedFilterButton('For You','✦')+songaFeedFilterButton('Air','✈')+songaFeedFilterButton('Homes','⌂')+songaFeedFilterButton('Dreams','♡')+songaFeedFilterButton('Live','◉')+'</div><div class="songa-feed-layout"><aside class="songa-feed-left"><div class="songa-feed-side-label">YOUR JOURNEY</div><button class="songa-feed-side-link active" data-action="songa-feed-filter" data-filter="For You">✦ <span>Discover</span></button><button class="songa-feed-side-link" data-action="songa-feed-filter" data-filter="Air">✈ <span>Air & airports</span></button><button class="songa-feed-side-link" data-action="songa-feed-filter" data-filter="Homes">⌂ <span>Homes & stays</span></button><button class="songa-feed-side-link" data-action="songa-feed-filter" data-filter="Dreams">♡ <span>Travel dreams</span></button><a class="songa-feed-side-link" href="/my-journeys" data-route="/my-journeys">◉ <span>My journeys</span></a><a class="songa-feed-host-link" href="/host" data-route="/host"><b>Have a place to share?</b><span>Show your home to travellers.</span><i>List a property ↗</i></a></aside><main class="songa-feed-center">'+body+'</main><aside class="songa-feed-right"><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">FLIGHT WATCH</span><h3>Your flight, in context.</h3><p>Latest available departure activity around '+airport+'.</p><div class="songa-feed-side-stat"><b>'+liveCount+'</b><span>provider flights in this snapshot</span></div><a href="/flights/search" data-route="/flights/search">Search any flight ↗</a></section><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">SONGAHOMES</span><h3>Stay somewhere worth remembering.</h3><p>Explore host-published accommodation, then contact the host directly.</p><a href="/homes" data-route="/homes">Browse real stays ↗</a></section><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">CURRENCY & LANGUAGE</span><h3>Made for international travellers.</h3><p>EUR is the default currency for new travel-dream budgets. Published home prices keep the currency supplied by each host.</p><p>Start in English; switch to German, French, Spanish, Italian, Dutch or Portuguese from the top bar.</p></section></aside></div><nav class="songa-feed-bottom" aria-label="Songa navigation"><button data-action="songa-feed-filter" data-filter="For You"><b>✦</b><small>Discover</small></button><button data-action="songa-feed-filter" data-filter="Air"><b>✈</b><small>Air</small></button><button data-action="songa-feed-filter" data-filter="Homes"><b>⌂</b><small>Homes</small></button><button data-action="songa-feed-filter" data-filter="Dreams"><b>♡</b><small>Dreams</small></button><a href="/my-journeys" data-route="/my-journeys"><b>◉</b><small>Trips</small></a></nav></section>'+songaFeedCommentDialog();
+  return '<section class="songa-feed-shell"><div class="songa-feed-headline"><div><span class="songa-feed-eyebrow">THE WORLD, A LITTLE CLOSER</span><h1>Where will your next story take you?</h1></div><span class="songa-feed-market">EUROPE-READY · WORLDWIDE</span></div><form class="songa-feed-search" data-form="songa-feed-search"><span>⌕</span><input name="query" type="search" maxlength="160" placeholder="Search a flight, airport, destination, stay or dream…"><button type="submit" aria-label="Search Songa">Explore ↗</button></form><div class="songa-feed-stories" aria-label="Explore Songa">'+songaFeedFilterButton('For You','✦')+songaFeedFilterButton('Air','✈')+songaFeedFilterButton('Homes','⌂')+songaFeedFilterButton('Dreams','♡')+songaFeedFilterButton('Live','◉')+'</div><div class="songa-feed-layout"><aside class="songa-feed-left"><div class="songa-feed-side-label">YOUR JOURNEY</div>${songaFeedSideFilterButton('For You','✦','Discover')}${songaFeedSideFilterButton('Air','✈','Air & airports')}${songaFeedSideFilterButton('Homes','⌂','Homes & stays')}${songaFeedSideFilterButton('Dreams','♡','Travel dreams')}<a class="songa-feed-side-link" href="/my-journeys" data-route="/my-journeys">◉ <span>My journeys</span></a><a class="songa-feed-host-link" href="/host" data-route="/host"><b>Have a place to share?</b><span>Show your home to travellers.</span><i>List a property ↗</i></a></aside><main class="songa-feed-center">'+body+'</main><aside class="songa-feed-right"><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">FLIGHT WATCH</span><h3>Your flight, in context.</h3><p>Latest available departure activity around '+airport+'.</p><div class="songa-feed-side-stat"><b>'+liveCount+'</b><span>provider flights in this snapshot</span></div><a href="/flights/search" data-route="/flights/search">Search any flight ↗</a></section><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">SONGAHOMES</span><h3>Stay somewhere worth remembering.</h3><p>Explore host-published accommodation, then contact the host directly.</p><a href="/homes" data-route="/homes">Browse real stays ↗</a></section><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">CURRENCY & LANGUAGE</span><h3>Made for international travellers.</h3><p>EUR is the default currency for new travel-dream budgets. Published home prices keep the currency supplied by each host.</p><p>Start in English; switch to German, French, Spanish, Italian, Dutch or Portuguese from the top bar.</p></section></aside></div><nav class="songa-feed-bottom" aria-label="Songa navigation"><button class="${songaFeedUI.filter==='For You'?'active':''}" aria-pressed="${songaFeedUI.filter==='For You'?'true':'false'}" data-action="songa-feed-filter" data-filter="For You"><b>✦</b><small>Discover</small></button><button class="${songaFeedUI.filter==='Air'?'active':''}" aria-pressed="${songaFeedUI.filter==='Air'?'true':'false'}" data-action="songa-feed-filter" data-filter="Air"><b>✈</b><small>Air</small></button><button class="${songaFeedUI.filter==='Homes'?'active':''}" aria-pressed="${songaFeedUI.filter==='Homes'?'true':'false'}" data-action="songa-feed-filter" data-filter="Homes"><b>⌂</b><small>Homes</small></button><button class="${songaFeedUI.filter==='Dreams'?'active':''}" aria-pressed="${songaFeedUI.filter==='Dreams'?'true':'false'}" data-action="songa-feed-filter" data-filter="Dreams"><b>♡</b><small>Dreams</small></button><a href="/my-journeys" data-route="/my-journeys"><b>◉</b><small>Trips</small></a></nav></section>'+songaFeedCommentDialog();
 }
 
 function homePage() { return songaFeedPage(); }
@@ -950,6 +1000,7 @@ function render() {
   else if(kind==='terms')body=termsPage();
   else body=notFoundPage();
   app.innerHTML=shell(body); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
+  if(kind==='home')setupSongaFeedVideos();
   if(CONFIG.adsenseClient&&CONFIG.adsenseCmpReady===true&&document.querySelector('.adsbygoogle')) { loadAdsense(); }
   if(kind==='homes'&&state.homesLoaded) {const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();}
   if(kind==='ai'||kind==='home')scrollAi();

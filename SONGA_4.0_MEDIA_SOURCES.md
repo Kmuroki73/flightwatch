@@ -1,32 +1,28 @@
 # Songa 4.0 — Curated video sources
 
-This is a shortlist of real creator/stock footage for the first Songa media set. A source listing is not the same as a downloaded or deployed asset.
+This is a verified shortlist used for the first feed preview. YouTube clips are embedded at their original source; Songa does not download or rehost their files. Embedding remains subject to creator settings, regional availability and YouTube playback.
 
-## Aviation and airport
+## Aviation and passenger views
 
-| Clip | Creator/source | Source URL | Use |
+| Clip | Creator/source | Video URL | Feed treatment |
 |---|---|---|---|
-| Quiet passenger wing view from cruise to landing | the very human mind (YouTube) | https://www.youtube.com/watch?v=5E5AGz02sa0 | Embedded in the Air lane; passenger-filmed and calm. |
-| Relaxing flight view with take-off, clouds and engine sound | BlueMonkey 4n6 (YouTube) | https://www.youtube.com/watch?v=6Jqj0DYxb3I | Embedded in the Air lane; long-form ambience, not a Short. |
-| Night airport and first-person complete flight ambience | Flavas of Chill (YouTube) | https://www.youtube.com/watch?v=GjBHjB0H1bk | Embedded in the Air lane; original creator retains rights. |
-| Plane taking off from a window, wing in frame (14 seconds, 4.08 MB) | Mixkit item 3298 | https://mixkit.co/free-stock-video/plane-taking-off-on-a-runway-view-from-a-window-3298/ | Approved candidate for a locally hosted short after downloading the original item and retaining the item-specific Free License record. |
-| Aerial view of airplane wing and horizon (12 seconds, vertical 9:16) | Khaoula ATTAR (Pexels item 38965935) | https://www.pexels.com/video/aerial-view-of-airplane-wing-and-horizon-38965935/ | Free-use sourcing candidate; retain creator/source credit and follow Pexels license and terms. |
-| Airport departure board ambience (8-hour film) | Left On (YouTube) | https://www.youtube.com/watch?v=nTWNOkuxvMs | Candidate for an airport ambience shelf; not integrated in the feed. |
+| Quiet passenger wing view from cruise to landing | the very human mind | https://www.youtube.com/watch?v=5E5AGz02sa0 | Real passenger footage; embedded as a travel film, never represented as a particular tracked flight. |
+| Window-seat landing over Nice and the French Riviera | Marveler — Explore the World in 4K | https://www.youtube.com/watch?v=r9zbwTPjibE | Real passenger footage and destination discovery. |
+| Compilation of window-seat landings from 33 flights | Justin's Travel | https://www.youtube.com/watch?v=cLqcVOti13Q | Long-form aviation discovery; clearly identified as a compilation. |
 
-## Homes and accommodation
+## Homes and accommodation inspiration
 
-| Clip | Creator/source | Source URL | Use |
+| Clip | Creator/source | Video URL | Feed treatment |
 |---|---|---|---|
-| Complete tour of a 37 m² apartment designed for vacation rentals | Studio Dotti Arquitetura (YouTube) | https://www.youtube.com/watch?v=qw_HUhG1ngg | Embedded as design inspiration, not a Songa listing. |
-| Tour of a 35 m² apartment designed for long-term rental | Natália Salla (YouTube) | https://www.youtube.com/watch?v=UHTYd6uNIco | Embedded as design inspiration, not a Songa listing. |
-| Short luxury villa tour | Elite Architecture & Living (YouTube) | https://www.youtube.com/watch?v=jXMM3z2rodg | Embedded as villa inspiration, not a Songa listing. |
-| Private beach villa in Africa (23 seconds, 4K) | African Creator (Pexels item 15556048) | https://www.pexels.com/video/private-beach-villa-in-africa-15556048/ | Free-use candidate; item page shows creator and Free license. Use only after verifying current item terms and source credit requirements. |
-| Poolside villa retreat (4 seconds, vertical 9:16) | Pexels item 30744228 | https://www.pexels.com/video/luxurious-poolside-retreat-in-sunny-villa-30744228/ | Free-use candidate for a very short visual transition; not integrated. |
+| 37 m² apartment designed for short-term rental | Studio Dotti Arquitetura | https://www.youtube.com/watch?v=qw_HUhG1ngg | Holiday-rental design inspiration, not a Songa listing. |
+| Minimalist, functional 37 m² apartment tour | Studio Dotti Arquitetura | https://www.youtube.com/watch?v=Pv8Az24Z5Ao | Apartment inspiration, not a Songa listing. |
+| Fully furnished 690 sq ft apartment tour | Jenika Williams | https://www.youtube.com/watch?v=hjhVZaET7K8 | Furnished-home inspiration, not a Songa listing. |
+| Modern architectural home in Limpopo, South Africa | Boitumelo Mokonyane Studio | https://www.youtube.com/watch?v=ROcbpcgI8Mk | African home-tour inspiration, not a Songa listing. |
 
-## Rights and delivery notes
+## Player reliability
 
-- YouTube clips in the feed are embedded from the original YouTube video IDs; Songa does not download, edit or rehost them. Embedding can be disabled by the creator/platform, so the original-source link remains available.
-- Do not download third-party TikTok videos unless the creator has expressly licensed that file for Songa's commercial use. Use an official supported embed when available.
-- Mixkit has both Free and Restricted video licenses. Check the exact item page; only an item explicitly covered by its Free License should be used in Songa commercial or promotional content.
-- Pexels videos are described as free to use under its license, but this does not permit standalone resale or imply that a person/property endorses Songa. Follow the current Pexels terms and provide creator/source credit where appropriate.
-- There are no downloaded MP4 assets in this commit. The candidates above are source references only; a production media library still requires licensed ingestion, storage and moderation.
+- The feed uses the YouTube privacy-enhanced embed domain.
+- The first visible player loads immediately; nearby players are activated as the traveller scrolls toward them.
+- A YouTube thumbnail appears while the player is loading, and an always-visible link opens the creator's original video if embedding is unavailable.
+- A creator can disable embedding, remove a video or restrict its availability. Songa should never download or copy these creator files without a separate licence.
+- For Songa-hosted short-form media, use creator-owned uploads or stock files whose individual item licence allows commercial use. Keep large media outside the source-code repository where practical.

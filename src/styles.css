@@ -665,3 +665,24 @@ body{overflow-x:clip}
  .songa-feed-post-copy{position:absolute;grid-column:auto;grid-row:auto;left:14px;right:66px;bottom:17px;height:auto;min-height:0;padding:0;background:transparent}
  .songa-feed-post.is-property .songa-feed-post-copy,.songa-feed-post.is-flight .songa-feed-post-copy{position:absolute;left:14px;right:66px;bottom:17px;padding:0;background:transparent}
 }
+
+
+/* Reliable video loading and navigation state */
+.songa-feed-video-stage{position:absolute;inset:0;overflow:hidden;background:linear-gradient(145deg,#172b40,#09111d)}
+.songa-feed-video-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92;filter:saturate(.92)}
+.songa-feed-video{position:absolute;z-index:2;inset:0;width:100%;height:100%;border:0;background:#050609}
+.songa-feed-video-loading{position:absolute;z-index:3;left:14px;bottom:14px;padding:6px 9px;border-radius:20px;background:#07111bc9;color:#e9eff5;font:600 8px var(--songa-feed-font);opacity:1;transition:opacity .2s}
+.songa-feed-video-stage.is-loaded .songa-feed-video-loading{opacity:0;pointer-events:none}
+.songa-feed-video-stage.is-error .songa-feed-video-loading{opacity:1;color:#ffcfaa}
+.songa-feed-video-open{position:absolute;z-index:6;right:12px;top:52px;padding:7px 10px;border:1px solid #ffffff35;border-radius:999px;background:#07111bc9;color:#fff;font:700 8px var(--songa-feed-font);backdrop-filter:blur(8px)}
+.songa-feed-video-open:hover{background:#f47b20;color:#111a26}
+.songa-feed-video-stage.is-loading:after{content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(110deg,transparent 25%,#ffffff12 48%,transparent 70%);background-size:220% 100%;animation:songa-feed-shimmer 1.6s linear infinite;pointer-events:none}
+@keyframes songa-feed-shimmer{to{background-position-x:-220%}}
+.songa-feed-bottom button.active{color:#fff;background:rgba(244,123,32,.12);border-radius:13px}
+.songa-feed-bottom button.active b{color:#ffab70}
+.songa-feed-side-link.active{background:rgba(244,123,32,.13);color:#fff}
+@media(max-width:760px){
+ .songa-feed-video-open{top:48px;right:10px;padding:7px 9px;font-size:7px}
+ .songa-feed-video-loading{bottom:11px;left:11px}
+ .songa-feed-bottom button.active{background:transparent}
+}
