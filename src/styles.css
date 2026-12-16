@@ -786,3 +786,7 @@ body{overflow-x:clip}
  .songa-feed-post.is-stay-video .songa-feed-context{right:70px}
  .songa-feed-post.is-stay-video .songa-feed-actions{right:9px;bottom:calc(17px + env(safe-area-inset-bottom))}
 }
+
+.songa-feed-video-stage.is-buffering .songa-feed-video-loading{opacity:1}
+.songa-feed-video-stage.is-error .songa-feed-video-error{display:block}
+.songa-feed-video-stage.is-paused:not(.is-loaded) .songa-feed-video-error{display:none}

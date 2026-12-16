@@ -640,13 +640,32 @@ function activateSongaFeedVideo(stage) {
   if(!stage)return;
   const native=stage.querySelector('video.songa-feed-native-video');
   if(native) {
+    if(native.dataset.bound!=='true') {
+      native.dataset.bound='true';
+      native.addEventListener('loadeddata',()=>{
+        stage.classList.add('is-loaded');
+        stage.classList.remove('is-error','is-buffering');
+      });
+      native.addEventListener('playing',()=>{
+        stage.classList.add('is-loaded');
+        stage.classList.remove('is-error','is-paused','is-buffering');
+      });
+      native.addEventListener('waiting',()=>stage.classList.add('is-buffering'));
+      native.addEventListener('error',()=>{
+        stage.classList.add('is-error');
+        stage.classList.remove('is-loading','is-buffering');
+      });
+    }
     native.preload='auto';
     if(native.dataset.requested!=='true') {
       native.dataset.requested='true';
       native.load();
     }
     const play=native.play();
-    if(play&&typeof play.then==='function')play.then(()=>stage.classList.remove('is-paused')).catch(()=>stage.classList.add('is-paused'));
+    if(play&&typeof play.then==='function') {
+      play.then(()=>stage.classList.remove('is-paused'))
+        .catch(()=>stage.classList.add('is-paused'));
+    }
     return;
   }
   if(stage.dataset.loaded==='true')return;
@@ -662,8 +681,14 @@ function activateSongaFeedVideo(stage) {
   frame.allow='autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
   frame.allowFullscreen=true;
   frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.addEventListener('load',()=>{stage.classList.remove('is-loading');stage.classList.add('is-loaded');},{once:true});
-  frame.addEventListener('error',()=>{stage.classList.remove('is-loading');stage.classList.add('is-error');},{once:true});
+  frame.addEventListener('load',()=>{
+    stage.classList.remove('is-loading');
+    stage.classList.add('is-loaded');
+  },{once:true});
+  frame.addEventListener('error',()=>{
+    stage.classList.remove('is-loading');
+    stage.classList.add('is-error');
+  },{once:true});
   stage.classList.add('is-loading');
   stage.insertBefore(frame,stage.querySelector('.songa-feed-video-loading'));
 }
@@ -694,8 +719,6 @@ function setupSongaFeedVideos() {
   stages.forEach(stage=>observer.observe(stage));
   if(stages[0])activateSongaFeedVideo(stages[0]);
 }
-
-
 
 function songaFeedFilterButton(name,iconText) {
   const active=songaFeedUI.filter===name;
