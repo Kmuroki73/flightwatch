@@ -1,15 +1,19 @@
 {
   "id": "/",
-  "name": "Songa — Journey Intelligence",
+  "name": "Songa — Where to Next?",
   "short_name": "Songa",
-  "description": "Flight intelligence, travel assistance and SongaHomes accommodation discovery.",
+  "description": "Discover travel films, flight intelligence, real stays and the journeys you dream of.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b111e",
-  "theme_color": "#0b111e",
+  "background_color": "#091423",
+  "theme_color": "#091423",
   "icons": [
-    { "src": "/songa-logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/songa-logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "/songa-route-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

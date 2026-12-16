@@ -186,7 +186,7 @@ function setMeta(path, kind) {
   const robots=document.querySelector('meta[name="robots"]'); if(robots)robots.content=(path.startsWith('/admin')||['/account','/profile','/whatsapp','/my-journeys','/calendar','/connect'].includes(path))?'noindex,follow':'index,follow';
 }
 function icon(name) { const icons={plane:'✈',home:'⌂',radar:'◉',bell:'♧',spark:'✦',globe:'◎',user:'◌',arrow:'↗',search:'⌕',menu:'☰',pin:'⌖',bed:'▤',bath:'▥',heart:'♡',shield:'◈',calendar:'▦',message:'◌',chevron:'›'}; return icons[name]||'·'; }
-function languagePicker() { return '<label class="global-language-picker">Translate <select id="songa-global-language" aria-label="Translate this page"><option value="en">EN</option><option value="es">ES · Español</option><option value="zh-CN">中文</option><option value="hi">हिन्दी</option><option value="ar">العربية</option></select></label>'; }
+function languagePicker() { return '<label class="global-language-picker">Language <select id="songa-global-language" aria-label="Translate this page"><option value="en">EN · English</option><option value="de">DE · Deutsch</option><option value="fr">FR · Français</option><option value="es">ES · Español</option><option value="it">IT · Italiano</option><option value="nl">NL · Nederlands</option><option value="pt">PT · Português</option><option value="sw">SW · Kiswahili</option></select></label>'; }
 function accountGreeting() {
   if (!state.user) return 'Sign in';
   const raw = state.travellerProfile?.display_name || state.user.user_metadata?.full_name || state.user.email?.split('@')[0] || 'traveller';
@@ -197,12 +197,12 @@ function accountGreeting() {
 }
 function topbar() {
   const workspace = ['home','ai'].includes(routeKind());
-  if (workspace) return `<header class="topbar journey-topbar"><a class="brand" href="/" data-route="/" aria-label="Songa home"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><div class="journey-topbar-center"><span class="journey-status-dot"></span><span>SONGA 3.0 · JOURNEY INTELLIGENCE</span></div><div class="top-actions">${languagePicker()}<span class="journey-context-label">${state.travellerProfile?.home_airport ? `HOME AIRPORT · ${esc(state.travellerProfile.home_airport)}` : 'TRAVELLERS · WORLDWIDE'}</span><button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${accountGreeting()}</a></div></header>`;
-  const nav=[['/flights/search','Flights'],['/homes','SongaHomes'],['/my-journeys','My journeys'],['/ai','Songa AI'],['/whatsapp','WhatsApp'],['/services','Travel services']];
-  return `<header class="topbar"><a class="brand" href="/" data-route="/"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><nav class="main-nav ${state.menuOpen?'open':''}">${nav.map(([href,label])=>`<a href="${href}" data-route="${href}" class="${state.route===href || (href==='/homes'&&state.route.startsWith('/homes'))?'active':''}">${label}</a>`).join('')}</nav><div class="top-actions">${languagePicker()}<button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${accountGreeting()}</a><button class="mobile-menu" data-action="menu" aria-label="Open navigation">☰</button></div></header>`;
+  if (workspace) return `<header class="topbar journey-topbar"><a class="brand" href="/" data-route="/" aria-label="Songa home"><img class="brand-icon" src="/songa-route-mark.svg" alt="" width="38" height="38" decoding="async"><span class="brand-name">songa<small>TRAVEL · FLIGHTS · STAYS</small></span></a><div class="journey-topbar-center"><span class="journey-status-dot"></span><span>SONGA 4.0 · TRAVEL & STAY INTELLIGENCE</span></div><div class="top-actions">${languagePicker()}<span class="journey-context-label">${state.travellerProfile?.home_airport ? `HOME AIRPORT · ${esc(state.travellerProfile.home_airport)}` : 'TRAVELLERS · WORLDWIDE'}</span><button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${accountGreeting()}</a></div></header>`;
+  const nav=[['/','Discover'],['/flights/search','Flight Watch'],['/homes','Homes'],['/my-journeys','My journeys'],['/ai','Ask Songa']];
+  return `<header class="topbar"><a class="brand" href="/" data-route="/"><img class="brand-icon" src="/songa-route-mark.svg" alt="" width="38" height="38" decoding="async"><span class="brand-name">songa<small>TRAVEL · FLIGHTS · STAYS</small></span></a><nav class="main-nav ${state.menuOpen?'open':''}">${nav.map(([href,label])=>`<a href="${href}" data-route="${href}" class="${state.route===href || (href==='/homes'&&state.route.startsWith('/homes'))?'active':''}">${label}</a>`).join('')}</nav><div class="top-actions">${languagePicker()}<button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${accountGreeting()}</a><button class="mobile-menu" data-action="menu" aria-label="Open navigation">☰</button></div></header>`;
 }
 function footer() {
-  return `<footer class="footer"><div class="footer-brand"><a class="brand" href="/" data-route="/"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><p>Know your journey. Find your stay. Travel smarter.</p></div><div><b>Explore</b><a href="/flights/search" data-route="/flights/search">Flight search</a><a href="/my-journeys" data-route="/my-journeys">Flight Watch</a><a href="/homes" data-route="/homes">SongaHomes</a><a href="/services" data-route="/services">Travel services</a><a href="/whatsapp" data-route="/whatsapp">WhatsApp alerts</a></div><div><b>For property owners</b><a href="/host" data-route="/host">List your property free</a><a href="/host" data-route="/host">Host dashboard</a><a href="/homes/kenya" data-route="/homes/kenya">Homes in Kenya</a></div><div><b>Songa</b><a href="/about" data-route="/about">About</a><a href="/privacy" data-route="/privacy">Privacy</a><a href="/terms" data-route="/terms">Terms</a><a href="mailto:hello@songa.co.ke">Contact</a><span class="footer-note">Flight information is supplied by connected providers when available. Confirm operational details with your airline.</span></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Songa. All rights reserved.</span><span>Built for travellers worldwide.</span></div></footer>`;
+  return `<footer class="footer"><div class="footer-brand"><a class="brand" href="/" data-route="/"><img class="brand-icon" src="/songa-route-mark.svg" alt="" width="38" height="38" decoding="async"><span class="brand-name">songa<small>TRAVEL · FLIGHTS · STAYS</small></span></a><p>Know your journey. Find your stay. Travel smarter.</p></div><div><b>Explore</b><a href="/flights/search" data-route="/flights/search">Flight search</a><a href="/my-journeys" data-route="/my-journeys">Flight Watch</a><a href="/homes" data-route="/homes">SongaHomes</a><a href="/services" data-route="/services">Travel services</a><a href="/whatsapp" data-route="/whatsapp">WhatsApp alerts</a></div><div><b>For property owners</b><a href="/host" data-route="/host">List your property free</a><a href="/host" data-route="/host">Host dashboard</a><a href="/homes/kenya" data-route="/homes/kenya">Homes in Kenya</a></div><div><b>Songa</b><a href="/about" data-route="/about">About</a><a href="/privacy" data-route="/privacy">Privacy</a><a href="/terms" data-route="/terms">Terms</a><a href="mailto:hello@songa.co.ke">Contact</a><span class="footer-note">Flight information is supplied by connected providers when available. Confirm operational details with your airline.</span></div><div class="footer-bottom"><span>© ${new Date().getFullYear()} Songa. All rights reserved.</span><span>Built for travellers worldwide.</span></div></footer>`;
 }
 function analyticsConsentBanner(){
   if(!CONFIG.ga4MeasurementId||state.analyticsConsent)return '';
@@ -436,7 +436,372 @@ function journeyWorkspacePage() {
   </section>`;
 }
 
-function homePage() { return journeyWorkspacePage(); }
+
+const SONGA_FEED_MEDIA = [
+  {id:'air-wing-observation',lane:'air',youtubeId:'5E5AGz02sa0',title:'A quiet window-seat view, from cruise to landing',creator:'the very human mind',caption:'A passenger-filmed wing view, changing light and the approach to landing. No narration, just the sound and feel of a real journey.',tag:'PASSENGER VIEW',sourceUrl:'https://www.youtube.com/watch?v=5E5AGz02sa0'},
+  {id:'air-nice-landing',lane:'air',youtubeId:'r9zbwTPjibE',title:'A beautiful window-seat landing over Nice',creator:'Marveler · Explore the World in 4K',caption:'A real passenger-window approach above the French Riviera, with the Mediterranean coastline and Nice airport in view.',tag:'REAL FLIGHT · LANDING',sourceUrl:'https://www.youtube.com/watch?v=r9zbwTPjibE'},
+  {id:'air-window-landings',lane:'air',youtubeId:'cLqcVOti13Q',title:'Window-seat landings from 33 flights',creator:"Justin's Travel",caption:'A long-form collection of real passenger-window landings, filmed across different routes and airports.',tag:'WINDOW-SEAT COMPILATION',sourceUrl:'https://www.youtube.com/watch?v=cLqcVOti13Q'},
+  {id:'home-apartment-rental',lane:'homes',youtubeId:'qw_HUhG1ngg',title:'Inside a 37 m² apartment designed for short stays',creator:'Studio Dotti Arquitetura',caption:'A real creator-led apartment tour, with practical ideas for compact holiday accommodation. Inspiration film, not a Songa listing.',tag:'SHORT-STAY DESIGN',sourceUrl:'https://www.youtube.com/watch?v=qw_HUhG1ngg'},
+  {id:'home-apartment-design',lane:'homes',youtubeId:'Pv8Az24Z5Ao',title:'A minimalist 37 m² apartment, room by room',creator:'Studio Dotti Arquitetura',caption:'A thoughtful walkthrough of a compact home, showing how its layout makes room for everyday living. Inspiration film, not a Songa listing.',tag:'APARTMENT TOUR',sourceUrl:'https://www.youtube.com/watch?v=Pv8Az24Z5Ao'},
+  {id:'home-furnished-apartment',lane:'homes',youtubeId:'hjhVZaET7K8',title:'A fully furnished apartment tour',creator:'Jenika Williams',caption:'A furnished apartment walkthrough covering the living room, kitchen, bedroom and bathroom. Inspiration film, not a Songa listing.',tag:'FURNISHED APARTMENT',sourceUrl:'https://www.youtube.com/watch?v=hjhVZaET7K8'},
+  {id:'home-south-africa',lane:'homes',youtubeId:'ROcbpcgI8Mk',title:'Inside a modern South African architectural home',creator:'Boitumelo Mokonyane Studio',caption:'A cinematic walkthrough of a contemporary home in Limpopo, South Africa. Inspiration film, not a Songa listing.',tag:'AFRICAN HOME TOUR',sourceUrl:'https://www.youtube.com/watch?v=ROcbpcgI8Mk'},
+  {id:'nashipai-river-view-villa',lane:'homes',kind:'stay-listing',title:'Nashipai Mara · River View Villa',location:'Lemek Conservancy · Maasai Mara · Narok County',priceLabel:'Rates on enquiry',propertyUrl:'https://www.nashipaimara.com/',contactUrl:'https://wa.me/254114270450',contactLabel:'Contact Nashipai Mara',reviewLabel:'GUEST FEEDBACK',reviewNote:'Guest reviews are not yet connected to Songa. See the official Nashipai Mara site for its River View Villa imagery and wildlife films.',highlights:['Private River View Villa · golden-hour Mara views','Official site includes two wildlife films (not villa walkthroughs)'],sourceLabel:'Nashipai Mara · official property page'},
+  {id:'tsavo-rongai-superbnb',lane:'homes',kind:'stay-listing',title:'Studio & 1 Bedroom Apartments Airbnb · Rongai Tsavo',location:'Menengai West · Rongai · Nakuru County',priceLabel:'KSh 2,500 · listed price; confirm duration with host',posterUrl:'',propertyUrl:'https://jiji.co.ke/menengai-west/temporary-and-vacation-rentals/studio-1-bedroom-apartments-airbnb-rongai-tsavo-feQo6DGG552OMZfx8MNgF6ns.html',contactUrl:'https://jiji.co.ke/menengai-west/temporary-and-vacation-rentals/studio-1-bedroom-apartments-airbnb-rongai-tsavo-feQo6DGG552OMZfx8MNgF6ns.html',contactLabel:'Contact SuperBnb Host',reviewNote:'Guest reviews are not connected to Songa. The original host listing shows 14 photos; confirm availability and stay duration directly.',highlights:['14 host photos on the original Jiji listing','Swimming pool · rooftop restaurant · equipped kitchen · Wi-Fi','Basement parking · 24/7 security'],sourceLabel:'Host listing on Jiji'},
+  {id:'lux-giraffe-manor',lane:'homes',kind:'stay-video',title:'Giraffe Manor · a Nairobi icon',location:'Langata · Nairobi County',youtubeId:'u0kdjL_WvvI',creator:'Ryan Walker · verified travel creator',sourceUrl:'https://www.youtube.com/watch?v=u0kdjL_WvvI',propertyUrl:'https://www.thesafaricollection.com/properties/giraffe-manor/',priceLabel:'US$1,554 per adult sharing · 2027 rate',reviewNote:'12-room manor on a giraffe sanctuary · official rates and availability on the property site.',highlights:['Breakfast and tea alongside resident giraffes','2027 rate published by The Safari Collection'],sourceLabel:'Creator property review · official booking link'},
+  {id:'lux-mahali-mzuri',lane:'homes',kind:'stay-video',title:'Mahali Mzuri · luxury safari camp',location:'Olare Motorogi Conservancy · Maasai Mara',youtubeId:'zb49k80kkKI',creator:'Virgin Limited Edition',sourceUrl:'https://www.youtube.com/watch?v=zb49k80kkKI',propertyUrl:'https://www.virginlimitededition.com/mahali-mzuri/',priceLabel:'From US$1,245 per person sharing · selected dates',reviewNote:'Guest feedback highlights private tent decks and sweeping conservancy views.',highlights:['12 luxury safari tents with private decks','Selected-date rates shown by Safari.com'],sourceLabel:'Virgin Limited Edition video'},
+  {id:'lux-angama-mara',lane:'homes',kind:'stay-video',title:'Angama Mara · above the Great Rift Valley',location:'Oloololo Escarpment · Maasai Mara',youtubeId:'1ImfMrjnad0',creator:'Angama Mara',sourceUrl:'https://www.youtube.com/watch?v=1ImfMrjnad0',propertyUrl:'https://angama.com/',priceLabel:'Seasonal rates · request current dates',reviewNote:'Tented suites sit above the Mara on the Oloololo Escarpment.',highlights:['Panoramic views over the Maasai Mara','Two camps and a specialist safari experience'],sourceLabel:'Angama Mara video'},
+  {id:'lux-ol-donyo',lane:'homes',kind:'stay-video',title:'ol Donyo Lodge · Chyulu Hills',location:'Mbirikani Group Ranch · Chyulu Hills',youtubeId:'pPd_ukq5dis',creator:'Great Plains Conservation',sourceUrl:'https://www.youtube.com/watch?v=pPd_ukq5dis',propertyUrl:'https://greatplainsconservation.com/ol-donyo-lodge/',priceLabel:'Rates on enquiry',reviewNote:'Private plunge pools and open-air star beds are signature suite features.',highlights:['Horseback, walking and game-drive experiences','Views towards Mount Kilimanjaro'],sourceLabel:'Great Plains Conservation video'},
+  {id:'lux-finch-hattons',lane:'homes',kind:'stay-video',title:'Finch Hattons · luxury camp in Tsavo West',location:'Tsavo West National Park · Taita-Taveta County',youtubeId:'F31fxnW6J4Y',creator:'Virgin Limited Edition',sourceUrl:'https://www.youtube.com/watch?v=F31fxnW6J4Y',propertyUrl:'https://www.virginlimitededition.com/finch-hattons/',priceLabel:'Rates on enquiry',reviewNote:'17 luxury tented suites at the foot of the Chyulu Hills.',highlights:['Luxury tented suites in Tsavo West','Original Virgin Limited Edition property film'],sourceLabel:'Virgin Limited Edition video'},
+  {id:'lux-saruni-samburu',lane:'homes',kind:'stay-video',title:'Saruni Samburu · a lodge above the wild',location:'Kalama Conservancy · Samburu County',youtubeId:'Dy-yDb3sRCs',creator:'Dave & Tracey Mani',sourceUrl:'https://www.youtube.com/watch?v=Dy-yDb3sRCs',propertyUrl:'https://sarunibasecamp.com/our-properties/saruni-samburu/',contactUrl:'https://sarunibasecamp.com/our-properties/saruni-samburu/',contactLabel:'Enquire with Saruni',priceLabel:'2026 seasonal rack rate · US$700–1,000 per person/night',reviewLabel:'PUBLIC VISITOR RATING',reviewNote:'4.9/5 · 876 public ratings.',highlights:['Villa views over Kalama Conservancy','2026 rates vary by season and accommodation'],sourceLabel:'Saruni Samburu · guest property tour'},
+  {id:'lux-majlis-lamu',lane:'homes',kind:'stay-video',title:'The Majlis Resort · Lamu Island',location:'Manda Island · Lamu County',youtubeId:'Eggpd-SnkHg',creator:'Sara Jabril',sourceUrl:'https://www.youtube.com/watch?v=Eggpd-SnkHg',propertyUrl:'https://themajlisresorts.com/rooms',contactUrl:'https://themajlisresorts.com/rooms',contactLabel:'Contact The Majlis',priceLabel:'From US$200/night · room type varies',reviewLabel:'GUEST FEEDBACK',reviewNote:'Songa guest-review feed is not connected yet. See the official room and rate options.',highlights:['Swahili-coast architecture and sea-view rooms','Official room rates start from US$200/night'],sourceLabel:'The Majlis · creator stay review'},
+  {id:'lux-maiyan-nanyuki',lane:'homes',kind:'stay-video',title:'Maiyan Luxury Eco Resort · Nanyuki',location:'Nanyuki · Laikipia County',youtubeId:'1YOvLANi5hE',creator:'Kofi Dotse',sourceUrl:'https://www.youtube.com/watch?v=1YOvLANi5hE',propertyUrl:'https://www.maiyan.co.ke/',contactUrl:'https://www.maiyan.co.ke/',contactLabel:'Contact Maiyan',priceLabel:'Rates on enquiry',reviewLabel:'GUEST FEEDBACK',reviewNote:'Songa guest-review feed is not connected yet. Confirm current villa rates and availability with Maiyan.',highlights:['Creator walkthrough includes Maiyan resort and villa tour','Views towards Mount Kenya and landscaped resort grounds'],sourceLabel:'Maiyan · creator resort tour'},
+  {id:'lux-sirikoi-lewa',lane:'homes',kind:'stay-video',title:'Sirikoi Lodge · private safari house',location:'Lewa Wildlife Conservancy · Laikipia',youtubeId:'RIDKOoVHFvA',creator:'Sirikoi Lodge',sourceUrl:'https://www.youtube.com/watch?v=RIDKOoVHFvA',propertyUrl:'https://www.sirikoi.com/inside-scoop/',contactUrl:'https://www.sirikoi.com/inside-scoop/',contactLabel:'Enquire with Sirikoi',priceLabel:'Rates on enquiry',reviewLabel:'PUBLIC VISITOR RATING',reviewNote:'5.0/5 · 220 public ratings.',highlights:['Official Sirikoi House walkthrough','Family-owned lodge in Lewa Wildlife Conservancy'],sourceLabel:'Sirikoi Lodge · official video'},
+  {id:'lux-ritz-carlton-mara',lane:'homes',kind:'stay-video',title:'The Ritz-Carlton · Masai Mara Safari Camp',location:'Sand River area · Maasai Mara · Narok County',youtubeId:'Z5zmr9qZ9Rc',creator:'The Offbeat Couple',sourceUrl:'https://www.youtube.com/watch?v=Z5zmr9qZ9Rc',propertyUrl:'https://www.ritzcarlton.com/en/hotels/nbomr-the-ritz-carlton-masai-mara-safari-camp/overview/',contactUrl:'https://www.ritzcarlton.com/en/hotels/nbomr-the-ritz-carlton-masai-mara-safari-camp/overview/',contactLabel:'Contact Ritz-Carlton',priceLabel:'Rates on enquiry',reviewLabel:'GUEST FEEDBACK',reviewNote:'Songa guest-review feed is not connected yet. Confirm current suite rates directly with the camp.',highlights:['20 luxury suites with private decks and plunge pools','Creator-produced property stay film'],sourceLabel:'The Ritz-Carlton · creator stay film'},
+
+];
+const SONGA_FEED_STORAGE = 'songa-4.0-feed-preview-v1';
+function readSongaFeedStore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SONGA_FEED_STORAGE) || '{}');
+    return {
+      likes: new Set(Array.isArray(saved.likes) ? saved.likes : []),
+      saves: new Set(Array.isArray(saved.saves) ? saved.saves : []),
+      follows: new Set(Array.isArray(saved.follows) ? saved.follows : []),
+      comments: saved.comments && typeof saved.comments === 'object' ? saved.comments : {},
+      dreams: Array.isArray(saved.dreams) ? saved.dreams : []
+    };
+  } catch { return {likes:new Set(),saves:new Set(),follows:new Set(),comments:{},dreams:[]}; }
+}
+const songaFeedSaved = readSongaFeedStore();
+const songaFeedUI = {
+  filter:'For You',
+  likes:songaFeedSaved.likes,
+  saves:songaFeedSaved.saves,
+  follows:songaFeedSaved.follows,
+  comments:songaFeedSaved.comments,
+  dreams:songaFeedSaved.dreams,
+  commentPost:''
+};
+function persistSongaFeedStore() {
+  try {
+    localStorage.setItem(SONGA_FEED_STORAGE, JSON.stringify({
+      likes:[...songaFeedUI.likes], saves:[...songaFeedUI.saves],
+      follows:[...songaFeedUI.follows], comments:songaFeedUI.comments,
+      dreams:songaFeedUI.dreams
+    }));
+  } catch { /* Social preview remains usable when browser storage is unavailable. */ }
+}
+function songaFeedPostById(id) {
+  return SONGA_FEED_MEDIA.find(x=>x.id===id) ||
+    state.journeyDiscoveryHomes.find(x=>String(x.id)===String(id)) || null;
+}
+function songaFeedVideoMarkup(item,index=0) {
+  const title=esc(item.title||'Travel video');
+  const source=esc(safeURL(item.sourceUrl||item.propertyUrl||'#'));
+  const localVideo=String(item.videoUrl||'');
+  const isLocal=/^\/videos\/[A-Za-z0-9][A-Za-z0-9._/-]*\.mp4$/i.test(localVideo) && !localVideo.split('/').includes('..');
+  if(isLocal) {
+    const poster=item.posterUrl?esc(safeURL(item.posterUrl)):'';
+    return '<div class="songa-feed-video-stage" data-video-shell data-video-kind="native">'+
+      '<video class="songa-feed-native-video" autoplay muted loop playsinline controls preload="none"'+(poster?' poster="'+poster+'"':'')+'>'+
+      '<source src="'+esc(localVideo)+'" type="video/mp4"></video>'+
+      '<span class="songa-feed-video-loading">Loading video…</span>'+
+      '<span class="songa-feed-video-error">This clip could not load. Use the property link below.</span></div>';
+  }
+  const id=String(item.youtubeId||'');
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id)) {
+    const poster=item.posterUrl?'<img class="songa-feed-video-poster" src="'+esc(safeURL(item.posterUrl))+'" alt="" loading="eager" decoding="async">':'';
+    return '<div class="songa-feed-video-stage is-static">'+poster+'<div class="songa-feed-static-copy"><b>'+esc(item.title||'Featured stay')+'</b><span>Open the host listing for current photos and availability.</span></div></div>';
+  }
+  const poster='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+  return '<div class="songa-feed-video-stage" data-video-shell data-youtube-id="'+id+'" data-video-title="'+title+'">'+
+    '<img class="songa-feed-video-poster" src="'+poster+'" alt="" loading="'+(index===0?'eager':'lazy')+'" decoding="async">'+
+    '<span class="songa-feed-video-loading">Preparing video…</span>'+
+    '<span class="songa-feed-video-error">The creator player is unavailable. Open the original video below.</span>'+
+    '<a class="songa-feed-video-open" href="'+source+'" target="_blank" rel="noopener noreferrer">Open original video ↗</a></div>';
+}
+
+
+
+function songaFeedHomeVisual(home) {
+  const images=(home.images||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
+  const image=images[0]?.public_url||'';
+  return '<div class="songa-feed-post-media is-property-visual">'+
+    (image?'<img src="'+esc(safeURL(image))+'" alt="'+esc(home.title)+' property photograph" loading="lazy">':'<div class="songa-feed-property-placeholder">⌂</div>')+
+    '<span class="songa-feed-media-label">REAL HOST LISTING · PHOTO</span></div>';
+}
+function songaFeedHomeMarkup(home) {
+  const href='/homes/'+encodeURIComponent(home.slug||home.id);
+  const period=home.rental_period==='month'?'month':home.rental_period==='week'?'week':'night';
+  const price=home.price_note?esc(home.price_note):money(home.nightly_rate,home.currency||'KES');
+  return '<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">SONGAHOMES · PUBLISHED STAY</div>'+
+    '<h2>'+esc(home.title)+'</h2><p>'+esc([home.neighborhood,home.city,home.county,home.country].filter(Boolean).join(' · '))+'</p>'+
+    '<div class="songa-feed-property-facts"><span>'+Number(home.bedrooms||0)+' bedrooms</span><span>'+Number(home.max_guests||2)+' guests</span><span>'+esc(home.property_type||'Stay')+'</span></div>'+
+    '<div class="songa-feed-price"><b>'+price+'</b><span>/ '+period+' · host-listed currency</span></div>'+
+    '<a class="songa-feed-primary-link" href="'+href+'" data-route="'+href+'">View stay & contact host <span>↗</span></a>'+
+    '<small class="songa-feed-truth-note">Details and availability are supplied by the host. Songa does not confirm a reservation.</small></div>';
+}
+
+
+function songaFeedFlightVisual(flight) {
+  const origin=flight.origin?.code||'---';
+  const destination=flight.destination?.code||'---';
+  const disruption=['Delayed','Cancelled','Diverted'].includes(flight.status)||Number(flight.departureDelayMinutes||0)>0;
+  return '<div class="songa-feed-post-media is-flight-visual"><div class="songa-feed-flight-art"><span class="songa-feed-live-line">CONNECTED PROVIDER DATA</span>'+
+    '<div class="songa-feed-route"><strong>'+esc(origin)+'</strong><i>→</i><strong>'+esc(destination)+'</strong></div>'+
+    '<div class="songa-feed-flight-number">'+esc(flight.flightNumber||'Flight')+'</div>'+
+    '<div class="songa-feed-flight-status '+(disruption?'is-disrupted':'')+'">'+esc(flight.status||'Status unavailable')+'</div></div></div>';
+}
+function songaFeedFlightMarkup(flight) {
+  const updated=flight.lastUpdatedAt?new Date(flight.lastUpdatedAt).toLocaleString():'Timestamp unavailable';
+  return '<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">AIR · LIVE INTELLIGENCE</div>'+
+    '<h2>Know what is happening before you go.</h2><p>'+esc(flight.airline||'Airline unavailable')+' · '+esc(flight.source||'Provider source unavailable')+'</p>'+
+    '<p>Flight status is returned by Songa’s connected aviation provider. It is not inferred from the travel films in this feed.</p>'+
+    '<small class="songa-feed-truth-note">Updated '+esc(updated)+'. Operational information can change; always reconfirm with your airline or airport.</small>'+
+    '<button class="songa-feed-primary-link" data-action="journey-discovery-flight" data-id="'+esc(flight.id)+'">Open flight details <span>↗</span></button></div>';
+}
+
+
+function songaFeedStayOverlay(item) {
+  const price=esc(item.priceLabel||'Rates on enquiry');
+  const propertyUrl=esc(safeURL(item.propertyUrl||item.sourceUrl||'#'));
+  const contactUrl=esc(safeURL(item.contactUrl||item.propertyUrl||item.sourceUrl||'#'));
+  const contactLabel=esc(item.contactLabel||'Contact host');
+  const notes=(item.highlights||[]).slice(0,2).map((note,i)=>'<div class="songa-feed-stay-bubble"><span class="songa-feed-chat-avatar">'+(i===0?'✦':'◌')+'</span><p>'+esc(note)+'</p></div>').join('');
+  const review=item.reviewNote?'<div class="songa-feed-stay-review"><span class="songa-feed-chat-avatar is-review">★</span><div><span class="songa-feed-review-label">'+esc(item.reviewLabel||'GUEST FEEDBACK')+'</span><p>'+esc(item.reviewNote)+'</p></div></div>':'';
+  return '<section class="songa-feed-stay-overlay">'+
+    '<div class="songa-feed-stay-details"><small>'+esc(item.sourceLabel||'SONGAHOMES · FEATURED STAY')+'</small>'+
+    '<h2>'+esc(item.title)+'</h2><p class="songa-feed-stay-location">'+esc(item.location||'Kenya')+'</p>'+
+    '<div class="songa-feed-stay-price">'+price+'</div>'+
+    '<div class="songa-feed-stay-comments" aria-label="Guest comments, ratings and property highlights">'+review+notes+'</div>'+
+    '<div class="songa-feed-stay-ctas"><a class="songa-feed-contact-host" href="'+contactUrl+'" target="_blank" rel="noopener noreferrer">'+contactLabel+' <span>↗</span></a>'+
+    '<a class="songa-feed-property-link" href="'+propertyUrl+'" target="_blank" rel="noopener noreferrer">Property & photos</a></div></div></section>';
+}
+
+function songaFeedPostMarkup(item,index,total) {
+  const id=String(item.id||item.video_id||'');
+  const isLiked=songaFeedUI.likes.has(id), isSaved=songaFeedUI.saves.has(id);
+  let visual='',copy='',mediaClass='is-video',overlay='';
+  let contextTitle=item.title||'Travel story';
+  let contextMeta=item.lane==='homes'?'HOMES INSPIRATION':'TRAVEL FILM';
+  if(item.kind==='flight') {
+    mediaClass='is-flight';
+    const route=[item.origin?.code,item.destination?.code].filter(Boolean).join(' → ');
+    contextTitle=[item.flightNumber||'Flight',route].filter(Boolean).join(' · ');
+    contextMeta='FLIGHT WATCH · LIVE PROVIDER DATA';
+    visual=songaFeedFlightVisual(item);copy=songaFeedFlightMarkup(item);
+  } else if(item.kind==='home') {
+    mediaClass='is-property';
+    contextTitle=item.title||'SongaHomes stay';
+    contextMeta=[item.neighborhood,item.city,item.country].filter(Boolean).join(' · ')||'PUBLISHED HOST LISTING';
+    visual=songaFeedHomeVisual(item);copy=songaFeedHomeMarkup(item);
+  } else if(item.kind==='stay-listing'||item.kind==='stay-video') {
+    mediaClass='is-stay-video';
+    contextTitle=item.title||'Featured stay';
+    contextMeta=item.location||'KENYA · FEATURED STAY';
+    const media=songaFeedVideoMarkup(item,index);
+    visual='<div class="songa-feed-post-media is-video">'+media+'</div>';
+    overlay=songaFeedStayOverlay(item);
+  } else {
+    contextMeta=item.lane==='homes'?'HOMES INSPIRATION':'TRAVEL FILM · CREATOR VIDEO';
+    visual='<div class="songa-feed-post-media is-video">'+songaFeedVideoMarkup(item,index)+
+      '<span class="songa-feed-media-label">'+(item.lane==='homes'?'HOME TOUR · CREATOR VIDEO':'TRAVEL FILM · CREATOR VIDEO')+'</span><span class="songa-feed-video-source">Original source</span></div>';
+    copy='<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">'+esc(item.tag||'TRAVEL FILM')+' · '+(item.lane==='homes'?'HOMES INSPIRATION':'AIR & TRAVEL')+'</div>'+
+      '<h2>'+esc(item.title)+'</h2><p>'+esc(item.caption||'A moment from the journey.')+'</p>'+
+      '<div class="songa-feed-creator">Original creator · '+esc(item.creator||'Travel creator')+'</div>'+
+      '<a class="songa-feed-source-link" href="'+esc(safeURL(item.sourceUrl||'#'))+'" target="_blank" rel="noopener noreferrer">Watch original on YouTube ↗</a>'+
+      (item.lane==='homes'?'<small class="songa-feed-truth-note">Inspiration film only. This is not a Songa property listing.</small>':'<small class="songa-feed-truth-note">Creator video embedded from its original source. It does not depict a specific tracked Songa flight.</small>')+'</div>';
+  }
+  const context='<div class="songa-feed-context"><small>'+esc(contextMeta)+'</small><strong>'+esc(contextTitle)+'</strong></div>';
+  const creator=item.creator||'';
+  const actions='<aside class="songa-feed-actions" aria-label="Post actions">'+
+    '<button class="songa-feed-action '+(isLiked?'is-active':'')+'" data-action="songa-feed-like" data-id="'+esc(id)+'" aria-label="Like post"><span>'+(isLiked?'♥':'♡')+'</span><small>Like</small></button>'+
+    '<button class="songa-feed-action" data-action="songa-feed-comment" data-id="'+esc(id)+'" aria-label="Comment"><span>◌</span><small>Comment</small></button>'+
+    '<button class="songa-feed-action" data-action="songa-feed-share" data-id="'+esc(id)+'" aria-label="Share post"><span>↗</span><small>Share</small></button>'+
+    '<button class="songa-feed-action '+(isSaved?'is-active':'')+'" data-action="songa-feed-save" data-id="'+esc(id)+'" aria-label="Save post"><span>'+(isSaved?'▣':'◇')+'</span><small>Save</small></button>'+
+    (creator?'<button class="songa-feed-action '+(songaFeedUI.follows.has(creator)?'is-active':'')+'" data-action="songa-feed-follow" data-id="'+esc(id)+'" data-creator="'+esc(creator)+'" aria-label="Follow creator"><span>'+(songaFeedUI.follows.has(creator)?'✓':'＋')+'</span><small>Follow</small></button>':'')+
+    '</aside>';
+  return '<article class="songa-feed-post '+mediaClass+'" data-feed-post="'+esc(id)+'">'+context+
+    '<div class="songa-feed-post-main">'+visual+copy+'</div>'+overlay+actions+
+    '<span class="songa-feed-post-count">'+(index+1)+' / '+total+'</span></article>';
+}
+
+
+
+function songaFeedCurrentItems(filter) {
+  const media=SONGA_FEED_MEDIA.filter(x=>filter==='For You'||(filter==='Air'&&x.lane==='air')||(filter==='Homes'&&x.lane==='homes')||(filter==='Live'&&x.lane==='air'));
+  const homes=state.journeyDiscoveryHomes.slice(0,8).map(x=>({...x,id:String(x.id),kind:'home',lane:'homes'}));
+  const flights=state.journeyDiscoveryFlights.slice(0,8).map(x=>({...x,id:String(x.id),kind:'flight',lane:'air'}));
+  if(filter==='Air') return [...media,...flights];
+  if(filter==='Homes') return [...media,...homes];
+  if(filter==='Live') return flights.length?flights:media.filter(x=>x.id==='airport-night-ambience');
+  if(filter==='Dreams') return [];
+  return [...media.slice(0,3),...media.slice(3),...homes];
+}
+let songaFeedVideoObserver=null;
+function pauseSongaFeedVideo(stage) {
+  if(!stage)return;
+  const native=stage.querySelector('video.songa-feed-native-video');
+  if(native)native.pause();
+  const frame=stage.querySelector('iframe.songa-feed-video');
+  if(frame?.contentWindow) {
+    try { frame.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}), 'https://www.youtube.com'); } catch { /* Player may still be loading. */ }
+  }
+}
+function activateSongaFeedVideo(stage) {
+  if(!stage)return;
+  const native=stage.querySelector('video.songa-feed-native-video');
+  if(native) {
+    if(native.dataset.bound!=='true') {
+      native.dataset.bound='true';
+      native.addEventListener('loadeddata',()=>{
+        stage.classList.add('is-loaded');
+        stage.classList.remove('is-error','is-buffering');
+      });
+      native.addEventListener('playing',()=>{
+        stage.classList.add('is-loaded');
+        stage.classList.remove('is-error','is-paused','is-buffering');
+      });
+      native.addEventListener('waiting',()=>stage.classList.add('is-buffering'));
+      native.addEventListener('error',()=>{
+        stage.classList.add('is-error');
+        stage.classList.remove('is-loading','is-buffering');
+      });
+    }
+    native.preload='auto';
+    if(native.dataset.requested!=='true') {
+      native.dataset.requested='true';
+      native.load();
+    }
+    const play=native.play();
+    if(play&&typeof play.then==='function') {
+      play.then(()=>stage.classList.remove('is-paused'))
+        .catch(()=>stage.classList.add('is-paused'));
+    }
+    return;
+  }
+  const existing=stage.querySelector('iframe.songa-feed-video');
+  if(existing?.contentWindow) {
+    try { existing.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}), 'https://www.youtube.com'); } catch { /* Player may still be loading. */ }
+    return;
+  }
+  if(stage.dataset.loaded==='true')return;
+  const id=String(stage.dataset.youtubeId||'');
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;
+  stage.dataset.loaded='true';
+  const title=String(stage.dataset.videoTitle||'Travel video');
+  const frame=document.createElement('iframe');
+  frame.className='songa-feed-video';
+  frame.title=title;
+  frame.src='https://www.youtube.com/embed/'+id+'?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+id+'&controls=1&rel=0&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(window.location.origin);
+  frame.loading='eager';
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen=true;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.addEventListener('load',()=>{
+    stage.classList.remove('is-loading');
+    stage.classList.add('is-loaded');
+  },{once:true});
+  frame.addEventListener('error',()=>{
+    stage.classList.remove('is-loading');
+    stage.classList.add('is-error');
+  },{once:true});
+  stage.classList.add('is-loading');
+  stage.insertBefore(frame,stage.querySelector('.songa-feed-video-loading'));
+}
+function setupSongaFeedVideos() {
+  if(songaFeedVideoObserver) {
+    songaFeedVideoObserver.disconnect();
+    songaFeedVideoObserver=null;
+  }
+  const stream=document.getElementById('songa-feed-stream');
+  const shell=stream?.closest('.songa-feed-shell');
+  if(!stream||!shell)return;
+  const updateFeedMode=()=>{
+    const immersive=window.matchMedia('(max-width:760px)').matches&&stream.scrollTop>12;
+    shell.classList.toggle('is-feed-scrolling',immersive);
+    document.documentElement.classList.toggle('songa-feed-immersive',immersive);
+  };
+  stream.addEventListener('scroll',updateFeedMode,{passive:true});
+  updateFeedMode();
+  const stages=[...stream.querySelectorAll('[data-video-shell]')];
+  if(!stages.length)return;
+  if(!('IntersectionObserver' in window)){activateSongaFeedVideo(stages[0]);return;}
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting&&entry.intersectionRatio>=0.12)activateSongaFeedVideo(entry.target);
+      else pauseSongaFeedVideo(entry.target);
+    });
+  },{root:stream,rootMargin:'220px 0px',threshold:[0,0.12,0.4,0.75]});
+  songaFeedVideoObserver=observer;
+  stages.forEach(stage=>observer.observe(stage));
+  activateSongaFeedVideo(stages[0]);
+}
+
+function songaFeedFilterButton(name,iconText) {
+  const active=songaFeedUI.filter===name;
+  return '<button type="button" class="songa-feed-filter '+(active?'active':'')+'" aria-pressed="'+(active?'true':'false')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'"><span>'+iconText+'</span>'+esc(name)+'</button>';
+}
+function songaFeedSideFilterButton(name,iconText,label) {
+  const active=songaFeedUI.filter===name;
+  return '<button class="songa-feed-side-link '+(active?'active':'')+'" aria-pressed="'+(active?'true':'false')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'">'+iconText+' <span>'+label+'</span></button>';
+}
+function songaFeedDreamsView() {
+  const dreams=songaFeedUI.dreams;
+  return '<section class="songa-dreams-view"><div class="songa-dreams-hero"><span class="songa-feed-eyebrow">SONGA DREAMS · TRAVELLER TO HOST</span><h1>Describe the place you have in mind.</h1><p>Turn a travel idea into a clear brief. This preview keeps the draft on this device; public host matching and account sync need the next backend phase.</p></div><form class="songa-dream-form" data-form="songa-dream"><label for="songa-dream-brief">Your travel dream</label><textarea id="songa-dream-brief" name="brief" maxlength="1400" rows="4" placeholder="A quiet beachfront apartment in Portugal for two, 10–16 June, walking distance to the sea…" required></textarea><div class="songa-dream-form-row"><label>Budget <span>per night</span><input name="budget" inputmode="decimal" type="number" min="0" step="1" placeholder="150"></label><label>Currency<select name="currency"><option value="EUR" selected>EUR · €</option><option value="GBP">GBP · £</option><option value="USD">USD · $</option><option value="KES">KES · KSh</option></select></label><label>Travellers<input name="travellers" type="number" min="1" max="30" value="2"></label></div><button class="songa-feed-primary-link" type="submit">Save this dream <span>↗</span></button><small>Budget is stored in the currency you choose. Songa does not convert it or imply a live exchange rate.</small></form><div class="songa-dreams-list"><div class="songa-dreams-list-heading"><h2>Your saved drafts</h2><span>'+dreams.length+'</span></div>'+(dreams.length?dreams.map(d=>'<article class="songa-dream-preview"><span>YOUR DREAM · LOCAL PREVIEW</span><p>'+esc(d.brief)+'</p><small>'+(d.budget?money(d.budget,d.currency)+' / night · ':'')+Number(d.travellers||2)+' travellers · '+esc(new Date(d.createdAt).toLocaleDateString())+'</small></article>').join(''):'<div class="songa-dream-empty">Your saved travel dreams will appear here.</div>')+'</div></section>';
+}
+function songaFeedCommentDialog() {
+  if(!songaFeedUI.commentPost)return '';
+  const post=songaFeedPostById(songaFeedUI.commentPost);
+  const comments=songaFeedUI.comments[songaFeedUI.commentPost]||[];
+  return '<div class="songa-feed-modal" role="dialog" aria-modal="true" aria-label="Comments"><button class="songa-feed-modal-scrim" data-action="songa-feed-close-comments" aria-label="Close comments"></button><section class="songa-feed-modal-panel"><button class="songa-feed-modal-close" data-action="songa-feed-close-comments" aria-label="Close">×</button><span class="songa-feed-eyebrow">TRAVEL CONVERSATION</span><h2>Comments</h2><p class="songa-feed-modal-note">Preview comments are stored on this browser only; they are not yet public or synced to other travellers.</p><form data-form="songa-feed-comment"><input type="hidden" name="postId" value="'+esc(songaFeedUI.commentPost)+'"><textarea name="comment" rows="3" maxlength="600" placeholder="Add something useful or kind…" required></textarea><button class="songa-feed-primary-link" type="submit">Post comment <span>↗</span></button></form><div class="songa-feed-comment-list">'+(comments.length?comments.map(c=>'<article><b>'+esc(c.author||'You')+'</b><p>'+esc(c.body)+'</p><small>'+esc(new Date(c.createdAt).toLocaleString())+'</small></article>').join(''):'<div class="songa-dream-empty">Be the first to comment.</div>')+'</div></section></div>';
+}
+function songaFeedBottomButton(name,iconText,label) {
+  const active=songaFeedUI.filter===name;
+  return '<button class="'+(active?'active':'')+'" aria-pressed="'+(active?'true':'false')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'"><b>'+iconText+'</b><small>'+label+'</small></button>';
+}
+function songaFeedPage() {
+  const filter=songaFeedUI.filter;
+  const items=songaFeedCurrentItems(filter);
+  const airport=esc(state.journeyDiscoveryAirport||'NBO');
+  const liveCount=state.journeyDiscoveryFlights.length;
+  const body=filter==='Dreams'?songaFeedDreamsView():
+    items.length?'<div class="songa-feed-stream" id="songa-feed-stream">'+items.map((item,i)=>songaFeedPostMarkup(item,i,items.length)).join('')+'</div>':
+    '<div class="songa-feed-empty"><span>✈</span><h2>Nothing new in this stream yet.</h2><p>Search for a flight, explore published homes or discover the latest travel films.</p><a href="/flights/search" data-route="/flights/search">Open Flight Watch ↗</a></div>';
+  const sideFilters=
+    songaFeedSideFilterButton('For You','✦','Discover')+
+    songaFeedSideFilterButton('Air','✈','Air & airports')+
+    songaFeedSideFilterButton('Homes','⌂','Homes & stays')+
+    songaFeedSideFilterButton('Dreams','♡','Travel dreams');
+  const mobileNav=
+    songaFeedBottomButton('For You','✦','Discover')+
+    songaFeedBottomButton('Air','✈','Air')+
+    songaFeedBottomButton('Homes','⌂','Homes')+
+    songaFeedBottomButton('Dreams','♡','Dreams')+
+    '<a href="/my-journeys" aria-label="My journeys" data-route="/my-journeys"><b>◉</b><small>Trips</small></a>';
+  return '<section class="songa-feed-shell">'+
+    '<div class="songa-feed-headline"><div><span class="songa-feed-eyebrow">YOUR NEXT JOURNEY STARTS HERE</span><h1>Where to next?</h1></div><span class="songa-feed-market">EUROPE-READY · WORLDWIDE</span></div>'+
+    '<form class="songa-feed-search" data-form="songa-feed-search"><span>⌕</span><input name="query" type="search" maxlength="160" placeholder="Search a flight, airport, destination, stay or dream…"><button type="submit" aria-label="Search Songa">Explore ↗</button></form>'+
+    '<div class="songa-feed-stories" aria-label="Explore Songa">'+
+      songaFeedFilterButton('For You','✦')+songaFeedFilterButton('Air','✈')+songaFeedFilterButton('Homes','⌂')+songaFeedFilterButton('Dreams','♡')+songaFeedFilterButton('Live','◉')+
+    '</div>'+
+    '<div class="songa-feed-layout">'+
+      '<aside class="songa-feed-left"><div class="songa-feed-side-label">YOUR JOURNEY</div>'+sideFilters+
+        '<a class="songa-feed-side-link" href="/my-journeys" data-route="/my-journeys">◉ <span>My journeys</span></a>'+
+        '<a class="songa-feed-host-link" href="/host" data-route="/host"><b>Have a place to share?</b><span>Show your home to travellers.</span><i>List a property ↗</i></a>'+
+      '</aside>'+
+      '<main class="songa-feed-center">'+body+'</main>'+
+      '<aside class="songa-feed-right">'+
+        '<section class="songa-feed-side-card"><span class="songa-feed-eyebrow">FLIGHT WATCH</span><h3>Your flight, in context.</h3><p>Latest available departure activity around '+airport+'.</p><div class="songa-feed-side-stat"><b>'+liveCount+'</b><span>provider flights in this snapshot</span></div><a href="/flights/search" data-route="/flights/search">Search any flight ↗</a></section>'+
+        '<section class="songa-feed-side-card"><span class="songa-feed-eyebrow">SONGAHOMES</span><h3>Stay somewhere worth remembering.</h3><p>Explore host-published accommodation, then contact the host directly.</p><a href="/homes" data-route="/homes">Browse real stays ↗</a></section>'+
+        '<section class="songa-feed-side-card"><span class="songa-feed-eyebrow">CURRENCY & LANGUAGE</span><h3>Made for international travellers.</h3><p>EUR is the default currency for new travel-dream budgets. Published home prices keep the currency supplied by each host.</p><p>Start in English; switch to German, French, Spanish, Italian, Dutch or Portuguese from the top bar.</p></section>'+
+      '</aside>'+
+    '</div>'+
+    '<nav class="songa-feed-bottom" aria-label="Songa navigation">'+mobileNav+'</nav>'+
+  '</section>'+songaFeedCommentDialog();
+}
+
+function homePage() { return songaFeedPage(); }
 async function loadPreviewHomes() {
   const el=document.getElementById('home-preview-grid'); if(!el) return;
   try {
@@ -793,7 +1158,8 @@ function render() {
   else if(kind==='privacy')body=privacyPage();
   else if(kind==='terms')body=termsPage();
   else body=notFoundPage();
-  app.innerHTML=shell(body); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
+  app.innerHTML=shell(body); document.documentElement.classList.remove("songa-feed-immersive"); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
+  if(kind==='home')setupSongaFeedVideos();
   if(CONFIG.adsenseClient&&CONFIG.adsenseCmpReady===true&&document.querySelector('.adsbygoogle')) { loadAdsense(); }
   if(kind==='homes'&&state.homesLoaded) {const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();}
   if(kind==='ai'||kind==='home')scrollAi();
@@ -975,7 +1341,14 @@ async function sendAI(text) {
 }
 async function routeAction(action,el) {
   try {
-    if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
+    if(action==='songa-feed-filter'){songaFeedUI.filter=['For You','Air','Homes','Dreams','Live'].includes(el.dataset.filter)?el.dataset.filter:'For You';songaFeedUI.commentPost='';render();}
+    else if(action==='songa-feed-like'){const id=String(el.dataset.id||'');if(!id)return;if(songaFeedUI.likes.has(id))songaFeedUI.likes.delete(id);else songaFeedUI.likes.add(id);persistSongaFeedStore();const active=songaFeedUI.likes.has(id);el.classList.toggle('is-active',active);const icon=el.querySelector('span');if(icon)icon.textContent=active?'♥':'♡';}
+    else if(action==='songa-feed-save'){const id=String(el.dataset.id||'');if(!id)return;if(songaFeedUI.saves.has(id))songaFeedUI.saves.delete(id);else songaFeedUI.saves.add(id);persistSongaFeedStore();const active=songaFeedUI.saves.has(id);el.classList.toggle('is-active',active);const icon=el.querySelector('span');if(icon)icon.textContent=active?'▣':'◇';}
+    else if(action==='songa-feed-follow'){const creator=String(el.dataset.creator||'');if(!creator)return;if(songaFeedUI.follows.has(creator))songaFeedUI.follows.delete(creator);else songaFeedUI.follows.add(creator);persistSongaFeedStore();el.classList.toggle('is-active',songaFeedUI.follows.has(creator));const icon=el.querySelector('span');if(icon)icon.textContent=songaFeedUI.follows.has(creator)?'✓':'＋';}
+    else if(action==='songa-feed-comment'){songaFeedUI.commentPost=String(el.dataset.id||'');render();}
+    else if(action==='songa-feed-close-comments'){songaFeedUI.commentPost='';render();}
+    else if(action==='songa-feed-share'){const post=songaFeedPostById(String(el.dataset.id||''));const url=post?.sourceUrl||location.href;try{if(navigator.share)await navigator.share({title:post?.title||post?.name||'Songa travel post',url});else{await navigator.clipboard.writeText(url);notice('Link copied.');}}catch(e){if(e?.name!=='AbortError')notice('The share link could not be copied.','error');}}
+    else if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
     else if(action==='new-journey'){state.aiMessages=[];state.aiBusy=false;state.notice='';state.error='';render();}
     else if(action==='journey-use-watch'){const f=state.watchlist.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;await handleJourneyMessage(`Help me review my saved journey ${f.flightNumber}.`);}}
     else if(action==='journey-discovery-flight'){const f=state.journeyDiscoveryFlights.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;sessionStorage.setItem('songa-selected-flight',JSON.stringify(f));routeTo('/flights/'+encodeURIComponent(f.flightNumber.replace(/\s+/g,'-'))+'/'+(f.date||TODAY));}}
@@ -1035,6 +1408,25 @@ async function handleSubmit(event) {
   event.preventDefault(); const kind=form.dataset.form;const fd=new FormData(form);
   try {
     if(kind==='flight-search'){await searchFlight(String(fd.get('flightNumber')||''),String(fd.get('travelDate')||TODAY));}
+    else if(kind==='songa-feed-search'){
+      const query=String(fd.get('query')||'').trim();
+      if(!query) return;
+      const flightMatch=query.match(/\\b([A-Z0-9]{2,3}\\s?\\d{2,4})\\b/i);
+      if(flightMatch && /flight|track|status|\\b[A-Z]{2,3}\\s?\\d{2,4}\\b/i.test(query)){const number=flightMatch[1].replace(/\\s+/g,'').toUpperCase();state.flightQuery=number;routeTo('/flights/search');await searchFlight(number,TODAY);}
+      else if(/home|stay|apartment|villa|hotel|rent|bedroom|accommodation|property|house|host/i.test(query)){state.homeFilters={...state.homeFilters,q:query};routeTo('/homes');}
+      else {routeTo('/ai');await handleJourneyMessage(query);}
+    }
+    else if(kind==='songa-dream'){
+      const brief=String(fd.get('brief')||'').trim();if(!brief)throw new Error('Describe the stay you have in mind.');
+      songaFeedUI.dreams.unshift({id:'dream-'+Date.now(),brief,budget:Number(fd.get('budget')||0),currency:String(fd.get('currency')||'EUR'),travellers:Number(fd.get('travellers')||2),createdAt:new Date().toISOString()});
+      persistSongaFeedStore();songaFeedUI.filter='Dreams';notice('Dream saved as a local preview. It is not yet visible to hosts or other travellers.');render();
+    }
+    else if(kind==='songa-feed-comment'){
+      const postId=String(fd.get('postId')||'');const body=String(fd.get('comment')||'').trim();if(!postId||!body)return;
+      if(!songaFeedUI.comments[postId])songaFeedUI.comments[postId]=[];
+      songaFeedUI.comments[postId].unshift({body,author:state.travellerProfile?.display_name||'You',createdAt:new Date().toISOString()});
+      persistSongaFeedStore();songaFeedUI.commentPost='';notice('Comment saved to this browser preview. It is not yet public.');render();
+    }
     else if(kind==='homes-search'){state.homeFilters={...state.homeFilters,q:String(fd.get('q')||'').trim(),type:String(fd.get('type')||''),period:String(fd.get('period')||''),county:String(fd.get('county')||''),currency:String(fd.get('currency')||'KES'),max:String(fd.get('max')||''),bedrooms:String(fd.get('bedrooms')||''),guests:String(fd.get('guests')||'')};rememberStaySearch(state.homeFilters);routeTo('/homes');}
     else if(kind==='stay-ai-search'){const brief=String(fd.get('stay_brief')||'').trim();state.homeFilters={...state.homeFilters,...parseStayBrief(brief)};rememberStaySearch(state.homeFilters);routeTo('/homes');setTimeout(()=>notice(`Stay Intelligence applied your brief: ${brief}. Browse the published matches below.`),0);}
     else if(kind==='profile'){await saveTravellerProfile(form);notice('Your travel preferences have been saved.');render();}
