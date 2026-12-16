@@ -632,6 +632,10 @@ function songaFeedCommentDialog() {
   const comments=songaFeedUI.comments[songaFeedUI.commentPost]||[];
   return '<div class="songa-feed-modal" role="dialog" aria-modal="true" aria-label="Comments"><button class="songa-feed-modal-scrim" data-action="songa-feed-close-comments" aria-label="Close comments"></button><section class="songa-feed-modal-panel"><button class="songa-feed-modal-close" data-action="songa-feed-close-comments" aria-label="Close">×</button><span class="songa-feed-eyebrow">TRAVEL CONVERSATION</span><h2>Comments</h2><p class="songa-feed-modal-note">Preview comments are stored on this browser only; they are not yet public or synced to other travellers.</p><form data-form="songa-feed-comment"><input type="hidden" name="postId" value="'+esc(songaFeedUI.commentPost)+'"><textarea name="comment" rows="3" maxlength="600" placeholder="Add something useful or kind…" required></textarea><button class="songa-feed-primary-link" type="submit">Post comment <span>↗</span></button></form><div class="songa-feed-comment-list">'+(comments.length?comments.map(c=>'<article><b>'+esc(c.author||'You')+'</b><p>'+esc(c.body)+'</p><small>'+esc(new Date(c.createdAt).toLocaleString())+'</small></article>').join(''):'<div class="songa-dream-empty">Be the first to comment.</div>')+'</div></section></div>';
 }
+function songaFeedBottomButton(name,iconText,label) {
+  const active=songaFeedUI.filter===name;
+  return '<button class="'+(active?'active':'')+'" aria-pressed="'+(active?'true':'false')+'" data-action="songa-feed-filter" data-filter="'+esc(name)+'"><b>'+iconText+'</b><small>'+label+'</small></button>';
+}
 function songaFeedPage() {
   const filter=songaFeedUI.filter;
   const items=songaFeedCurrentItems(filter);
@@ -640,7 +644,37 @@ function songaFeedPage() {
   const body=filter==='Dreams'?songaFeedDreamsView():
     items.length?'<div class="songa-feed-stream" id="songa-feed-stream">'+items.map((item,i)=>songaFeedPostMarkup(item,i,items.length)).join('')+'</div>':
     '<div class="songa-feed-empty"><span>✈</span><h2>Nothing new in this stream yet.</h2><p>Search for a flight, explore published homes or discover the latest travel films.</p><a href="/flights/search" data-route="/flights/search">Open Flight Watch ↗</a></div>';
-  return '<section class="songa-feed-shell"><div class="songa-feed-headline"><div><span class="songa-feed-eyebrow">THE WORLD, A LITTLE CLOSER</span><h1>Where will your next story take you?</h1></div><span class="songa-feed-market">EUROPE-READY · WORLDWIDE</span></div><form class="songa-feed-search" data-form="songa-feed-search"><span>⌕</span><input name="query" type="search" maxlength="160" placeholder="Search a flight, airport, destination, stay or dream…"><button type="submit" aria-label="Search Songa">Explore ↗</button></form><div class="songa-feed-stories" aria-label="Explore Songa">'+songaFeedFilterButton('For You','✦')+songaFeedFilterButton('Air','✈')+songaFeedFilterButton('Homes','⌂')+songaFeedFilterButton('Dreams','♡')+songaFeedFilterButton('Live','◉')+'</div><div class="songa-feed-layout"><aside class="songa-feed-left"><div class="songa-feed-side-label">YOUR JOURNEY</div>${songaFeedSideFilterButton('For You','✦','Discover')}${songaFeedSideFilterButton('Air','✈','Air & airports')}${songaFeedSideFilterButton('Homes','⌂','Homes & stays')}${songaFeedSideFilterButton('Dreams','♡','Travel dreams')}<a class="songa-feed-side-link" href="/my-journeys" data-route="/my-journeys">◉ <span>My journeys</span></a><a class="songa-feed-host-link" href="/host" data-route="/host"><b>Have a place to share?</b><span>Show your home to travellers.</span><i>List a property ↗</i></a></aside><main class="songa-feed-center">'+body+'</main><aside class="songa-feed-right"><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">FLIGHT WATCH</span><h3>Your flight, in context.</h3><p>Latest available departure activity around '+airport+'.</p><div class="songa-feed-side-stat"><b>'+liveCount+'</b><span>provider flights in this snapshot</span></div><a href="/flights/search" data-route="/flights/search">Search any flight ↗</a></section><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">SONGAHOMES</span><h3>Stay somewhere worth remembering.</h3><p>Explore host-published accommodation, then contact the host directly.</p><a href="/homes" data-route="/homes">Browse real stays ↗</a></section><section class="songa-feed-side-card"><span class="songa-feed-eyebrow">CURRENCY & LANGUAGE</span><h3>Made for international travellers.</h3><p>EUR is the default currency for new travel-dream budgets. Published home prices keep the currency supplied by each host.</p><p>Start in English; switch to German, French, Spanish, Italian, Dutch or Portuguese from the top bar.</p></section></aside></div><nav class="songa-feed-bottom" aria-label="Songa navigation"><button class="${songaFeedUI.filter==='For You'?'active':''}" aria-pressed="${songaFeedUI.filter==='For You'?'true':'false'}" data-action="songa-feed-filter" data-filter="For You"><b>✦</b><small>Discover</small></button><button class="${songaFeedUI.filter==='Air'?'active':''}" aria-pressed="${songaFeedUI.filter==='Air'?'true':'false'}" data-action="songa-feed-filter" data-filter="Air"><b>✈</b><small>Air</small></button><button class="${songaFeedUI.filter==='Homes'?'active':''}" aria-pressed="${songaFeedUI.filter==='Homes'?'true':'false'}" data-action="songa-feed-filter" data-filter="Homes"><b>⌂</b><small>Homes</small></button><button class="${songaFeedUI.filter==='Dreams'?'active':''}" aria-pressed="${songaFeedUI.filter==='Dreams'?'true':'false'}" data-action="songa-feed-filter" data-filter="Dreams"><b>♡</b><small>Dreams</small></button><a href="/my-journeys" data-route="/my-journeys"><b>◉</b><small>Trips</small></a></nav></section>'+songaFeedCommentDialog();
+  const sideFilters=
+    songaFeedSideFilterButton('For You','✦','Discover')+
+    songaFeedSideFilterButton('Air','✈','Air & airports')+
+    songaFeedSideFilterButton('Homes','⌂','Homes & stays')+
+    songaFeedSideFilterButton('Dreams','♡','Travel dreams');
+  const mobileNav=
+    songaFeedBottomButton('For You','✦','Discover')+
+    songaFeedBottomButton('Air','✈','Air')+
+    songaFeedBottomButton('Homes','⌂','Homes')+
+    songaFeedBottomButton('Dreams','♡','Dreams')+
+    '<a href="/my-journeys" aria-label="My journeys" data-route="/my-journeys"><b>◉</b><small>Trips</small></a>';
+  return '<section class="songa-feed-shell">'+
+    '<div class="songa-feed-headline"><div><span class="songa-feed-eyebrow">THE WORLD, A LITTLE CLOSER</span><h1>Where will your next story take you?</h1></div><span class="songa-feed-market">EUROPE-READY · WORLDWIDE</span></div>'+
+    '<form class="songa-feed-search" data-form="songa-feed-search"><span>⌕</span><input name="query" type="search" maxlength="160" placeholder="Search a flight, airport, destination, stay or dream…"><button type="submit" aria-label="Search Songa">Explore ↗</button></form>'+
+    '<div class="songa-feed-stories" aria-label="Explore Songa">'+
+      songaFeedFilterButton('For You','✦')+songaFeedFilterButton('Air','✈')+songaFeedFilterButton('Homes','⌂')+songaFeedFilterButton('Dreams','♡')+songaFeedFilterButton('Live','◉')+
+    '</div>'+
+    '<div class="songa-feed-layout">'+
+      '<aside class="songa-feed-left"><div class="songa-feed-side-label">YOUR JOURNEY</div>'+sideFilters+
+        '<a class="songa-feed-side-link" href="/my-journeys" data-route="/my-journeys">◉ <span>My journeys</span></a>'+
+        '<a class="songa-feed-host-link" href="/host" data-route="/host"><b>Have a place to share?</b><span>Show your home to travellers.</span><i>List a property ↗</i></a>'+
+      '</aside>'+
+      '<main class="songa-feed-center">'+body+'</main>'+
+      '<aside class="songa-feed-right">'+
+        '<section class="songa-feed-side-card"><span class="songa-feed-eyebrow">FLIGHT WATCH</span><h3>Your flight, in context.</h3><p>Latest available departure activity around '+airport+'.</p><div class="songa-feed-side-stat"><b>'+liveCount+'</b><span>provider flights in this snapshot</span></div><a href="/flights/search" data-route="/flights/search">Search any flight ↗</a></section>'+
+        '<section class="songa-feed-side-card"><span class="songa-feed-eyebrow">SONGAHOMES</span><h3>Stay somewhere worth remembering.</h3><p>Explore host-published accommodation, then contact the host directly.</p><a href="/homes" data-route="/homes">Browse real stays ↗</a></section>'+
+        '<section class="songa-feed-side-card"><span class="songa-feed-eyebrow">CURRENCY & LANGUAGE</span><h3>Made for international travellers.</h3><p>EUR is the default currency for new travel-dream budgets. Published home prices keep the currency supplied by each host.</p><p>Start in English; switch to German, French, Spanish, Italian, Dutch or Portuguese from the top bar.</p></section>'+
+      '</aside>'+
+    '</div>'+
+    '<nav class="songa-feed-bottom" aria-label="Songa navigation">'+mobileNav+'</nav>'+
+  '</section>'+songaFeedCommentDialog();
 }
 
 function homePage() { return songaFeedPage(); }
