@@ -1,11 +1,21 @@
 import { cp, mkdir, readFile, readdir, stat, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const ASSETS = path.join(DIST, 'assets');
 const today = new Date().toISOString().slice(0, 10);
+
+const syntaxTargets = ['src/app.js','functions/homes/[slug].js','functions/sitemap.xml.js'];
+for (const target of syntaxTargets) {
+  const result = spawnSync(process.execPath, ['--check', path.join(ROOT, target)], { encoding: 'utf8' });
+  if (result.status !== 0) {
+    console.error('JavaScript syntax check failed: ' + target + '\n' + (result.stderr || result.stdout || result.error || 'Unknown syntax error'));
+    process.exit(1);
+  }
+}
 
 const pages = [
   { path: '/', title: 'Songa | Flight Intelligence, Travel Planning & SongaHomes', description: 'Track flights, receive travel updates and discover accommodation in Kenya and around the world. One intelligent travel companion.', heading: 'Know your journey. Find your stay.', body: 'Search a flight, keep it in view, and discover a place to stay at your destination. Songa connects flight intelligence, travel assistance and SongaHomes.', links: [['/flights/search','Search flight status'],['/homes','Explore SongaHomes'],['/host','List a property for free']] },
@@ -59,8 +69,8 @@ await writeFile(path.join(DIST,'videos.json'),JSON.stringify(videoItems.map(v=>(
 
 
 const publicConfig = {
-  supabaseUrl: process.env.VITE_SUPABASE_URL || '',
-  supabaseAnonKey: process.env.VITE_SUPABASE_ANON_KEY || '',
+  supabaseUrl: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '',
+  supabaseAnonKey: process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '',
   flightSearchFunction: process.env.VITE_FLIGHT_SEARCH_FUNCTION || 'flight-search',
   aiFunction: process.env.VITE_SONGA_AI_FUNCTION || 'songa-ai-assistant',
   whatsappLinkFunction: process.env.VITE_WHATSAPP_LINK_FUNCTION || 'whatsapp-link',
@@ -127,7 +137,7 @@ const sitemapPages = pages.filter(p => !p.noindex);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map(p=>`  <url><loc>https://songa.co.ke${p.path==='/'?'/':p.path}</loc><lastmod>${today}</lastmod><changefreq>${p.path.startsWith('/homes')?'daily':'weekly'}</changefreq><priority>${p.path==='/'?'1.0':p.path==='/homes'||p.path==='/flights/search'?'0.9':'0.7'}</priority></url>`).join('\n')}\n</urlset>\n`;
 await writeFile(path.join(DIST,'sitemap.xml'),sitemap);
 await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: https://songa.co.ke/sitemap.xml\n`);
-await writeFile(path.join(DIST,'_redirects'), `# Static SEO routes are emitted as route/index.html and take precedence.\n/* /index.html 200\n`);
+await writeFile(path.join(DIST,'_redirects'), `/flights /flights/search 301\n/search /flights/search 301\n/watchlist /my-journeys 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
 await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml'],exclude:[]},null,2)+'\n');
 await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
 console.log(`Songa 3.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
