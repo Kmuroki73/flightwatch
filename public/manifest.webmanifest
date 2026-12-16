@@ -10,7 +10,7 @@
   "theme_color": "#091423",
   "icons": [
     {
-      "src": "/songa-logo.svg",
+      "src": "/songa-route-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
