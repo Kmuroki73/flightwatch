@@ -393,6 +393,26 @@ async function loadJourneyDiscovery(force=false) {
   try { sessionStorage.setItem(cacheKey,JSON.stringify({expiresAt:Date.now()+5*60*1000,flights:state.journeyDiscoveryFlights,disruptions:state.journeyDiscoveryDisruptions,homes:state.journeyDiscoveryHomes,fetchedAt:state.journeyDiscoveryFetchedAt})); } catch { /* Browser storage is optional. */ }
 }
 
+let SONGA_VIDEOS = [];
+let SONGA_VIDEO_LOADING = false;
+function videoShowcaseHTML() {
+  return `<section class="songa-video-showcase" aria-label="Travel videos"><div class="songa-video-heading"><div><span class="eyebrow">SONGA / TRAVEL IN MOTION</span><h2>See where the journey takes you.</h2></div><button class="songa-video-next" type="button" data-action="video-next">↻ <span>Shuffle videos</span></button></div><div class="songa-video-stage" id="songa-video-stage"><div class="songa-video-loading">Loading travel videos…</div></div><div class="songa-video-caption" id="songa-video-caption">Fresh videos from the Songa collection</div></section>`;
+}
+function pickSongaVideo() {
+  if (!SONGA_VIDEOS.length) return null;
+  const recent=SONGA_VIDEOS.slice(0,Math.min(6,SONGA_VIDEOS.length));
+  const smallest=recent.slice().sort((a,b)=>a.size-b.size)[0];
+  const others=recent.filter(v=>v.url!==smallest.url);
+  return Math.random()<0.55||!others.length?smallest:others[Math.floor(Math.random()*others.length)];
+}
+async function showSongaVideo() {
+  const stage=document.getElementById('songa-video-stage'); if(!stage)return;
+  if(!SONGA_VIDEOS.length&&!SONGA_VIDEO_LOADING){SONGA_VIDEO_LOADING=true;try{const r=await fetch('/videos.json',{cache:'no-cache'});if(!r.ok)throw new Error('No catalogue');SONGA_VIDEOS=await r.json();}catch{SONGA_VIDEOS=[];}finally{SONGA_VIDEO_LOADING=false;}}
+  if(!SONGA_VIDEOS.length){stage.innerHTML='<div class="songa-video-loading">New travel videos are being added. Check back shortly.</div>';return;}
+  const video=pickSongaVideo(); stage.innerHTML=`<video class="songa-feature-video" controls autoplay muted playsinline loop preload="metadata" src="${esc(video.url)}" aria-label="Songa travel video"></video>`;
+  const caption=document.getElementById('songa-video-caption');if(caption)caption.textContent=`${SONGA_VIDEOS.length} travel videos · Latest uploads featured`;
+  const player=stage.querySelector('video');player.addEventListener('error',()=>{stage.innerHTML='<div class="songa-video-loading">This video could not be played. Try another video.</div>';},{once:true});player.play().catch(()=>{});
+}
 function journeyWorkspacePage() {
   const messages=state.aiMessages.map(journeyMessageHTML).join('');
   const recent=state.watchlist.slice(0,4).map(f=>`<button class="journey-recent-item" data-action="journey-use-watch" data-id="${esc(f.id)}"><span class="journey-recent-plane">✈</span><span><b>${esc(f.flightNumber)}</b><small>${esc(f.origin.code)} → ${esc(f.destination.code)}</small></span><i>↗</i></button>`).join('');
@@ -796,7 +816,7 @@ function render() {
   app.innerHTML=shell(body); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
   if(CONFIG.adsenseClient&&CONFIG.adsenseCmpReady===true&&document.querySelector('.adsbygoogle')) { loadAdsense(); }
   if(kind==='homes'&&state.homesLoaded) {const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();}
-  if(kind==='ai'||kind==='home')scrollAi();
+  if(kind==='ai'||kind==='home')scrollAi();\n  if(kind==='home')showSongaVideo();
 }
 let adsLoaded=false; let adsReady=false;
 function loadAdsense(){
@@ -975,7 +995,7 @@ async function sendAI(text) {
 }
 async function routeAction(action,el) {
   try {
-    if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
+    if(action==='video-next'){showSongaVideo();}\n    else if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
     else if(action==='new-journey'){state.aiMessages=[];state.aiBusy=false;state.notice='';state.error='';render();}
     else if(action==='journey-use-watch'){const f=state.watchlist.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;await handleJourneyMessage(`Help me review my saved journey ${f.flightNumber}.`);}}
     else if(action==='journey-discovery-flight'){const f=state.journeyDiscoveryFlights.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;sessionStorage.setItem('songa-selected-flight',JSON.stringify(f));routeTo('/flights/'+encodeURIComponent(f.flightNumber.replace(/\s+/g,'-'))+'/'+(f.date||TODAY));}}
