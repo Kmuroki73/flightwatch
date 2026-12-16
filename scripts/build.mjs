@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, stat, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,6 +50,13 @@ await cp(path.join(ROOT,'src','index.html'), path.join(DIST,'index.html'));
 await cp(path.join(ROOT,'src','styles.css'), path.join(ASSETS,'app.css'));
 await cp(path.join(ROOT,'src','app.js'), path.join(ASSETS,'app.js'));
 await cp(path.join(ROOT,'public'), DIST, { recursive: true, filter: (src) => !src.endsWith('config.js') });
+// Generate a fresh video catalogue from public/ on every deployment.
+const publicDir = path.join(ROOT, 'public');
+const videoNames = (await readdir(publicDir)).filter(name => /\.(mp4|webm|mov|m4v)$/i.test(name));
+const videoItems = await Promise.all(videoNames.map(async name => ({name,size:(await stat(path.join(publicDir,name))).size,timestamp:(name.match(/(20\d{6}_\d{6}_\d{3})/)||[])[1]||''})));
+videoItems.sort((a,b)=>{if(a.timestamp&&b.timestamp)return b.timestamp.localeCompare(a.timestamp);if(a.timestamp)return -1;if(b.timestamp)return 1;return b.name.localeCompare(a.name,undefined,{numeric:true,sensitivity:'base'});});
+await writeFile(path.join(DIST,'videos.json'),JSON.stringify(videoItems.map(v=>({name:v.name,size:v.size,url:'/'+encodeURIComponent(v.name)})),null,2)+'\n');
+
 
 const publicConfig = {
   supabaseUrl: process.env.VITE_SUPABASE_URL || '',
