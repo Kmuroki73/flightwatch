@@ -817,7 +817,8 @@ function render() {
   app.innerHTML=shell(body); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
   if(CONFIG.adsenseClient&&CONFIG.adsenseCmpReady===true&&document.querySelector('.adsbygoogle')) { loadAdsense(); }
   if(kind==='homes'&&state.homesLoaded) {const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();}
-  if(kind==='ai'||kind==='home')scrollAi();\n  if(kind==='home')showSongaVideo();
+  if(kind==='ai'||kind==='home')scrollAi();
+  if(kind==='home')showSongaVideo();
 }
 let adsLoaded=false; let adsReady=false;
 function loadAdsense(){
