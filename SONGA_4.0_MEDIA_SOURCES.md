@@ -26,3 +26,10 @@ This is a verified shortlist used for the first feed preview. YouTube clips are 
 - A YouTube thumbnail appears while the player is loading, and an always-visible link opens the creator's original video if embedding is unavailable.
 - A creator can disable embedding, remove a video or restrict its availability. Songa should never download or copy these creator files without a separate licence.
 - For Songa-hosted short-form media, use creator-owned uploads or stock files whose individual item licence allows commercial use. Keep large media outside the source-code repository where practical.
+
+
+## SongaHomes Kenya feature media (16 December 2026)
+
+- Nashipai Mara River View Villa: site-owned photo assets from the Nashipai Mara release pack; listing rate is enquiry-only and public guest reviews were not supplied. The Nashipai leopard and giraffe-birth MP4s are wildlife films, not villa walkthroughs.
+- Studio & 1 Bedroom Apartments Airbnb – Rongai Tsavo: SuperBnb Host public listing in Menengai West, Rongai, Nakuru County. Jiji shows KSh 2,500 as the listing price; confirm duration and availability with the host. Exact listing photos/video were not located in the Songa media library, so no substitute property video is presented as the unit.
+- Curated video embeds: Giraffe Manor, Mahali Mzuri, Angama Mara, ol Donyo Lodge and Finch Hattons. These remain embedded from their source publishers/creators; Songa does not claim ownership or rehost their MP4s.
