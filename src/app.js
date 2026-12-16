@@ -489,49 +489,75 @@ function songaFeedVideoMarkup(item) {
   const embed='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0&modestbranding=1';
   return '<iframe class="songa-feed-video" src="'+embed+'" title="'+esc(item.title)+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
-function songaFeedHomeMarkup(home) {
+
+function songaFeedHomeVisual(home) {
   const images=(home.images||[]).slice().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
-  const image=images[0]?.public_url || '';
+  const image=images[0]?.public_url||'';
+  return '<div class="songa-feed-post-media is-property-visual">'+
+    (image?'<img src="'+esc(safeURL(image))+'" alt="'+esc(home.title)+' property photograph" loading="lazy">':'<div class="songa-feed-property-placeholder">⌂</div>')+
+    '<span class="songa-feed-media-label">REAL HOST LISTING · PHOTO</span></div>';
+}
+function songaFeedHomeMarkup(home) {
   const href='/homes/'+encodeURIComponent(home.slug||home.id);
   const period=home.rental_period==='month'?'month':home.rental_period==='week'?'week':'night';
   const price=home.price_note?esc(home.price_note):money(home.nightly_rate,home.currency||'KES');
-  return '<div class="songa-feed-property-media">'+(image?'<img src="'+esc(safeURL(image))+'" alt="'+esc(home.title)+' property photograph" loading="lazy">':'<div class="songa-feed-property-placeholder">⌂</div>')+'<span class="songa-feed-media-label">REAL HOST LISTING · PHOTO</span></div>'+
-    '<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">SONGAHOMES · PUBLISHED STAY</div><h2>'+esc(home.title)+'</h2><p>'+esc([home.neighborhood,home.city,home.county,home.country].filter(Boolean).join(' · '))+'</p><div class="songa-feed-property-facts"><span>'+Number(home.bedrooms||0)+' bedrooms</span><span>'+Number(home.max_guests||2)+' guests</span><span>'+esc(home.property_type||'Stay')+'</span></div><div class="songa-feed-price"><b>'+price+'</b><span>/ '+period+' · listed currency</span></div><a class="songa-feed-primary-link" href="'+href+'" data-route="'+href+'">View stay & contact host <span>↗</span></a><small class="songa-feed-truth-note">Details and availability are supplied by the host. Songa does not confirm a reservation.</small></div>';
+  return '<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">SONGAHOMES · PUBLISHED STAY</div>'+
+    '<h2>'+esc(home.title)+'</h2><p>'+esc([home.neighborhood,home.city,home.county,home.country].filter(Boolean).join(' · '))+'</p>'+
+    '<div class="songa-feed-property-facts"><span>'+Number(home.bedrooms||0)+' bedrooms</span><span>'+Number(home.max_guests||2)+' guests</span><span>'+esc(home.property_type||'Stay')+'</span></div>'+
+    '<div class="songa-feed-price"><b>'+price+'</b><span>/ '+period+' · host-listed currency</span></div>'+
+    '<a class="songa-feed-primary-link" href="'+href+'" data-route="'+href+'">View stay & contact host <span>↗</span></a>'+
+    '<small class="songa-feed-truth-note">Details and availability are supplied by the host. Songa does not confirm a reservation.</small></div>';
 }
-function songaFeedFlightMarkup(flight) {
+
+
+function songaFeedFlightVisual(flight) {
   const origin=flight.origin?.code||'---';
   const destination=flight.destination?.code||'---';
   const disruption=['Delayed','Cancelled','Diverted'].includes(flight.status)||Number(flight.departureDelayMinutes||0)>0;
-  const updated=flight.lastUpdatedAt?new Date(flight.lastUpdatedAt).toLocaleString():'Timestamp unavailable';
-  const id=esc(flight.id);
-  return '<div class="songa-feed-flight-art"><span class="songa-feed-live-line">PROVIDER FLIGHT DATA</span><div class="songa-feed-route"><strong>'+esc(origin)+'</strong><i>→</i><strong>'+esc(destination)+'</strong></div><div class="songa-feed-flight-number">'+esc(flight.flightNumber||'Flight')+'</div><div class="songa-feed-flight-status '+(disruption?'is-disrupted':'')+'">'+esc(flight.status||'Status unavailable')+'</div><div class="songa-feed-flight-meta">'+esc(flight.airline||'Airline unavailable')+' · '+esc(flight.source||'Source unavailable')+'</div><div class="songa-feed-flight-updated">Updated '+esc(updated)+'</div><button class="songa-feed-primary-link" data-action="journey-discovery-flight" data-id="'+id+'">Open flight details <span>↗</span></button></div><div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">AIR · LIVE INTELLIGENCE</div><h2>Know what is happening before you go.</h2><p>Flight status from Songa’s connected provider. This data is not inferred from the travel films in the feed.</p><small class="songa-feed-truth-note">Operational updates can change. Always reconfirm with your airline or airport.</small></div>';
+  return '<div class="songa-feed-post-media is-flight-visual"><div class="songa-feed-flight-art"><span class="songa-feed-live-line">CONNECTED PROVIDER DATA</span>'+
+    '<div class="songa-feed-route"><strong>'+esc(origin)+'</strong><i>→</i><strong>'+esc(destination)+'</strong></div>'+
+    '<div class="songa-feed-flight-number">'+esc(flight.flightNumber||'Flight')+'</div>'+
+    '<div class="songa-feed-flight-status '+(disruption?'is-disrupted':'')+'">'+esc(flight.status||'Status unavailable')+'</div></div></div>';
 }
+function songaFeedFlightMarkup(flight) {
+  const updated=flight.lastUpdatedAt?new Date(flight.lastUpdatedAt).toLocaleString():'Timestamp unavailable';
+  return '<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">AIR · LIVE INTELLIGENCE</div>'+
+    '<h2>Know what is happening before you go.</h2><p>'+esc(flight.airline||'Airline unavailable')+' · '+esc(flight.source||'Provider source unavailable')+'</p>'+
+    '<p>Flight status is returned by Songa’s connected aviation provider. It is not inferred from the travel films in this feed.</p>'+
+    '<small class="songa-feed-truth-note">Updated '+esc(updated)+'. Operational information can change; always reconfirm with your airline or airport.</small>'+
+    '<button class="songa-feed-primary-link" data-action="journey-discovery-flight" data-id="'+esc(flight.id)+'">Open flight details <span>↗</span></button></div>';
+}
+
+
 function songaFeedPostMarkup(item,index,total) {
   const id=String(item.id||item.video_id||'');
   const isLiked=songaFeedUI.likes.has(id), isSaved=songaFeedUI.saves.has(id);
-  const sourceName=item.creator||item.host_display_name||'Songa traveller';
-  let visual='',copy='';
+  let visual='',copy='',mediaClass='is-video';
   if(item.kind==='home') {
-    copy=songaFeedHomeMarkup(item);
-    visual='';
+    mediaClass='is-property';visual=songaFeedHomeVisual(item);copy=songaFeedHomeMarkup(item);
   } else if(item.kind==='flight') {
-    copy=songaFeedFlightMarkup(item);
-    visual='';
+    mediaClass='is-flight';visual=songaFeedFlightVisual(item);copy=songaFeedFlightMarkup(item);
   } else {
-    visual=songaFeedVideoMarkup(item);
-    copy='<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">'+esc(item.tag||'TRAVEL FILM')+' · '+(item.lane==='homes'?'HOMES INSPIRATION':'AIR & TRAVEL')+'</div><h2>'+esc(item.title)+'</h2><p>'+esc(item.caption||'A moment from the journey.')+'</p><div class="songa-feed-creator">Original creator · '+esc(sourceName)+'</div><a class="songa-feed-source-link" href="'+esc(safeURL(item.sourceUrl||'#'))+'" target="_blank" rel="noopener noreferrer">Watch original on YouTube ↗</a>'+(item.lane==='homes'?'<small class="songa-feed-truth-note">Inspiration film only. This is not a Songa property listing.</small>':'<small class="songa-feed-truth-note">Creator video embedded from its original source. It does not depict a specific live Songa flight.</small>')+'</div>';
+    visual='<div class="songa-feed-post-media is-video">'+songaFeedVideoMarkup(item)+
+      '<span class="songa-feed-media-label">'+(item.lane==='homes'?'HOME TOUR · CREATOR VIDEO':'TRAVEL FILM · CREATOR VIDEO')+'</span><span class="songa-feed-video-source">Original source</span></div>';
+    copy='<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">'+esc(item.tag||'TRAVEL FILM')+' · '+(item.lane==='homes'?'HOMES INSPIRATION':'AIR & TRAVEL')+'</div>'+
+      '<h2>'+esc(item.title)+'</h2><p>'+esc(item.caption||'A moment from the journey.')+'</p>'+
+      '<div class="songa-feed-creator">Original creator · '+esc(item.creator||'Travel creator')+'</div>'+
+      '<a class="songa-feed-source-link" href="'+esc(safeURL(item.sourceUrl||'#'))+'" target="_blank" rel="noopener noreferrer">Watch original on YouTube ↗</a>'+
+      (item.lane==='homes'?'<small class="songa-feed-truth-note">Inspiration film only. This is not a Songa property listing.</small>':'<small class="songa-feed-truth-note">Creator video embedded from its original source. It does not depict a specific tracked Songa flight.</small>')+'</div>';
   }
-  const mediaClass=item.kind==='home'?'is-property':item.kind==='flight'?'is-flight':'is-video';
-  const media=visual?'<div class="songa-feed-post-media">'+visual+'<span class="songa-feed-media-label">'+(item.lane==='homes'?'HOME TOUR · CREATOR VIDEO':'TRAVEL FILM · CREATOR VIDEO')+'</span><span class="songa-feed-video-source">Original source</span></div>':'<div class="songa-feed-post-media '+mediaClass+'">'+(item.kind==='home'?'<div class="songa-feed-home-media-slot">'+copy+'</div>':'<div class="songa-feed-flight-media-slot">'+copy+'</div>')+'</div>';
+  const creator=item.creator||'';
   const actions='<aside class="songa-feed-actions" aria-label="Post actions">'+
     '<button class="songa-feed-action '+(isLiked?'is-active':'')+'" data-action="songa-feed-like" data-id="'+esc(id)+'" aria-label="Like post"><span>'+(isLiked?'♥':'♡')+'</span><small>Like</small></button>'+
     '<button class="songa-feed-action" data-action="songa-feed-comment" data-id="'+esc(id)+'" aria-label="Comment"><span>◌</span><small>Comment</small></button>'+
     '<button class="songa-feed-action" data-action="songa-feed-share" data-id="'+esc(id)+'" aria-label="Share"><span>↗</span><small>Share</small></button>'+
     '<button class="songa-feed-action '+(isSaved?'is-active':'')+'" data-action="songa-feed-save" data-id="'+esc(id)+'" aria-label="Save post"><span>'+(isSaved?'▣':'◇')+'</span><small>Save</small></button>'+
-    (item.creator?'<button class="songa-feed-action '+(songaFeedUI.follows.has(item.creator)?'is-active':'')+'" data-action="songa-feed-follow" data-id="'+esc(id)+'" data-creator="'+esc(item.creator)+'" aria-label="Follow creator"><span>＋</span><small>Follow</small></button>':'')+
+    (creator?'<button class="songa-feed-action '+(songaFeedUI.follows.has(creator)?'is-active':'')+'" data-action="songa-feed-follow" data-id="'+esc(id)+'" data-creator="'+esc(creator)+'" aria-label="Follow creator"><span>'+(songaFeedUI.follows.has(creator)?'✓':'＋')+'</span><small>Follow</small></button>':'')+
     '</aside>';
-  return '<article class="songa-feed-post '+mediaClass+'" data-feed-post="'+esc(id)+'"><div class="songa-feed-post-main">'+media+copy+'</div>'+actions+'<span class="songa-feed-post-count">'+(index+1)+' / '+total+'</span></article>';
+  return '<article class="songa-feed-post '+mediaClass+'" data-feed-post="'+esc(id)+'"><div class="songa-feed-post-main">'+visual+copy+'</div>'+actions+
+    '<span class="songa-feed-post-count">'+(index+1)+' / '+total+'</span></article>';
 }
+
 function songaFeedCurrentItems(filter) {
   const media=SONGA_FEED_MEDIA.filter(x=>filter==='For You'||(filter==='Air'&&x.lane==='air')||(filter==='Homes'&&x.lane==='homes')||(filter==='Live'&&x.lane==='air'));
   const homes=state.journeyDiscoveryHomes.slice(0,8).map(x=>({...x,id:String(x.id),kind:'home',lane:'homes'}));
