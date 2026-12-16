@@ -445,15 +445,18 @@ const SONGA_FEED_MEDIA = [
   {id:'home-apartment-design',lane:'homes',youtubeId:'Pv8Az24Z5Ao',title:'A minimalist 37 m² apartment, room by room',creator:'Studio Dotti Arquitetura',caption:'A thoughtful walkthrough of a compact home, showing how its layout makes room for everyday living. Inspiration film, not a Songa listing.',tag:'APARTMENT TOUR',sourceUrl:'https://www.youtube.com/watch?v=Pv8Az24Z5Ao'},
   {id:'home-furnished-apartment',lane:'homes',youtubeId:'hjhVZaET7K8',title:'A fully furnished apartment tour',creator:'Jenika Williams',caption:'A furnished apartment walkthrough covering the living room, kitchen, bedroom and bathroom. Inspiration film, not a Songa listing.',tag:'FURNISHED APARTMENT',sourceUrl:'https://www.youtube.com/watch?v=hjhVZaET7K8'},
   {id:'home-south-africa',lane:'homes',youtubeId:'ROcbpcgI8Mk',title:'Inside a modern South African architectural home',creator:'Boitumelo Mokonyane Studio',caption:'A cinematic walkthrough of a contemporary home in Limpopo, South Africa. Inspiration film, not a Songa listing.',tag:'AFRICAN HOME TOUR',sourceUrl:'https://www.youtube.com/watch?v=ROcbpcgI8Mk'},
-  {id:'nashipai-river-view-villa',lane:'homes',kind:'stay-listing',title:'Nashipai Mara · River View Villa',location:'Lemek Conservancy · Maasai Mara · Narok County',priceLabel:'Rates on enquiry',posterUrl:'/images/nashipai-mara-river-view-villa-daylight.webp',propertyUrl:'https://nashipaimara.com/',contactUrl:'https://wa.me/254114270450',contactLabel:'Contact Nashipai Mara',reviewNote:'New Songa feature · guest reviews have not yet been connected.',highlights:['River-view villa imagery from the Nashipai Mara site','Wildlife, culture and conservation experiences'],sourceLabel:'Nashipai Mara property media'},
-  {id:'nashipai-leopard-film',lane:'homes',kind:'stay-video',title:'Leopard in the trees · Maasai Mara',location:'Nashipai Mara · Maasai Mara',videoUrl:'/videos/nashipai-leopard.mp4',posterUrl:'/images/leopard-tree-maasai-mara-video-poster.jpg',priceLabel:'Nashipai Mara · rates on enquiry',propertyUrl:'https://nashipaimara.com/',contactUrl:'https://wa.me/254114270450',contactLabel:'Contact host',reviewNote:'Nashipai Mara wildlife film · not a villa walkthrough.',highlights:['A wildlife moment from the Maasai Mara','Stay enquiries go directly to Nashipai Mara'],sourceLabel:'Nashipai Mara original site film'},
-  {id:'nashipai-giraffe-film',lane:'homes',kind:'stay-video',title:'A rare giraffe birth · Maasai Mara',location:'Nashipai Mara · Maasai Mara',videoUrl:'/videos/nashipai-giraffe.mp4',posterUrl:'/images/giraffe-birth-maasai-mara-video-poster.jpg',priceLabel:'Nashipai Mara · rates on enquiry',propertyUrl:'https://nashipaimara.com/',contactUrl:'https://wa.me/254114270450',contactLabel:'Contact host',reviewNote:'Nashipai Mara wildlife film · not a villa walkthrough.',highlights:['Wildlife film from the Nashipai Mara media pack','Ask the host for live rates and availability'],sourceLabel:'Nashipai Mara original site film'},
+  {id:'nashipai-river-view-villa',lane:'homes',kind:'stay-listing',title:'Nashipai Mara · River View Villa',location:'Lemek Conservancy · Maasai Mara · Narok County',priceLabel:'Rates on enquiry',propertyUrl:'https://www.nashipaimara.com/',contactUrl:'https://wa.me/254114270450',contactLabel:'Contact Nashipai Mara',reviewLabel:'GUEST FEEDBACK',reviewNote:'Guest reviews are not yet connected to Songa. See the official Nashipai Mara site for its River View Villa imagery and wildlife films.',highlights:['Private River View Villa · golden-hour Mara views','Official site includes two wildlife films (not villa walkthroughs)'],sourceLabel:'Nashipai Mara · official property page'},
   {id:'tsavo-rongai-superbnb',lane:'homes',kind:'stay-listing',title:'Studio & 1 Bedroom Apartments Airbnb · Rongai Tsavo',location:'Menengai West · Rongai · Nakuru County',priceLabel:'KSh 2,500 · listed price; confirm duration with host',posterUrl:'',propertyUrl:'https://jiji.co.ke/menengai-west/temporary-and-vacation-rentals/studio-1-bedroom-apartments-airbnb-rongai-tsavo-feQo6DGG552OMZfx8MNgF6ns.html',contactUrl:'https://jiji.co.ke/menengai-west/temporary-and-vacation-rentals/studio-1-bedroom-apartments-airbnb-rongai-tsavo-feQo6DGG552OMZfx8MNgF6ns.html',contactLabel:'Contact SuperBnb Host',reviewNote:'Guest reviews and direct host contact are not linked to Songa yet.',highlights:['Swimming pool · rooftop restaurant','Smart TV · Netflix · equipped kitchen · Wi-Fi','Basement parking · 24/7 security'],sourceLabel:'Host listing on Jiji'},
   {id:'lux-giraffe-manor',lane:'homes',kind:'stay-video',title:'Giraffe Manor · a Nairobi icon',location:'Langata · Nairobi County',youtubeId:'u0kdjL_WvvI',creator:'Ryan Walker · verified travel creator',sourceUrl:'https://www.youtube.com/watch?v=u0kdjL_WvvI',propertyUrl:'https://www.thesafaricollection.com/properties/giraffe-manor/',priceLabel:'US$1,554 per adult sharing · 2027 rate',reviewNote:'12-room manor on a giraffe sanctuary · official rates and availability on the property site.',highlights:['Breakfast and tea alongside resident giraffes','2027 rate published by The Safari Collection'],sourceLabel:'Creator property review · official booking link'},
   {id:'lux-mahali-mzuri',lane:'homes',kind:'stay-video',title:'Mahali Mzuri · luxury safari camp',location:'Olare Motorogi Conservancy · Maasai Mara',youtubeId:'zb49k80kkKI',creator:'Virgin Limited Edition',sourceUrl:'https://www.youtube.com/watch?v=zb49k80kkKI',propertyUrl:'https://www.virginlimitededition.com/mahali-mzuri/',priceLabel:'From US$1,245 per person sharing · selected dates',reviewNote:'Guest feedback highlights private tent decks and sweeping conservancy views.',highlights:['12 luxury safari tents with private decks','Selected-date rates shown by Safari.com'],sourceLabel:'Virgin Limited Edition video'},
   {id:'lux-angama-mara',lane:'homes',kind:'stay-video',title:'Angama Mara · above the Great Rift Valley',location:'Oloololo Escarpment · Maasai Mara',youtubeId:'1ImfMrjnad0',creator:'Angama Mara',sourceUrl:'https://www.youtube.com/watch?v=1ImfMrjnad0',propertyUrl:'https://angama.com/',priceLabel:'Seasonal rates · request current dates',reviewNote:'Tented suites sit above the Mara on the Oloololo Escarpment.',highlights:['Panoramic views over the Maasai Mara','Two camps and a specialist safari experience'],sourceLabel:'Angama Mara video'},
   {id:'lux-ol-donyo',lane:'homes',kind:'stay-video',title:'ol Donyo Lodge · Chyulu Hills',location:'Mbirikani Group Ranch · Chyulu Hills',youtubeId:'pPd_ukq5dis',creator:'Great Plains Conservation',sourceUrl:'https://www.youtube.com/watch?v=pPd_ukq5dis',propertyUrl:'https://greatplainsconservation.com/ol-donyo-lodge/',priceLabel:'Rates on enquiry',reviewNote:'Private plunge pools and open-air star beds are signature suite features.',highlights:['Horseback, walking and game-drive experiences','Views towards Mount Kilimanjaro'],sourceLabel:'Great Plains Conservation video'},
-  {id:'lux-finch-hattons',lane:'homes',kind:'stay-video',title:'Finch Hattons · luxury camp in Tsavo West',location:'Tsavo West National Park · Taita-Taveta County',youtubeId:'F31fxnW6J4Y',creator:'Virgin Limited Edition',sourceUrl:'https://www.youtube.com/watch?v=F31fxnW6J4Y',propertyUrl:'https://www.virginlimitededition.com/finch-hattons/',priceLabel:'Rates on enquiry',reviewNote:'17 luxury tented suites at the foot of the Chyulu Hills.',highlights:['Luxury tented suites in Tsavo West','Original Virgin Limited Edition property film'],sourceLabel:'Virgin Limited Edition video'}
+  {id:'lux-finch-hattons',lane:'homes',kind:'stay-video',title:'Finch Hattons · luxury camp in Tsavo West',location:'Tsavo West National Park · Taita-Taveta County',youtubeId:'F31fxnW6J4Y',creator:'Virgin Limited Edition',sourceUrl:'https://www.youtube.com/watch?v=F31fxnW6J4Y',propertyUrl:'https://www.virginlimitededition.com/finch-hattons/',priceLabel:'Rates on enquiry',reviewNote:'17 luxury tented suites at the foot of the Chyulu Hills.',highlights:['Luxury tented suites in Tsavo West','Original Virgin Limited Edition property film'],sourceLabel:'Virgin Limited Edition video'},
+  {id:'lux-saruni-samburu',lane:'homes',kind:'stay-video',title:'Saruni Samburu · a lodge above the wild',location:'Kalama Conservancy · Samburu County',youtubeId:'Dy-yDb3sRCs',creator:'Dave & Tracey Mani',sourceUrl:'https://www.youtube.com/watch?v=Dy-yDb3sRCs',propertyUrl:'https://sarunibasecamp.com/our-properties/saruni-samburu/',contactUrl:'https://sarunibasecamp.com/our-properties/saruni-samburu/',contactLabel:'Enquire with Saruni',priceLabel:'From US$800 per person/night · seasonal',reviewLabel:'PUBLIC VISITOR RATING',reviewNote:'4.9/5 · 876 public ratings.',highlights:['Villa views over Kalama Conservancy','2026 rates vary by season and accommodation'],sourceLabel:'Saruni Samburu · guest property tour'},
+  {id:'lux-majlis-lamu',lane:'homes',kind:'stay-video',title:'The Majlis Resort · Lamu Island',location:'Manda Island · Lamu County',youtubeId:'Eggpd-SnkHg',creator:'Sara Jabril',sourceUrl:'https://www.youtube.com/watch?v=Eggpd-SnkHg',propertyUrl:'https://themajlisresorts.com/rooms',contactUrl:'https://themajlisresorts.com/rooms',contactLabel:'Contact The Majlis',priceLabel:'From US$200/night · room type varies',reviewLabel:'GUEST FEEDBACK',reviewNote:'Songa guest-review feed is not connected yet. See the official room and rate options.',highlights:['Swahili-coast architecture and sea-view rooms','Official room rates start from US$200/night'],sourceLabel:'The Majlis · creator stay review'},
+  {id:'lux-maiyan-nanyuki',lane:'homes',kind:'stay-video',title:'Maiyan Luxury Eco Resort · Nanyuki',location:'Nanyuki · Laikipia County',youtubeId:'1YOvLANi5hE',creator:'Kofi Dotse',sourceUrl:'https://www.youtube.com/watch?v=1YOvLANi5hE',propertyUrl:'https://www.maiyan.co.ke/',contactUrl:'https://www.maiyan.co.ke/',contactLabel:'Contact Maiyan',priceLabel:'Rates on enquiry',reviewLabel:'GUEST FEEDBACK',reviewNote:'Songa guest-review feed is not connected yet. Confirm current villa rates and availability with Maiyan.',highlights:['Creator walkthrough includes Maiyan resort and villa tour','Views towards Mount Kenya and landscaped resort grounds'],sourceLabel:'Maiyan · creator resort tour'},
+  {id:'lux-sirikoi-lewa',lane:'homes',kind:'stay-video',title:'Sirikoi Lodge · private safari house',location:'Lewa Wildlife Conservancy · Laikipia',youtubeId:'RIDKOoVHFvA',creator:'Sirikoi Lodge',sourceUrl:'https://www.youtube.com/watch?v=RIDKOoVHFvA',propertyUrl:'https://www.sirikoi.com/inside-scoop/',contactUrl:'https://www.sirikoi.com/inside-scoop/',contactLabel:'Enquire with Sirikoi',priceLabel:'Rates on enquiry',reviewLabel:'PUBLIC VISITOR RATING',reviewNote:'5.0/5 · 220 public ratings.',highlights:['Official Sirikoi House walkthrough','Family-owned lodge in Lewa Wildlife Conservancy'],sourceLabel:'Sirikoi Lodge · official video'},
+  {id:'lux-ritz-carlton-mara',lane:'homes',kind:'stay-video',title:'The Ritz-Carlton · Masai Mara Safari Camp',location:'Sand River area · Maasai Mara · Narok County',youtubeId:'Z5zmr9qZ9Rc',creator:'The Offbeat Couple',sourceUrl:'https://www.youtube.com/watch?v=Z5zmr9qZ9Rc',propertyUrl:'https://www.ritzcarlton.com/en/hotels/nbomr-the-ritz-carlton-masai-mara-safari-camp/overview/',contactUrl:'https://www.ritzcarlton.com/en/hotels/nbomr-the-ritz-carlton-masai-mara-safari-camp/overview/',contactLabel:'Contact Ritz-Carlton',priceLabel:'Rates on enquiry',reviewLabel:'GUEST FEEDBACK',reviewNote:'Songa guest-review feed is not connected yet. Confirm current suite rates directly with the camp.',highlights:['20 luxury suites with private decks and plunge pools','Creator-produced property stay film'],sourceLabel:'The Ritz-Carlton · creator stay film'},
 
 ];
 const SONGA_FEED_STORAGE = 'songa-4.0-feed-preview-v1';
@@ -563,16 +566,16 @@ function songaFeedStayOverlay(item) {
   const price=esc(item.priceLabel||'Rates on enquiry');
   const propertyUrl=esc(safeURL(item.propertyUrl||item.sourceUrl||'#'));
   const contactUrl=esc(safeURL(item.contactUrl||item.propertyUrl||item.sourceUrl||'#'));
-  const contactLabel=esc(item.contactLabel||'View property & rates');
-  const notes=(item.highlights||[]).slice(0,2).map((note,i)=>'<div class="songa-feed-stay-bubble"><span>'+(i===0?'✦':'◌')+'</span><p>'+esc(note)+'</p></div>').join('');
-  const review=item.reviewNote?'<div class="songa-feed-stay-review"><span class="songa-feed-review-label">STAY NOTES</span><p>'+esc(item.reviewNote)+'</p></div>':'';
+  const contactLabel=esc(item.contactLabel||'Contact host');
+  const notes=(item.highlights||[]).slice(0,2).map((note,i)=>'<div class="songa-feed-stay-bubble"><span class="songa-feed-chat-avatar">'+(i===0?'✦':'◌')+'</span><p>'+esc(note)+'</p></div>').join('');
+  const review=item.reviewNote?'<div class="songa-feed-stay-review"><span class="songa-feed-chat-avatar is-review">★</span><div><span class="songa-feed-review-label">'+esc(item.reviewLabel||'GUEST FEEDBACK')+'</span><p>'+esc(item.reviewNote)+'</p></div></div>':'';
   return '<section class="songa-feed-stay-overlay">'+
     '<div class="songa-feed-stay-details"><small>'+esc(item.sourceLabel||'SONGAHOMES · FEATURED STAY')+'</small>'+
     '<h2>'+esc(item.title)+'</h2><p class="songa-feed-stay-location">'+esc(item.location||'Kenya')+'</p>'+
     '<div class="songa-feed-stay-price">'+price+'</div>'+
-    '<div class="songa-feed-stay-comments" aria-label="Property highlights and review status">'+review+notes+'</div>'+
+    '<div class="songa-feed-stay-comments" aria-label="Guest comments, ratings and property highlights">'+review+notes+'</div>'+
     '<div class="songa-feed-stay-ctas"><a class="songa-feed-contact-host" href="'+contactUrl+'" target="_blank" rel="noopener noreferrer">'+contactLabel+' <span>↗</span></a>'+
-    '<a class="songa-feed-property-link" href="'+propertyUrl+'" target="_blank" rel="noopener noreferrer">Property details</a></div></div></section>';
+    '<a class="songa-feed-property-link" href="'+propertyUrl+'" target="_blank" rel="noopener noreferrer">Property & photos</a></div></div></section>';
 }
 
 function songaFeedPostMarkup(item,index,total) {
@@ -636,6 +639,15 @@ function songaFeedCurrentItems(filter) {
   return [...media.slice(0,3),...media.slice(3),...homes];
 }
 let songaFeedVideoObserver=null;
+function pauseSongaFeedVideo(stage) {
+  if(!stage)return;
+  const native=stage.querySelector('video.songa-feed-native-video');
+  if(native)native.pause();
+  const frame=stage.querySelector('iframe.songa-feed-video');
+  if(frame?.contentWindow) {
+    try { frame.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}), 'https://www.youtube.com'); } catch { /* Player may still be loading. */ }
+  }
+}
 function activateSongaFeedVideo(stage) {
   if(!stage)return;
   const native=stage.querySelector('video.songa-feed-native-video');
@@ -668,6 +680,11 @@ function activateSongaFeedVideo(stage) {
     }
     return;
   }
+  const existing=stage.querySelector('iframe.songa-feed-video');
+  if(existing?.contentWindow) {
+    try { existing.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}), 'https://www.youtube.com'); } catch { /* Player may still be loading. */ }
+    return;
+  }
   if(stage.dataset.loaded==='true')return;
   const id=String(stage.dataset.youtubeId||'');
   if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;
@@ -676,9 +693,9 @@ function activateSongaFeedVideo(stage) {
   const frame=document.createElement('iframe');
   frame.className='songa-feed-video';
   frame.title=title;
-  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+id+'&controls=1&rel=0&modestbranding=1';
+  frame.src='https://www.youtube.com/embed/'+id+'?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+id+'&controls=1&rel=0&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(window.location.origin);
   frame.loading='eager';
-  frame.allow='autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
   frame.allowFullscreen=true;
   frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.addEventListener('load',()=>{
@@ -693,6 +710,10 @@ function activateSongaFeedVideo(stage) {
   stage.insertBefore(frame,stage.querySelector('.songa-feed-video-loading'));
 }
 function setupSongaFeedVideos() {
+  if(songaFeedVideoObserver) {
+    songaFeedVideoObserver.disconnect();
+    songaFeedVideoObserver=null;
+  }
   const stream=document.getElementById('songa-feed-stream');
   const shell=stream?.closest('.songa-feed-shell');
   if(!stream||!shell)return;
@@ -705,19 +726,16 @@ function setupSongaFeedVideos() {
   updateFeedMode();
   const stages=[...stream.querySelectorAll('[data-video-shell]')];
   if(!stages.length)return;
-  if(!('IntersectionObserver' in window)){stages.forEach(activateSongaFeedVideo);return;}
+  if(!('IntersectionObserver' in window)){activateSongaFeedVideo(stages[0]);return;}
   const observer=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
-      const native=entry.target.querySelector('video.songa-feed-native-video');
-      if(entry.isIntersecting||entry.intersectionRatio>0) {
-        activateSongaFeedVideo(entry.target);
-      } else if(native) {
-        native.pause();
-      }
+      if(entry.isIntersecting&&entry.intersectionRatio>=0.12)activateSongaFeedVideo(entry.target);
+      else pauseSongaFeedVideo(entry.target);
     });
-  },{root:stream,rootMargin:'180px 0px',threshold:0.15});
+  },{root:stream,rootMargin:'220px 0px',threshold:[0,0.12,0.4,0.75]});
+  songaFeedVideoObserver=observer;
   stages.forEach(stage=>observer.observe(stage));
-  if(stages[0])activateSongaFeedVideo(stages[0]);
+  activateSongaFeedVideo(stages[0]);
 }
 
 function songaFeedFilterButton(name,iconText) {
