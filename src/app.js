@@ -544,7 +544,7 @@ function songaFeedPostMarkup(item,index,total) {
   } else if(item.kind==='flight') {
     mediaClass='is-flight';visual=songaFeedFlightVisual(item);copy=songaFeedFlightMarkup(item);
   } else {
-    visual='<div class="songa-feed-post-media is-video">'+songaFeedVideoMarkup(item)+
+    visual='<div class="songa-feed-post-media is-video">'+songaFeedVideoMarkup(item,index)+
       '<span class="songa-feed-media-label">'+(item.lane==='homes'?'HOME TOUR · CREATOR VIDEO':'TRAVEL FILM · CREATOR VIDEO')+'</span><span class="songa-feed-video-source">Original source</span></div>';
     copy='<div class="songa-feed-post-copy"><div class="songa-feed-post-kicker">'+esc(item.tag||'TRAVEL FILM')+' · '+(item.lane==='homes'?'HOMES INSPIRATION':'AIR & TRAVEL')+'</div>'+
       '<h2>'+esc(item.title)+'</h2><p>'+esc(item.caption||'A moment from the journey.')+'</p>'+
@@ -601,15 +601,16 @@ function setupSongaFeedVideos() {
   const stages=[...stream.querySelectorAll('[data-video-shell]')];
   if(!stages.length)return;
   if(!('IntersectionObserver' in window)){stages.slice(0,2).forEach(activateSongaFeedVideo);return;}
-  songaFeedVideoObserver=new IntersectionObserver(entries=>{
+  const observer=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
       if(entry.isIntersecting||entry.intersectionRatio>0){
         activateSongaFeedVideo(entry.target);
-        songaFeedVideoObserver?.unobserve(entry.target);
+        observer.unobserve(entry.target);
       }
     });
   },{root:stream,rootMargin:'240px 0px',threshold:0.08});
-  stages.forEach(stage=>songaFeedVideoObserver.observe(stage));
+  songaFeedVideoObserver=observer;
+  stages.forEach(stage=>observer.observe(stage));
   activateSongaFeedVideo(stages[0]);
 }
 
