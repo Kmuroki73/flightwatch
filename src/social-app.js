@@ -762,18 +762,20 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if('IntersectionObserver'in window){
       state.mediaLoadObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{if(entry.isIntersecting)attachSource(entry.target);});
-      },{rootMargin:'120% 0px 120% 0px',threshold:0});
+      },{rootMargin:'900px 0px 900px 0px',threshold:0});
       state.mediaObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
           const v=entry.target,card=v.closest('.sg-card'),status=card&&$('.sg-video-status',card);
-          if(entry.isIntersecting&&entry.intersectionRatio>=.48){
+          const visibleHeight=entry.intersectionRect?entry.intersectionRect.height:0;
+          const playThreshold=Math.min(window.innerHeight*.35,entry.boundingClientRect.height*.45);
+          if(entry.isIntersecting&&visibleHeight>=playThreshold){
             vids.forEach(other=>{if(other!==v)other.pause();});
             attachSource(v);
             v.muted=!state.soundEnabled;
             const p=v.play();if(p&&p.catch)p.catch(()=>{if(status)status.textContent=state.soundEnabled?'Tap the sound control to play audio.':'Tap the video to resume playback.';});
           }else v.pause();
         });
-      },{threshold:[0,.25,.48,.7]});
+      },{threshold:[0,.15,.25,.4,.6]});
       vids.forEach(v=>{state.mediaLoadObserver.observe(v);state.mediaObserver.observe(v);});
     }else{
       const first=vids[0];if(first){attachSource(first);const p=first.play();if(p&&p.catch)p.catch(()=>{});}
