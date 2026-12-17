@@ -264,3 +264,27 @@
 }
 .sg-profile-posts .sg-card{width:100%}
 /* sg-full-width and sg-post-actions are release-check anchors for the active media layout. */
+
+
+/* Final full-bleed sizing: let every asset retain its own source aspect ratio. */
+.sg-stage{
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  overflow:hidden;
+}
+.sg-video,.sg-image{
+  display:block !important;
+  width:100% !important;
+  height:auto !important;
+  max-width:100% !important;
+  max-height:none !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+}
+@media(max-width:760px){
+  .sg-stage{height:auto !important;min-height:0 !important;max-height:none !important}
+  .sg-video,.sg-image{width:100% !important;height:auto !important;max-height:none !important}
+}
