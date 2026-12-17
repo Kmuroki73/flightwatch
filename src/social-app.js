@@ -90,7 +90,7 @@
     if(!READY)throw new Error('Sign-in needs the existing Supabase configuration.');
     const r=await fetch(BASE+'/auth/v1/'+path,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json().catch(()=>null);
-    if(!r.ok)throw new Error(data&&(data.msg||data.message||data.error_description)||'Authentication failed.');
+    if(!r.ok)throw new Error(data&&(data.msg||data.message||data.error_description||data.error||data.code)||'Authentication failed.');
     if(data&&data.access_token){data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600);state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data))}
     return data;
   }
@@ -110,7 +110,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     sessionStorage.setItem(GOOGLE_PKCE_KEY,verifier);
     const url=new URL(BASE+'/auth/v1/authorize');
     url.searchParams.set('provider','google');
-    url.searchParams.set('redirect_to',location.origin+location.pathname+location.search);
+    // Use the stable site root so the callback stays inside the Supabase redirect allow-list.
+    url.searchParams.set('redirect_to',location.origin+'/');
     url.searchParams.set('code_challenge',challenge);
     url.searchParams.set('code_challenge_method','s256');
     location.assign(url.toString());
@@ -251,7 +252,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function player(url,priority,poster){
     if(!url)return '<div class="sg-media-fallback"><span>✦</span></div>';
     const src=esc(safeUrl(url));
-    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'none')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button><button class="sg-play-retry" type="button" hidden>Tap to play</button>';
+    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'metadata')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button>';
     return '<img class="sg-image" src="'+src+'" alt="" loading="'+(priority?'eager':'lazy')+'" decoding="async">';
   }
   function mediaForHome(h){
@@ -469,7 +470,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<p>Guest reviews are shown on verified listings when available.</p>'+
       '<button class="sg-primary" data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></section></section>';
   }
-  function modal(content){const m=$('#sg-modal');if(m)m.innerHTML='<div class="sg-modal-backdrop" data-action="close-modal"><div class="sg-modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">'+content+'<button class="sg-modal-close" type="button" data-action="close-modal">×</button></div></div>'}
+  function modal(content){const m=$('#sg-modal');if(m)m.innerHTML='<div class="sg-modal-backdrop"><div class="sg-modal" role="dialog" aria-modal="true">'+content+'<button class="sg-modal-close" type="button" data-action="close-modal" aria-label="Close dialog">×</button></div></div>'}
   function loginModal(){
     state.loginMode='signin';
     modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>Welcome back.</h2><p>Use the same Songa account you already have.</p><form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="sg-primary" id="sg-auth-submit">Sign in</button><p id="sg-auth-message" class="sg-form-message"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" data-action="toggle-auth">Create an account instead</button>');
@@ -674,29 +675,24 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
   }
   function activateVideos(){
-    const vids=$$('.sg-video');
+    const vids=$('.sg-video');
     if(state.mediaObserver)state.mediaObserver.disconnect();
     if(!vids.length)return;
+    // Start the first clip muted immediately; browsers permit muted autoplay on page load.
+    vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;});
+    const first=vids[0];if(first){const firstPlay=first.play();if(firstPlay&&firstPlay.catch)firstPlay.catch(()=>{});}
     if('IntersectionObserver'in window){
       state.mediaObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
-          const v=entry.target,card=v.closest('.sg-card'),retry=card&&$('.sg-play-retry',card);
-          if(entry.isIntersecting&&entry.intersectionRatio>=.42){
+          const v=entry.target;
+          if(entry.isIntersecting&&entry.intersectionRatio>=.35){
             vids.forEach(other=>{if(other!==v)other.pause()});
-            v.muted=!state.soundEnabled;const p=v.play();
-            if(p&&p.catch)p.catch(()=>{if(retry)retry.hidden=false});
+            v.muted=!state.soundEnabled;const p=v.play();if(p&&p.catch)p.catch(()=>{});
           }else v.pause();
         });
-      },{threshold:[0,.42,.7]});
+      },{threshold:[0,.35,.6]});
       vids.forEach(v=>state.mediaObserver.observe(v));
-    }else{vids.slice(0,1).forEach(v=>v.play().catch(()=>{}))}
-    vids.forEach(v=>{
-      v.addEventListener('error',()=>{
-        const card=v.closest('.sg-card'),retry=card&&$('.sg-play-retry',card);
-        if(retry){retry.hidden=false;retry.textContent=v.error&&v.error.code===3?'Video format error':'Tap to retry'}
-      });
-      v.addEventListener('playing',()=>{const retry=v.closest('.sg-card')&&$('.sg-play-retry',v.closest('.sg-card'));if(retry)retry.hidden=true});
-    });
+    }else{vids.slice(0,1).forEach(v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{});});}
   }
   async function submitAuth(form){
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
@@ -728,6 +724,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function handleClick(e){
     if(e.target.classList?.contains('sg-flight-search-backdrop')){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';return;}
+    // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
+    if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
     const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
@@ -772,7 +770,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='retry-live')await loadLive(true);
       else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
-    }catch(err){notify(err.message,true)}
+    }catch(err){const message=$('#sg-auth-message');if(message)message.textContent=err.message||'Sign-in could not be completed.';notify(err.message||'That action could not be completed.',true)}
   }
   async function handleSubmit(e){
     const f=e.target;
@@ -789,7 +787,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const fd=new FormData(f);await rest('songa_home_enquiries','',{method:'POST',body:{property_id:f.dataset.id,user_id:state.user.id,sender_name:String(fd.get('name')||''),sender_email:String(fd.get('email')||''),sender_phone:String(fd.get('phone')||''),message:String(fd.get('message')||''),enquiry_source:'songa-social'}});
         $('#sg-modal').innerHTML='';notify('Your enquiry has been sent.');
       }
-    }catch(err){notify(err.message||'That action could not be completed.',true);const m=$('#sg-auth-message')||$('#sg-post-message')||$('#sg-host-msg');if(m)m.textContent=err.message}
+    }catch(err){notify(err.message||'That action could not be completed.',true);const m=$('#sg-auth-message')||$('#sg-post-message')||$('#sg-host-msg');if(m)m.textContent=err.message||'That action could not be completed.'}
     finally{const b=f.querySelector('button[type=submit]');if(b)b.disabled=false}
   }
   async function savePreferences(form){
@@ -875,7 +873,6 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   document.addEventListener('click',handleClick);
   document.addEventListener('submit',handleSubmit);
-  document.addEventListener('click',e=>{const retry=e.target.closest('.sg-play-retry');if(retry){e.preventDefault();const v=retry.closest('.sg-card')&&$('.sg-video',retry.closest('.sg-card'));if(v)v.play().catch(()=>{});}});
   window.addEventListener('popstate',handlePop);
   init();
 })();
