@@ -181,6 +181,15 @@ for (const marker of ['Songa 5.0','function shell()','function videoCard(','func
 for (const marker of ['.sg-feed{','display:flex;flex-direction:column','align-items:center','width:min(100%,430px','aspect-ratio:9/16','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{']) {
   if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
 }
+const visibleActions = new Set([...builtApp.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]).filter(action => /^[a-z][a-z0-9-]*$/.test(action)));
+const clickHandlers = new Set([...builtApp.matchAll(/kind==='([^']+)'/g)].map(match => match[1]));
+for (const action of visibleActions) if (!clickHandlers.has(action)) smokeErrors.push('Visible button has no click handler: ' + action);
+if (builtApp.includes('onclick=') || builtApp.includes('event.stopPropagation()')) smokeErrors.push('Inline event handling may block delegated modal controls.');
+if (builtApp.includes('sg-play-retry') || builtApp.includes('Tap to play')) smokeErrors.push('Obsolete Tap to play overlay remains.');
+for (const marker of ['Array.from(document.querySelectorAll(\'.sg-video\'))','function authConfigNotice()','contains(\'sg-modal-backdrop\')','url.searchParams.set(\'redirect_to\',location.origin+\'/\')']) {
+  if (!builtApp.includes(marker)) smokeErrors.push('Songa 5.0 interaction safeguard missing: ' + marker);
+}
+
 if (!Array.isArray(builtVideos) || builtVideos.length === 0) smokeErrors.push('No video assets were catalogued from public/.');
 const missingVideos = [];
 let previousSize = -1;
