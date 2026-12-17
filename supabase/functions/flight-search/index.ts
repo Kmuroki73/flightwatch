@@ -186,6 +186,13 @@ function mapAeroFlight(f: Record<string, unknown>) {
     (typeof f.scheduled_off === "string" && f.scheduled_off.slice(0, 10)) ||
     (typeof f.scheduled_departure === "string" && f.scheduled_departure.slice(0, 10)) ||
     "";
+  const lastPosition = (f.last_position || {}) as Record<string, unknown>;
+  const positionTimestamp = typeof lastPosition._ts === "number"
+    ? new Date(Number(lastPosition._ts) * 1000).toISOString()
+    : undefined;
+  const lastUpdatedAt = typeof f.updated === "string"
+    ? f.updated
+    : positionTimestamp ?? new Date().toISOString();
 
   return {
     id: (typeof f.fa_flight_id === "string" ? f.fa_flight_id : `${ident}-${date}`),
@@ -225,7 +232,7 @@ function mapAeroFlight(f: Record<string, unknown>) {
     actualArrival: (f.actual_in ?? f.actual_arrival) as string | undefined,
     departureDelayMinutes: toDelayMinutes(f.departure_delay),
     arrivalDelayMinutes: toDelayMinutes(f.arrival_delay),
-    lastUpdatedAt: (typeof f.updated === "string" ? f.updated : typeof (f.last_position as Record<string, unknown> | undefined)?._ts === "number" ? new Date(Number((f.last_position as Record<string, unknown>)._ts) * 1000).toISOString() : new Date().toISOString()),
+    lastUpdatedAt,
   };
 }
 
