@@ -22,7 +22,7 @@
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
-    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
+    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:'', jetlagUnread:0
   };
   const app = $('#app');
 
@@ -517,7 +517,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['community','Community','/community'],['homes','Homes','/homes'],['host','Host','/host']];
     return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
-      '<div class="sg-header-user">'+(state.user?'<button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
+      '<div class="sg-header-user">'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
       discoveryRail()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
@@ -970,6 +970,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         }
       }
       else if(kind==='post')postModal();
+      else if(kind==='jetlag')await openJetlag();
       else if(kind==='post-location'){
         const field=action.closest('form')?.querySelector('[name=location_label]');
         if(!field)throw new Error('Post location field is unavailable.');
@@ -1083,8 +1084,32 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       await rest('songa_social_likes','',{method:'POST',body:{media_key:key,user_id:state.user.id}});
       state.likedKeys.push(key);
       state.engagement[key]=Object.assign({},current,{likes:current.likes+1});
+      await recordJetlag(key,'like');
     }
     render();
+  }
+  async function recordJetlag(key,type){
+    if(!state.user||!String(key).startsWith('post:'))return;
+    try{await api(BASE+'/rest/v1/rpc/songa_record_jetlag_activity',{method:'POST',body:JSON.stringify({p_media_key:key,p_activity_type:type,p_actor_name:accountName()})});}
+    catch(e){console.warn('Jetlag activity could not be recorded:',e.message||e);}
+  }
+  async function openJetlag(){
+    if(!state.user){loginModal();return}
+    const rows=await rest('songa_jetlag_activity','select=id,actor_name,activity_type,media_key,created_at,read_at&order=created_at.desc&limit=50');
+    const items=rows.length?rows.map(x=>'<article class="sg-jetlag-item"><span class="sg-jetlag-glyph">✦</span><div><b>'+esc(x.actor_name||'A traveller')+'</b> '+esc(x.activity_type==='like'?'liked':x.activity_type==='comment'?'commented on':'reposted')+' your moment.<small>'+esc(when(x.created_at))+'</small></div></article>').join(''):'<p class="sg-muted">Your travel conversations will show up here when someone interacts with your posts.</p>';
+    const unread=rows.filter(x=>!x.read_at).map(x=>x.id);
+    if(unread.length)await rest('songa_jetlag_activity','id=in.('+unread.join(',')+')',{method:'PATCH',body:{read_at:new Date().toISOString()},prefer:'return=minimal'});
+    state.jetlagUnread=0;
+    modal('<div class="sg-modal-kicker">SONGA SOCIAL SIGNALS</div><h2>Jetlag ✦</h2><p>See who is interacting with your travel moments.</p><div class="sg-jetlag-list">'+items+'</div>');
+    renderJetlagBadge();
+  }
+  function renderJetlagBadge(){
+    const b=document.querySelector('.sg-jetlag-button');if(b)b.innerHTML='✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'');
+  }
+  async function loadJetlag(){
+    if(!state.user)return;
+    try{const rows=await rest('songa_jetlag_activity','select=id&read_at=is.null&limit=50');state.jetlagUnread=rows.length;renderJetlagBadge();}
+    catch{state.jetlagUnread=0;}
   }
   async function openComments(key){
     const rows=await rest('songa_social_comments_public','select=id,author_name,body,created_at&media_key=eq.'+encodeURIComponent(key)+'&order=created_at.desc&limit=40');
@@ -1097,6 +1122,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const body=String(new FormData(form).get('body')||'').trim();
     if(!body)throw new Error('Write a comment first.');
     await rest('songa_social_comments','',{method:'POST',body:{media_key:form.dataset.mediaKey,user_id:state.user.id,author_name:accountName(),body:body,status:'published'}});
+    await recordJetlag(form.dataset.mediaKey,'comment');
     await loadEngagement();await openComments(form.dataset.mediaKey);notify('Comment posted.');
   }
   async function repostMedia(key){
@@ -1107,6 +1133,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const caption=textOnly?'Reposted by '+accountName()+': '+String(source.caption||source.title||'Travel update'):'Reposted by '+accountName()+'.';
     await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:caption.slice(0,2000),post_type:source.post_type||'travel',moment_type:'repost',media_type:textOnly?'text':(source.media_type||'video'),media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
     await rest('songa_social_reposts','on_conflict=media_key,user_id',{method:'POST',body:{media_key:key,user_id:state.user.id},prefer:'resolution=ignore-duplicates,return=minimal'});
+    await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
   function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
@@ -1117,7 +1144,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
     await Promise.all([loadVideos(),loadHomes(),loadPosts()]);
     await loadUser();
-    if(state.user)await Promise.all([loadWatches(),loadHostHomes()]);
+    if(state.user)await Promise.all([loadWatches(),loadHostHomes(),loadJetlag()]);
     state.page=pageFromPath(location.pathname);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
     render();
