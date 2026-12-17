@@ -114,8 +114,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     sessionStorage.setItem('songa-auth-return-path',state.page==='host'?'/host':'/');
     const url=new URL(BASE+'/auth/v1/authorize');
     url.searchParams.set('provider','google');
-    // Use the stable site root so the callback stays inside the Supabase redirect allow-list.
-    url.searchParams.set('redirect_to',APP_REDIRECT_URL);
+    // Return to the exact current Songa route so sign-in resumes where it started.
+    const redirectTo=location.origin+location.pathname+location.search;
+    url.searchParams.set('redirect_to',redirectTo);
     url.searchParams.set('code_challenge',challenge);
     url.searchParams.set('code_challenge_method','s256');
     location.assign(url.toString());
