@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a42"/><stop offset="1" stop-color="#f47b20"/></linearGradient></defs>
-  <rect x="8" y="8" width="240" height="240" rx="66" fill="#0b111e"/>
-  <path d="M166 73c-12-12-28-18-48-18-35 0-59 19-59 47 0 25 17 38 52 46l21 5c16 4 23 9 23 18 0 11-11 18-29 18-21 0-39-8-54-24l-24 25c18 20 45 31 77 31 39 0 66-20 66-51 0-25-16-39-51-48l-24-6c-15-4-22-8-22-16 0-9 9-15 24-15 16 0 30 6 42 17z" fill="url(#g)"/>
-  <circle cx="194" cy="187" r="13" fill="#f7f8fa"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Songa aeroplane">
+<defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#dce9f5"/><stop offset="1" stop-color="#7894ae"/></linearGradient><linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb36f"/><stop offset="1" stop-color="#f47b20"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8ce1ff"/><stop offset="1" stop-color="#2872a4"/></linearGradient></defs>
+<ellipse cx="64" cy="103" rx="39" ry="8" fill="#02070d" opacity=".32"/>
+<g transform="translate(8 5) rotate(-30 56 57)">
+<path d="M55 4c5 0 8 8 9 19l4 46-13 17-13-17 4-46C46 12 50 4 55 4Z" fill="url(#body)" stroke="#7894ae" stroke-width="1.4"/>
+<path d="M52 48 4 74c-3 2-2 7 2 7l45-8 4-25Z" fill="url(#wing)" stroke="#d75f10" stroke-width="1"/>
+<path d="m60 48 48 26c3 2 2 7-2 7l-45-8-4-25Z" fill="url(#wing)" stroke="#d75f10" stroke-width="1"/>
+<path d="m47 78-21 22c-2 2 0 5 3 4l28-10 28 10c3 1 5-2 3-4L67 78l-12 8Z" fill="#f47b20"/>
+<path d="M49 28q6-7 12 0l-2 11h-8Z" fill="url(#glass)" stroke="#477c9f" stroke-width="1"/>
+<path d="M47 14q8-10 16 0" fill="none" stroke="#fff" stroke-width="2" opacity=".75"/>
+<path d="M54 87v9" stroke="#fff" stroke-width="2" opacity=".8"/>
+</g></svg>
