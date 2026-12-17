@@ -17,7 +17,7 @@
   const TODAY = new Date().toISOString().slice(0,10);
   const state = {
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
-    videos:[], homes:[], posts:[], hostHomes:[], watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
+    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
@@ -535,7 +535,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<section class="sg-host-welcome"><div><span class="sg-host-kicker">HOST STUDIO</span><h1>Welcome, '+esc(accountName())+'.</h1><p>Complete your host details, then add your first property. You can manage multiple stays here.</p></div><span class="sg-host-status">HOST ACCOUNT</span></section>'+
       '<section class="sg-host-layout"><div class="sg-panel"><div class="sg-panel-head"><span>STEP 1 · HOST PROFILE</span><h2>Your host details</h2><p>Guests will use these details to recognise and contact you.</p></div>'+
       '<form id="sg-host-profile-form" class="sg-form"><div class="sg-form-grid"><label>Display / contact name<input name="host_name" required maxlength="100" value="'+esc(meta.songa_host_name||accountName())+'" placeholder="Your name or business"></label><label>Phone / WhatsApp<input name="host_phone" required type="tel" maxlength="30" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254 7…"></label></div>'+
-      '<div class="sg-form-grid"><label>Host type<select name="host_type"><option value="individual"'+(meta.songa_host_type==='individual'?' selected':'')+'>Individual host</option><option value="business"'+(meta.songa_host_type==='business'?' selected':'')+'>Registered business</option><option value="property-manager"'+(meta.songa_host_type==='property-manager'?' selected':'')+'>Property manager</option></select></label><label>Business name (optional)<input name="business_name" maxlength="120" value="'+esc(meta.songa_business_name||'')+'" placeholder="Company / property brand"></label></div>'+
+      '<div class="sg-form-grid"><label>Host type<select name="host_type"><option value="individual"'+(meta.songa_host_type==='individual'?' selected':'')+'>Individual host</option><option value="professional"'+(meta.songa_host_type==='professional'?' selected':'')+'>Registered business / property manager</option></select></label><label>Business name (optional)<input name="business_name" maxlength="120" value="'+esc(meta.songa_business_name||'')+'" placeholder="Company / property brand"></label></div>'+
       '<button class="sg-primary" type="submit">Save host details</button><p id="sg-host-profile-msg" class="sg-form-message"></p></form></div>'+
       '<div class="sg-panel"><div class="sg-panel-head"><span>STEP 2 · YOUR PROPERTIES</span><h2>Add a stay</h2><p>Submit one property at a time. Add more whenever you are ready.</p></div>'+
       '<form id="sg-host-form" class="sg-form"><label>Property / Airbnb name<input name="title" required minlength="4" maxlength="120" placeholder="Nashipai Mara Camp"></label>'+
@@ -683,15 +683,24 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await loadWatches();notify('Flight added to My Flights.');
   }
   async function loadHostHomes(){
-    state.hostHomes=[];if(!state.user||!READY)return;
-    try{state.hostHomes=await rest('songa_homes','select=id,title,city,status,available,created_at&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50')}
-    catch(e){state.hostHomesError=e.message||'Could not load host properties.'}
+    state.hostHomes=[];state.hostEnquiries=[];state.pendingHomes=[];state.isHomesAdmin=false;state.hostHomesError='';
+    if(!state.user||!READY)return;
+    try{
+      state.hostHomes=await rest('songa_homes','select=id,title,description,city,country,county,neighborhood,address,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,status,available,created_at,contact_phone,slug&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50');
+      if(state.hostHomes.length){
+        const ids=state.hostHomes.map(h=>h.id).join(',');
+        state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,status,created_at&property_id=in.('+ids+')&order=created_at.desc&limit=100');
+      }
+      const membership=await rest('songa_homes_admins','select=user_id&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
+      state.isHomesAdmin=membership.length>0;
+      if(state.isHomesAdmin)state.pendingHomes=await rest('songa_homes','select=id,title,city,country,host_display_name,created_at,status&status=eq.pending_review&order=created_at.asc&limit=100');
+    }catch(e){state.hostHomesError=e.message||'Could not load host properties or enquiries.'}
   }
   async function saveHostProfile(form){
     if(!state.user||!state.session?.access_token)throw new Error('Sign in to save your host details.');
     const fd=new FormData(form),name=String(fd.get('host_name')||'').trim(),phone=String(fd.get('host_phone')||'').trim();
     if(name.length<2||phone.length<7)throw new Error('Enter your host name and a valid contact number.');
-    const meta=Object.assign({},state.user.user_metadata||{},{songa_host_name:name,songa_host_phone:phone,songa_host_type:String(fd.get('host_type')||'individual'),songa_business_name:String(fd.get('business_name')||'').trim()});
+    const meta=Object.assign({},state.user.user_metadata||{},{songa_host_name:name,songa_host_phone:phone,songa_host_type:String(fd.get('host_type')||'individual')==='individual'?'individual':'professional',songa_business_name:String(fd.get('business_name')||'').trim()});
     const r=await fetch(BASE+'/auth/v1/user',{method:'PUT',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({data:meta})});
     const data=await r.json().catch(()=>null);if(!r.ok)throw new Error(data&&(data.msg||data.message)||'Host profile could not be saved.');
     state.user=data;notify('Your host profile has been saved.');render();
@@ -726,7 +735,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       property_type:String(fd.get('property_type')||'Holiday home'),currency:String(fd.get('currency')||'KES'),nightly_rate:rate,
       bedrooms:Number(fd.get('bedrooms')||0),bathrooms:Number(fd.get('bathrooms')||0),max_guests:Number(fd.get('max_guests')||2),
       amenities:String(fd.get('amenities')||'').split(',').map(x=>x.trim()).filter(Boolean),
-      host_type:String(meta.songa_host_type||'individual'),host_display_name:String(meta.songa_host_name||accountName()),
+      host_type:meta.songa_host_type==='professional'?'professional':'individual',host_display_name:String(meta.songa_host_name||accountName()),
       contact_email:String(state.user.email||''),contact_phone:String(fd.get('contact_phone')||meta.songa_host_phone||''),
       available:true,status:'pending_review',rental_period:String(fd.get('rental_period')||'night'),listing_source:'direct_host',
       slug:(title+'-'+city).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,6)
