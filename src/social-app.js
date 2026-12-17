@@ -90,7 +90,7 @@
   }
   function fn(name,body){return api(BASE+'/functions/v1/'+name,{method:'POST',body:JSON.stringify(body||{})})}
   async function auth(path,body){
-    if(!READY)throw new Error('Songa sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Cloudflare Pages Preview environment, then rebuild.');
+    if(!READY)throw new Error('Songa sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) to the Cloudflare Pages environment, then rebuild.');
     const r=await fetch(BASE+'/auth/v1/'+path,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json().catch(()=>null);
     if(!r.ok)throw new Error(data&&(data.msg||data.message||data.error_description||data.error||data.code)||'Authentication failed.');
@@ -108,7 +108,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     history.replaceState({},'',url.pathname+url.search+url.hash);
   }
   async function startGoogleOAuth(){
-    if(!READY)throw new Error('Google sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Cloudflare Pages Preview environment, then rebuild.');
+    if(!READY)throw new Error('Google sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) to the Cloudflare Pages environment, then rebuild.');
     if(!crypto?.subtle)throw new Error('Secure Google sign-in requires a modern browser on HTTPS.');
     const verifier=base64Url(crypto.getRandomValues(new Uint8Array(64)));
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
@@ -540,7 +540,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<button class="sg-primary" data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></section></section>';
   }
   function modal(content){const m=$('#sg-modal');if(m)m.innerHTML='<div class="sg-modal-backdrop"><div class="sg-modal" role="dialog" aria-modal="true">'+content+'<button class="sg-modal-close" type="button" data-action="close-modal" aria-label="Close dialog">×</button></div></div>'}
-  function authConfigNotice(){return READY?'':'<p class="sg-form-message" role="alert">Sign-in is not configured for this preview. In Cloudflare Pages → Settings → Variables and Secrets, add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Preview environment, then rebuild. Use only the public anon/publishable key, never a service-role key.</p>'}
+  function authConfigNotice(){return READY?'':'<p class="sg-form-message" role="alert">Sign-in is not configured for this preview. In Cloudflare Pages → Settings → Variables and Secrets, add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) to the Preview environment, then rebuild. Use only the public anon/publishable key, never a service-role key.</p>'}
   function loginModal(){
     state.loginMode='signin';
     modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>Welcome back.</h2><p>Use the same Songa account you already have.</p>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="sg-primary" id="sg-auth-submit" type="submit">Sign in</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="toggle-auth">Create an account instead</button>');
