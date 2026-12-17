@@ -75,7 +75,7 @@ async function handleFlightSearch(flightNumber: string, travelDate: string | nul
   params.set("max_pages", "2");
   const url = `${AEROAPI_BASE}/flights/${encodeURIComponent(ident)}?${params.toString()}`;
   const { response } = await callAeroApi(url);
-  if ("error" in response) return response;
+  if ("error" in response) return response.error;
 
   const payload = await parseJsonResponse(response);
   if ("error" in payload) return payload.error;
@@ -102,14 +102,17 @@ async function handleAirportBoard(airport: string, direction: "departures" | "ar
     params.set("end", clampedEnd(travelDate));
   }
   params.set("max_pages", "1");
-  const url = `${AEROAPI_BASE}/airports/${encodeURIComponent(airport)}/${direction}?${params.toString()}`;
+  const apiDirection = direction === "arrivals" ? "scheduled_arrivals" : "scheduled_departures";
+  const url = `${AEROAPI_BASE}/airports/${encodeURIComponent(airport)}/flights/${apiDirection}?${params.toString()}`;
   const { response } = await callAeroApi(url);
-  if ("error" in response) return response;
+  if ("error" in response) return response.error;
 
   const payload = await parseJsonResponse(response);
   if ("error" in payload) return payload.error;
 
-  const rows = Array.isArray(payload.data[direction]) ? payload.data[direction] : [];
+  const rows = Array.isArray(payload.data[apiDirection]) ? payload.data[apiDirection] :
+    Array.isArray(payload.data[direction]) ? payload.data[direction] :
+    Array.isArray(payload.data.flights) ? payload.data.flights : [];
   const flights = rows
     .map((f) => mapAeroFlight(f as Record<string, unknown>))
     .filter((f): f is NonNullable<ReturnType<typeof mapAeroFlight>> => f !== null);
@@ -117,6 +120,7 @@ async function handleAirportBoard(airport: string, direction: "departures" | "ar
   return json({
     airport,
     direction,
+    apiDirection,
     flights,
     source: "FlightAware AeroAPI",
     fetchedAt: new Date().toISOString(),
