@@ -4,6 +4,16 @@
 
 begin;
 
+-- V38 creates the SongaHomes bucket. Expand it here so the existing host
+-- upload UI can accept full-size listing videos as well as photos.
+update storage.buckets
+set public = true,
+    file_size_limit = 52428800,
+    allowed_mime_types = array[
+      'image/jpeg','image/png','image/webp','video/mp4','video/webm'
+    ]
+where id = 'songa-homes';
+
 alter table public.songa_social_posts
   alter column media_url drop not null;
 
