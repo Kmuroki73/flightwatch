@@ -113,6 +113,12 @@ const publicConfig = {
   googleSiteVerification: process.env.VITE_GOOGLE_SITE_VERIFICATION || '',
   ga4MeasurementId: process.env.VITE_GA4_ID || ''
 };
+if (!publicConfig.supabaseUrl || !publicConfig.supabaseAnonKey) {
+  throw new Error('Missing public Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Cloudflare Pages build variables, then rebuild.');
+}
+if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(publicConfig.supabaseUrl.replace(/\/$/, ''))) {
+  throw new Error('VITE_SUPABASE_URL must be the HTTPS URL of the intended Supabase project.');
+}
 await writeFile(path.join(DIST,'config.js'), `window.SONGA_CONFIG = ${JSON.stringify(publicConfig, null, 2)};\n`);
 
 const base = await readFile(path.join(DIST,'index.html'),'utf8');
