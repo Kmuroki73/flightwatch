@@ -111,6 +111,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
     const challenge=base64Url(digest);
     sessionStorage.setItem(GOOGLE_PKCE_KEY,verifier);
+    sessionStorage.setItem('songa-auth-return-path',state.page==='host'?'/host':'/');
     const url=new URL(BASE+'/auth/v1/authorize');
     url.searchParams.set('provider','google');
     // Use the stable site root so the callback stays inside the Supabase redirect allow-list.
@@ -132,6 +133,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!r.ok||!data||!data.access_token)throw new Error(data&&(data.msg||data.message||data.error_description)||'Google sign-in could not be completed.');
     data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600);
     state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data));
+    const returnPath=sessionStorage.getItem('songa-auth-return-path');sessionStorage.removeItem('songa-auth-return-path');
+    if(returnPath==='/host'){history.replaceState({},'','/host');state.page='host';state.route='/host';}
     return true;
   }
   async function loadUser(){
@@ -834,7 +837,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function submitAuth(form){
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
     const mode=state.loginMode;
-    const data=await auth(mode==='signup'?'signup?redirect_to='+encodeURIComponent(APP_REDIRECT_URL): 'token?grant_type=password',{email:email,password:password});
+    const authRedirect=state.page==='host'?'https://songa.co.ke/host':APP_REDIRECT_URL;
+    const data=await auth(mode==='signup'?'signup?redirect_to='+encodeURIComponent(authRedirect): 'token?grant_type=password',{email:email,password:password});
     if(!data.access_token){const m=$('#sg-auth-message')||$('#sg-host-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in to continue your host setup.';return}
     state.user=data.user||state.session?.user||null;
     if(!state.user)await loadUser();
