@@ -4,6 +4,11 @@ create index if not exists songa_social_posts_location_idx
   on public.songa_social_posts(location_label)
   where location_label is not null;
 
+-- Retire the generic Nairobi apartment with Wi-Fi placeholder from the public catalogue.
+update public.songa_homes
+set status='paused', available=false, updated_at=now()
+where lower(trim(title)) in ('nairobi apartment with wifi','nairobi apartment with free wifi');
+
 -- Replace the generic Nairobi apartment placeholder with a real airport-area hotel.
 -- Crowne Plaza Nairobi Airport is listed within the JKIA complex. Confirm rates and
 -- availability directly with the hotel; Songa does not represent live inventory here.
