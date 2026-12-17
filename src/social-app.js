@@ -756,7 +756,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function submitHost(form){
     if(!state.user)throw new Error('Sign in before submitting a property.');
-    const fd=new FormData(form),files=form.querySelector('[name=media]').files;
+    const fd=new FormData(form),mediaField=form.querySelector('[name=media]'),files=mediaField&&mediaField.files?mediaField.files:[];
     const hostName=String(fd.get('host_name')||'').trim(),hostPhone=String(fd.get('host_phone')||'').trim();
     if(hostName.length<2||hostPhone.length<7)throw new Error('Enter your name and a valid phone number.');
     const profileMeta=Object.assign({},state.user.user_metadata||{},{songa_host_name:hostName,songa_host_phone:hostPhone,songa_host_type:String(fd.get('host_type')||'individual'),songa_business_name:''});
@@ -971,6 +971,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         }
       }
       else if(kind==='post')postModal();
+      else if(kind==='post-location'){
+        const field=action.closest('form')?.querySelector('[name=location_label]');
+        if(!field)throw new Error('Post location field is unavailable.');
+        if(!navigator.geolocation)throw new Error('Location is not supported by this browser.');
+        action.disabled=true;action.textContent='Finding location…';
+        navigator.geolocation.getCurrentPosition(pos=>{
+          const lat=Number(pos.coords.latitude).toFixed(2),lon=Number(pos.coords.longitude).toFixed(2);
+          field.value='Near '+lat+', '+lon+' (approx.)';action.disabled=false;action.textContent='⌖ Location added';
+        },err=>{action.disabled=false;action.textContent='⌖ Use my location';notify(err.code===1?'Location permission was not granted. You can enter a place manually.':'Could not get your location. Enter a place manually.',true);},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+      }
       else if(kind==='close-modal')$('#sg-modal').innerHTML='';
       else if(kind==='close-flight-results'){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';}
       else if(kind==='watch-search-flight'){
