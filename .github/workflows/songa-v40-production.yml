@@ -41,7 +41,10 @@ jobs:
           changed=0
           mkdir -p .songa-build
           : > .songa-build/video-audit.txt
-          while IFS= read -r -d '' file; do
+          # Snapshot the original source paths before remuxing. Otherwise find()
+          # can discover temporary *.mp4 outputs while the loop is still running.
+          mapfile -d '' video_files < <(find public -type f -iname '*.mp4' -print0)
+          for file in "${video_files[@]}"; do
             video_codec=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" | head -n1)
             pixel_format=$(ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt -of default=nw=1:nk=1 "$file" | head -n1)
             audio_codec=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" 2>/dev/null | head -n1 || true)
@@ -67,7 +70,7 @@ jobs:
             printf '%s | video=%s | pixels=%s | audio=%s\n' "$file" "$video_codec" "$pixel_format" "${audio_codec:-none}" | tee -a .songa-build/video-audit.txt
             [[ "$video_codec" == "h264" && "$pixel_format" == "yuv420p" ]] || { echo "Unsupported output video encoding: $file"; exit 1; }
             [[ -z "$audio_codec" || "$audio_codec" == "aac" ]] || { echo "Unsupported output audio encoding: $file"; exit 1; }
-          done < <(find public -type f -iname '*.mp4' -print0)
+          done
           if [[ "$changed" == "0" ]]; then echo "No MP4 assets found under public/"; fi
       - name: Keep normalized media build-local
         run: echo "Browser-compatible MP4 files are included in this build output; original uploads remain unchanged in Git."
