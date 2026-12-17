@@ -460,7 +460,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const textOnly=p.media_type==='text'||!p.media_url;
     const media=textOnly?'<div class="sg-text-stage sg-full-width"><span>SONGA COMMUNITY</span><p>'+esc(p.caption||'')+'</p></div>':
       '<div class="sg-stage sg-full-width">'+player(p.media_url,i<3)+'</div>';
-    return '<article class="sg-card sg-post-card sg-x-post"><header class="sg-x-post-head"><span class="sg-post-avatar">'+esc((p.owner_id===state.user?.id?accountName():'Songa traveller').slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.owner_id===state.user?.id?accountName():'Songa traveller')+'</b><small>'+esc(momentLabel)+' · '+esc(p.created_at?relativeTime(p.created_at))+'</small></div></header>'+
+    return '<article class="sg-card sg-post-card sg-x-post"><header class="sg-x-post-head"><span class="sg-post-avatar">'+esc((p.owner_id===state.user?.id?accountName():'Songa traveller').slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.owner_id===state.user?.id?accountName():'Songa traveller')+'</b><small>'+esc(momentLabel)+' · '+esc(relativeTime(p.created_at))+'</small></div></header>'+
       '<div class="sg-x-post-copy">'+(textOnly?'<p>'+esc(p.caption||'')+'</p>':'<p>'+esc(p.caption||p.title||'A traveller moment')+'</p>')+
       (p.destination?'<span class="sg-post-meta">✈ '+esc(p.destination)+'</span>':'')+(p.location_label?'<span class="sg-post-meta">⌖ '+esc(p.location_label)+'</span>':'')+'</div>'+
       (textOnly?'':'<div class="sg-x-post-media">'+media+'</div>')+
