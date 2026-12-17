@@ -162,7 +162,7 @@ await writeFile(path.join(DIST,'sitemap.xml'),sitemap);
 await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: https://songa.co.ke/sitemap.xml\n`);
 await writeFile(path.join(DIST,'_redirects'), `/flights /index.html 200\n/my-flights /index.html 200\n/search /flights 301\n/watchlist /my-flights 301\n/my-journeys /my-flights 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
 await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml'],exclude:[]},null,2)+'\n');
-await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
+await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(self), microphone=(self)\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
 // Songa 5.0 release checks — active files are the video-first social app.
 const builtIndex = await readFile(path.join(DIST,'index.html'),'utf8');
 const builtApp = await readFile(path.join(ASSETS,'app.js'),'utf8');
@@ -178,7 +178,7 @@ if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.
 for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','songa_homes','songa_social_posts','whatsapp-link','IntersectionObserver']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
 }
-for (const marker of ['.sg-feed{','grid-template-columns:repeat(3,minmax(0,1fr))','scroll-snap-type:y mandatory','.sg-overlay{','height:calc(100svh - 130px)']) {
+for (const marker of ['.sg-feed{','grid-template-columns:repeat(2,minmax(0,1fr))','scroll-snap-type:y mandatory','.sg-overlay{','height:calc(100svh - 130px)']) {
   if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
 }
 if (!Array.isArray(builtVideos) || builtVideos.length === 0) smokeErrors.push('No video assets were catalogued from public/.');
@@ -208,7 +208,7 @@ if (smokeErrors.length) {
   console.error('Songa 5.0 release checks failed:\n' + smokeErrors.join('\n'));
   process.exit(1);
 }
-console.log('Songa 5.0 build checks passed: social feed shell, three-column desktop grid, mobile video feed and ' + builtVideos.length + ' media assets in smallest-first order.');
+console.log('Songa 5.0 build checks passed: social feed shell, two-column 6/6 desktop grid, mobile video feed and ' + builtVideos.length + ' media assets in smallest-first order.');
 console.log('Cloudflare Pages release identity: branch=' + (process.env.CF_PAGES_BRANCH || 'unknown') + ' commit=' + (process.env.CF_PAGES_COMMIT_SHA || 'unknown'));
 
 console.log(`Songa 5.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
