@@ -159,11 +159,46 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(page==='homes')loadHomes();
     if(page==='host')loadHostHomes();
   }
+  const LAST_LEAD_VIDEO_KEY='songa-last-lead-video-v1';
+  function randomIndex(max){
+    if(max<=1)return 0;
+    try{
+      if(window.crypto&&window.crypto.getRandomValues){
+        const values=new Uint32Array(1);window.crypto.getRandomValues(values);return values[0]%max;
+      }
+    }catch{}
+    return Math.floor(Math.random()*max);
+  }
+  function shuffleVideosLightweightFirst(items){
+    // Keep the four smallest source files at the front, but vary their order on each fresh visit.
+    const sorted=items.slice().sort((a,b)=>{
+      const sizeA=Number(a.size)>0?Number(a.size):Number.MAX_SAFE_INTEGER;
+      const sizeB=Number(b.size)>0?Number(b.size):Number.MAX_SAFE_INTEGER;
+      return sizeA-sizeB;
+    });
+    const ordered=[];
+    for(let start=0;start<sorted.length;start+=4){
+      const group=sorted.slice(start,start+4);
+      for(let i=group.length-1;i>0;i--){
+        const j=randomIndex(i+1);[group[i],group[j]]=[group[j],group[i]];
+      }
+      ordered.push(...group);
+    }
+    // Avoid showing the same lead clip on consecutive visits whenever another light clip exists.
+    let previous='';
+    try{previous=localStorage.getItem(LAST_LEAD_VIDEO_KEY)||'';}catch{}
+    if(ordered.length>1&&ordered[0].url===previous){
+      const alternate=ordered.findIndex((video,index)=>index>0&&index<4&&video.url!==previous);
+      if(alternate>0)[ordered[0],ordered[alternate]]=[ordered[alternate],ordered[0]];
+    }
+    if(ordered.length){try{localStorage.setItem(LAST_LEAD_VIDEO_KEY,ordered[0].url);}catch{}}
+    return ordered;
+  }
   async function loadVideos(){
     try{
       const r=await fetch('/videos.json?v=5',{cache:'no-store'});if(!r.ok)throw new Error('Video catalogue unavailable ('+r.status+').');
       const rows=await r.json();if(!Array.isArray(rows))throw new Error('Video catalogue is invalid.');
-      state.videos=rows.filter(x=>x&&typeof x.url==='string'&&x.url.startsWith('/')&&/\.(mp4|webm|mov|m4v)$/i.test(x.url));
+      state.videos=shuffleVideosLightweightFirst(rows.filter(x=>x&&typeof x.url==='string'&&x.url.startsWith('/')&&/\.(mp4|webm|mov|m4v)$/i.test(x.url)));
     }catch(e){state.notice=e.message;state.videos=[]}
   }
   async function loadHomes(force){
@@ -349,12 +384,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       return out;
     }
     if(page==='live'){
-      posts.forEach(p=>out.push({type:'post',v:p}));
       videos.forEach((v,i)=>{
         out.push({type:'video',v:v});
         if(i%4===2&&homes.length)out.push({type:'home',v:homes[(i/4|0)%homes.length]});
         if(i%5===3&&flights.length)out.push({type:'flight',v:flights[(i/5|0)%flights.length],i:i});
+        // Keep the first three shuffled clips at the top of a fresh visit.
+        if(i===2)posts.forEach(p=>out.push({type:'post',v:p}));
       });
+      if(videos.length<3)posts.forEach(p=>out.push({type:'post',v:p}));
       if(state.liveError)out.unshift({type:'notice',text:'Live flight board unavailable: '+state.liveError,action:'retry-live'});
       if(!out.length)out.push({type:'notice',text:'The Songa travel feed is ready for its first moments.'});
       return out;
@@ -428,6 +465,23 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='my-flights'&&state.user&&!state.watchesLoaded)loadWatches();
     return renderFeed();
   }
+  function discoveryRail(){
+    const icons={
+      flight:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 16 20-5-8-3-3-6-2 1 2 7-6 2-2-2-2 1 3 5Z"/></svg>',
+      stay:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg>',
+      rental:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/><path d="M16 6V4h3v5"/></svg>',
+      claim:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="m8 3 1.5 2"/><path d="m16 3-1.5 2"/></svg>'
+    };
+    const items=[
+      ['quick-flight','flight','Search flight','Live status & timings'],
+      ['quick-stay','stay','Next Stay','Find your next place'],
+      ['quick-planb','rental','Plan B Rentals','Explore partner stays'],
+      ['quick-compensation','claim','Flight compensation','Check delay support']
+    ];
+    return '<nav class="sg-discovery-rail" aria-label="Quick travel tools">'+items.map(([action,icon,title,description])=>
+      '<button type="button" class="sg-discovery-item" data-action="'+action+'"><span class="sg-discovery-icon">'+icons[icon]+'</span><span class="sg-discovery-copy"><b>'+title+'</b><small>'+description+'</small></span><span class="sg-discovery-arrow" aria-hidden="true">↗</span></button>'
+    ).join('')+'</nav>';
+  }
   function shell(){
     const tabs=[['live','Live','/'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
     const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['homes','Homes','/homes'],['host','Host','/host']];
@@ -435,6 +489,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
       '<div class="sg-header-user">'+(state.user?'<button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
+      discoveryRail()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main">'+pageContent()+'</main>'+
       '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
@@ -738,7 +793,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='google-auth')await startGoogleOAuth();
       else if(kind==='toggle-sound'){
         state.soundEnabled=!state.soundEnabled;
-        Array.from(document.querySelectorAll('.sg-video')).forEach(v=>{v.muted=!state.soundEnabled;});
+        Array.from(document.querySelectorAll('.sg-video')).forEach(v=>{v.muted=!state.soundEnabled;if(state.soundEnabled)v.volume=1;});
         Array.from(document.querySelectorAll('.sg-sound-toggle')).forEach(b=>{b.textContent=state.soundEnabled?'◖ Sound on':'◖ Sound off';b.setAttribute('aria-pressed',String(state.soundEnabled));b.setAttribute('aria-label',state.soundEnabled?'Mute video sound':'Enable video sound');});
         if(state.soundEnabled){
           const active=Array.from(document.querySelectorAll('.sg-video')).find(v=>{const r=v.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0;});
@@ -747,6 +802,27 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       }
       else if(kind==='clear-ai'){state.aiQuery='';state.aiAnswer='';state.aiError='';state.aiProvider='';state.aiModel='';render();}
       else if(kind==='profile')navigate('profile','/profile');
+      else if(kind==='quick-flight'){
+        const input=$('#sg-search-input');if(input){input.placeholder='Enter a flight number, e.g. KQ100';input.focus();}
+        notify('Search live flight status, delays and timings above.');
+      }
+      else if(kind==='quick-stay'){
+        navigate('homes','/homes');
+        const input=$('#sg-search-input');if(input){input.placeholder='Find a stay by destination or area';input.focus();}
+      }
+      else if(kind==='quick-planb'){
+        const raw=String(CONFIG.planBHomesUrl||'').trim(),partner=raw?safeUrl(raw):'#';
+        if(partner!=='#')window.open(partner,'_blank','noopener,noreferrer');
+        else{navigate('homes','/homes');notify('Explore SongaHomes. The Plan B partner link is not configured yet.',true);}
+      }
+      else if(kind==='quick-compensation'){
+        const raw=String(CONFIG.airhelpUrl||'').trim(),partner=raw?safeUrl(raw):'#';
+        if(partner!=='#')window.open(partner,'_blank','noopener,noreferrer');
+        else{
+          if(READY)await askSongaAI('What compensation, refunds or practical assistance may be available for a delayed or cancelled flight, and what flight and journey details do you need to assess the situation?');
+          else{const input=$('#sg-search-input');if(input){input.placeholder='Enter your delayed flight, e.g. KQ100';input.focus();}notify('Enter your delayed flight above to review its disruption status.');}
+        }
+      }
       else if(kind==='post')postModal();
       else if(kind==='close-modal')$('#sg-modal').innerHTML='';
       else if(kind==='close-flight-results'){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';}

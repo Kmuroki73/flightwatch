@@ -130,3 +130,37 @@
   }
   .sg-feed .sg-overlay{max-height:32%;padding:12px 70px 14px 13px}
 }
+
+/* Compact, swipeable travel-tool rail directly beneath the main search desk. */
+.sg-discovery-rail{
+  display:flex;align-items:stretch;gap:8px;width:min(100%,1240px);
+  margin:7px auto 0;padding:0 18px 5px;overflow-x:auto;
+  scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity
+}
+.sg-discovery-rail::-webkit-scrollbar{display:none}
+.sg-discovery-item{
+  display:flex;align-items:center;gap:9px;flex:1 0 0;min-width:190px;max-width:290px;height:48px;
+  padding:6px 10px;border:1px solid rgba(255,255,255,.065);border-radius:13px;
+  background:linear-gradient(120deg,rgba(19,31,45,.96),rgba(12,20,30,.96));
+  text-align:left;scroll-snap-align:start;transition:transform .18s ease,border-color .18s ease,background .18s ease
+}
+.sg-discovery-item:hover,.sg-discovery-item:focus-visible{
+  transform:translateY(-1px);border-color:rgba(244,123,32,.42);background:linear-gradient(120deg,rgba(33,39,47,.98),rgba(16,26,38,.98));outline:none
+}
+.sg-discovery-icon{
+  display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:10px;
+  color:#ffb477;background:rgba(244,123,32,.13)
+}
+.sg-discovery-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sg-discovery-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.sg-discovery-copy b{overflow:hidden;color:#f6f7f8;font:700 10px var(--display);white-space:nowrap;text-overflow:ellipsis}
+.sg-discovery-copy small{overflow:hidden;color:#94a4b4;font-size:8px;white-space:nowrap;text-overflow:ellipsis}
+.sg-discovery-arrow{flex:none;color:#f3a66e;font-size:15px;line-height:1}
+@media(max-width:760px){
+  .sg-discovery-rail{width:100%;gap:7px;margin-top:5px;padding:0 12px 5px}
+  .sg-discovery-item{flex:0 0 min(72vw,225px);min-width:0;height:46px;padding:5px 9px}
+  .sg-discovery-icon{width:29px;height:29px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sg-discovery-item{transition:none}
+}
