@@ -178,7 +178,7 @@ if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.
 for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','flightSearchOverlay','watch-search-flight','songa_homes','songa_social_posts','whatsapp-link','IntersectionObserver']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
 }
-for (const marker of ['.sg-feed{','display:flex;flex-direction:column','width:100%','sg-flight-search-dialog','sg-disruption-notice','scroll-snap-type:y mandatory','.sg-overlay{','height:calc(100svh - 130px)']) {
+for (const marker of ['.sg-feed{','display:flex;flex-direction:column','align-items:center','width:min(100%,430px','aspect-ratio:9/16','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{']) {
   if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
 }
 if (!Array.isArray(builtVideos) || builtVideos.length === 0) smokeErrors.push('No video assets were catalogued from public/.');
@@ -208,7 +208,7 @@ if (smokeErrors.length) {
   console.error('Songa 5.0 release checks failed:\n' + smokeErrors.join('\n'));
   process.exit(1);
 }
-console.log('Songa 5.0 build checks passed: full-width video feed, in-place flight search results, mobile feed and ' + builtVideos.length + ' media assets in smallest-first order.');
+console.log('Songa 5.0 build checks passed: centered 9:16 portrait video feed, in-place flight search results and ' + builtVideos.length + ' media assets in smallest-first order.');
 console.log('Cloudflare Pages release identity: branch=' + (process.env.CF_PAGES_BRANCH || 'unknown') + ' commit=' + (process.env.CF_PAGES_COMMIT_SHA || 'unknown'));
 
 console.log(`Songa 5.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
