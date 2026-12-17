@@ -365,3 +365,15 @@
 .sg-host-enquiry select{max-width:150px;padding:7px 9px;border:1px solid #ffffff20;border-radius:8px;background:#101b27;color:#fff}
 .sg-whatsapp-cta{display:inline-flex;align-items:center;justify-content:center;margin:8px 0 14px;padding:11px 14px;border-radius:10px;background:#173b2c;color:#c9f7dc;font-size:11px;font-weight:800}
 @media(max-width:600px){.sg-host-enquiry label{align-items:flex-start;flex-direction:column}.sg-host-row-actions button{padding:8px 10px}}
+
+.sg-host-optional{margin:8px 0;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#ffffff05}
+.sg-host-optional summary{cursor:pointer;color:#f3b17f;font-size:11px;font-weight:700}
+.sg-host-optional[open] summary{margin-bottom:12px}
+.sg-host-optional label{display:block;margin:9px 0}
+.sg-host-optional input,.sg-host-optional select{width:100%}
+.sg-action-rail{gap:8px}
+.sg-action-rail button{min-width:52px}
+.sg-action-rail button span{font-size:9px}
+.sg-host-layout{grid-template-columns:minmax(0,1fr)}
+.sg-host-layout>.sg-host-listings{grid-column:auto}
+.sg-host-layout>.sg-panel{padding:clamp(15px,2vw,22px)}
