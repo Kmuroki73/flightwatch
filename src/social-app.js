@@ -725,11 +725,9 @@
   async function repostMedia(key){
     if(!state.user){loginModal();notify('Sign in to repost a moment.');return}
     const source=mediaSourceForKey(key);if(!source)throw new Error('Reposts are available for traveller videos and posts.');
-    const prior=await rest('songa_social_reposts','select=media_key&media_key=eq.'+encodeURIComponent(key)+'&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
-    if(prior.length){notify('You have already reposted this moment.');return}
     const mediaUrl=new URL(source.url,location.origin).href;
     await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:'Reposted by '+accountName()+'.',post_type:source.post_type||'travel',moment_type:'repost',media_type:source.media_type||'video',media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
-    await rest('songa_social_reposts','',{method:'POST',body:{media_key:key,user_id:state.user.id}});
+    await rest('songa_social_reposts','on_conflict=media_key,user_id',{method:'POST',body:{media_key:key,user_id:state.user.id},prefer:'resolution=ignore-duplicates,return=minimal'});
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
   function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
