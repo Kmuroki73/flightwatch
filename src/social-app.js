@@ -198,7 +198,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{
       const r=await fetch('/videos.json?v=5',{cache:'no-store'});if(!r.ok)throw new Error('Video catalogue unavailable ('+r.status+').');
       const rows=await r.json();if(!Array.isArray(rows))throw new Error('Video catalogue is invalid.');
-      state.videos=shuffleVideosLightweightFirst(rows.filter(x=>x&&typeof x.url==='string'&&x.url.startsWith('/')&&/\.(mp4|webm|mov|m4v)$/i.test(x.url));
+      state.videos=shuffleVideosLightweightFirst(rows.filter(x=>x&&typeof x.url==='string'&&x.url.startsWith('/')&&/\.(mp4|webm|mov|m4v)$/i.test(x.url)));
     }catch(e){state.notice=e.message;state.videos=[]}
   }
   async function loadHomes(force){
