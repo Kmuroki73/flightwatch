@@ -444,3 +444,10 @@
 .sg-jetlag-glyph{color:#ffad68;font-size:18px}
 .sg-jetlag-item small{display:block;margin-top:5px;color:#8293a5;font-size:9px}
 @media(max-width:640px){.sg-jetlag-button{padding:7px 9px;margin-right:4px;font-size:9px}.sg-header-user{gap:4px}}
+
+.sg-boot{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:12px;background:radial-gradient(ellipse at 50% 38%,#142b43 0%,#09121e 42%,#05080d 78%);color:#fff}
+.sg-boot-plane{width:92px;height:92px;display:grid;place-items:center;border-radius:28px;background:linear-gradient(145deg,#182f48,#09121c);box-shadow:0 24px 80px #0009,0 0 55px #f47b2033;animation:jetlagFloat 3.8s ease-in-out infinite}
+.sg-boot-plane img{width:74px;height:74px;object-fit:contain}
+.sg-boot>b{font:700 20px 'Space Grotesk',sans-serif;letter-spacing:-1px}
+.sg-boot>b span{color:#f47b20}
+.sg-boot>i{color:#a9bbcc;font:500 9px 'DM Mono',monospace;letter-spacing:1.8px;text-transform:uppercase}
