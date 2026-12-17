@@ -3,7 +3,7 @@ const xmlEscape = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
 }[char]));
 
 export async function onRequest(context) {
-  const base = String(context.env.SUPABASE_URL || '').replace(/\/$/, '');
+  const base = String(context.env.SUPABASE_URL || context.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
   const key = context.env.SUPABASE_ANON_KEY || context.env.VITE_SUPABASE_ANON_KEY || '';
   const fallback = await context.next();
   if (!base || !key) return fallback;
