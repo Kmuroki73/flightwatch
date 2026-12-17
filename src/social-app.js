@@ -208,7 +208,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.homesLoaded=true;
     if(!READY)return;
     try{
-      state.homes=await rest('songa_homes','select=id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,price_note,rental_period,bedrooms,bathrooms,max_guests,amenities,host_display_name,contact_phone,whatsapp_number,slug,is_featured,listing_source,partner_listing_url,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=100');
+      state.homes=await rest('songa_homes','select=id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,host_display_name,contact_phone,whatsapp_number,slug,is_featured,listing_source,partner_listing_url,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=100');
       await loadHomeReviews();
     }catch(e){state.notice=e.message}
   }
