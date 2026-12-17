@@ -35,7 +35,7 @@ for(const marker of ['songa_homes_admins','songa_is_homes_admin','songa_homes_en
 const reviewsSql=await readFile(path.join(ROOT,'supabase/migrations/20261217000100_songa_v40_home_reviews.sql'),'utf8');
 if(/\\b(drop\\s+table|truncate\\s+table|delete\\s+from)\\b/i.test(reviewsSql)) errors.push('Songa guest review migration contains a destructive table operation.');
 for(const marker of ['songa_home_reviews','songa_home_reviews_public_read','songa_home_reviews_read_own','songa_home_reviews_admin_update','songa_home_reviews_enforce_moderation']) if(!reviewsSql.includes(marker)) errors.push('Missing Songa guest review control: '+marker);
-if(!app.includes('data-form=\'home-review\'')||!app.includes('submitHomeReview')||!app.includes('renderHomeReviews')) errors.push('Missing SongaHomes moderated review interface.');
+if(!app.includes('data-form=\"home-review\"')||!app.includes('submitHomeReview')||!app.includes('renderHomeReviews')) errors.push('Missing SongaHomes moderated review interface.');
 const publicConfig=await readFile(path.join(ROOT,'public/config.js'),'utf8');
 for(const secret of ['SUPABASE_SERVICE_ROLE_KEY','AEROAPI_API_KEY','GROQ_API_KEY','GEMINI_API_KEY','TWILIO_AUTH_TOKEN','PAYPAL_CLIENT_SECRET']) if(publicConfig.includes(secret))errors.push(`Server secret must not appear in public config: ${secret}`);
 if(errors.length){console.error(errors.join('\n'));process.exit(1);}
