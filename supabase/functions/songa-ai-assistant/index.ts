@@ -338,7 +338,7 @@ async function searchFlight(flightNumber: string, travelDate: string | null): Pr
     return { error: "invalid_flight_number", message: "Please provide a valid airline flight number such as KQ100." };
   }
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return { error: "not_configured", message: "The Songa flight search connection is not configured." };
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/flightaware`, {
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/flight-search`, {
     method: "POST",
     headers: { "Authorization": `Bearer ${SERVICE_ROLE_KEY}`, "apikey": SERVICE_ROLE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({ flightNumber: ident, ...(travelDate && /^\d{4}-\d{2}-\d{2}$/.test(travelDate) ? { travelDate } : {}) }),
