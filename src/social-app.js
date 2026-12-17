@@ -709,19 +709,25 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.user=data;notify('Your host profile has been saved.');render();
   }
   async function uploadHomeMedia(homeId,files){
-    const out=[];
-    for(let i=0;i<files.length;i++){
-      const f=files[i],isVideo=f.type.startsWith('video/');
-      if(isVideo&&!['video/mp4','video/webm'].includes(f.type))throw new Error('Home videos must be MP4 or WebM.');
-      if(!isVideo&&!['image/jpeg','image/png','image/webp'].includes(f.type))throw new Error('Use JPEG, PNG, WebP, MP4 or WebM files.');
-      if(f.size>(isVideo?50:8)*1024*1024)throw new Error((isVideo?'Video':'Photo')+' is too large.');
-      const ext=f.type==='image/jpeg'?'jpg':f.type==='image/png'?'png':f.type==='image/webp'?'webp':f.type==='video/webm'?'webm':'mp4';
-      const path=state.user.id+'/'+homeId+'/'+Date.now()+'-'+i+'.'+ext;
-      const r=await fetch(BASE+'/storage/v1/object/songa-homes/'+path,{method:'POST',headers:authHeaders({'x-upsert':'false','Content-Type':f.type}),body:f});
-      const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d&&d.message||'Media upload failed. Video uploads need the Songa media migration.');
-      out.push({home_id:homeId,storage_path:path,public_url:BASE+'/storage/v1/object/public/songa-homes/'+path,sort_order:i});
+    const out=[],uploaded=[];
+    try{
+      for(let i=0;i<files.length;i++){
+        const f=files[i],isVideo=f.type.startsWith('video/');
+        if(isVideo&&!['video/mp4','video/webm'].includes(f.type))throw new Error('Home videos must be MP4 or WebM.');
+        if(!isVideo&&!['image/jpeg','image/png','image/webp'].includes(f.type))throw new Error('Use JPEG, PNG, WebP, MP4 or WebM files.');
+        if(f.size>(isVideo?50:8)*1024*1024)throw new Error((isVideo?'Video':'Photo')+' is too large.');
+        const ext=f.type==='image/jpeg'?'jpg':f.type==='image/png'?'png':f.type==='image/webp'?'webp':f.type==='video/webm'?'webm':'mp4';
+        const path=state.user.id+'/'+homeId+'/'+Date.now()+'-'+i+'.'+ext;
+        const r=await fetch(BASE+'/storage/v1/object/songa-homes/'+path,{method:'POST',headers:authHeaders({'x-upsert':'false','Content-Type':f.type}),body:f});
+        const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d&&d.message||'Media upload failed. Check the Songa Homes storage bucket and its video limits.');
+        uploaded.push(path);
+        out.push({home_id:homeId,storage_path:path,public_url:BASE+'/storage/v1/object/public/songa-homes/'+path,sort_order:i});
+      }
+      if(out.length)await rest('songa_home_images','',{method:'POST',body:out,prefer:'return=minimal'});
+    }catch(err){
+      if(uploaded.length)await fetch(BASE+'/storage/v1/object/songa-homes',{method:'DELETE',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({prefixes:uploaded})}).catch(()=>{});
+      throw err;
     }
-    if(out.length)await rest('songa_home_images','',{method:'POST',body:out,prefer:'return=minimal'});
   }
   async function approveHome(id){
     if(!state.isHomesAdmin)throw new Error('Only an authorised Songa Homes admin can approve listings.');
@@ -1004,9 +1010,19 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const fd=new FormData(f);await rest('songa_home_enquiries','',{method:'POST',body:{property_id:f.dataset.id,user_id:state.user?.id||null,sender_name:String(fd.get('name')||''),sender_email:String(fd.get('email')||''),sender_phone:String(fd.get('phone')||''),message:String(fd.get('message')||''),enquiry_source:'songa-homes'}});
         $('#sg-modal').innerHTML='';notify('Your enquiry has been sent to the host.');
       }
-    }catch(err){notify(err.message||'That action could not be completed.',true);const m=$('#sg-auth-message')||$('#sg-post-message')||$('#sg-host-msg');if(m)m.textContent=err.message||'That action could not be completed.'}
+    }catch(err){notify(err.message||'That action could not be completed.',true);const m=$('#sg-auth-message')||$('#sg-post-message')||$('#sg-host-msg')||$('#sg-host-profile-msg');if(m)m.textContent=err.message||'That action could not be completed.'}
     finally{const b=f.querySelector('button[type=submit]');if(b)b.disabled=false}
   }
+  async function updateHostEnquiryStatus(id,status){
+    if(!['new','contacted','qualified','closed'].includes(status))throw new Error('Invalid enquiry status.');
+    await rest('songa_home_enquiries','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status}});
+    const item=state.hostEnquiries.find(x=>String(x.id)===String(id));if(item)item.status=status;
+    notify('Enquiry status updated.');
+  }
+  document.addEventListener('change',e=>{
+    const sel=e.target.closest('[data-enquiry-status]');if(!sel)return;
+    updateHostEnquiryStatus(sel.dataset.enquiryStatus,sel.value).catch(err=>notify(err.message||'Could not update enquiry.',true));
+  });
   async function savePreferences(form){
     if(!state.user||!state.session?.access_token)throw new Error('Sign in to save your travel preferences.');
     const airport=String(new FormData(form).get('home_airport')||'').trim().toUpperCase();
