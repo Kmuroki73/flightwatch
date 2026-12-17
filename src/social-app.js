@@ -30,11 +30,12 @@
   function accountName(){
     if(!state.user)return 'Traveller';
     const meta=state.user.user_metadata||{};
+    const identity=(state.user.identities||[]).map(x=>x.identity_data||{}).find(x=>x.full_name||x.name||x.given_name)||{};
     const emailPrefix=String(state.user.email||'').split('@')[0]||'Traveller';
-    const inferred=/^owen/i.test(emailPrefix)?'Owen':emailPrefix;
-    const raw=meta.full_name||meta.name||meta.given_name||meta.first_name||inferred;
-    const first=String(raw).replace(/[._-]+/g,' ').trim().split(/\s+/)[0]||'Traveller';
-    return first.charAt(0).toUpperCase()+first.slice(1);
+    const raw=meta.full_name||meta.name||meta.display_name||meta.nickname||
+      identity.full_name||identity.name||identity.given_name||meta.given_name||meta.first_name||emailPrefix;
+    const name=String(raw).replace(/[._-]+/g,' ').replace(/\s+/g,' ').trim()||'Traveller';
+    return name.split(' ').map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join(' ');
   }
   function greeting(){const h=new Date().getHours();return (h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', '+accountName()}
   function keyFor(kind,id){return kind+':'+String(id||'unknown')}
@@ -759,10 +760,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!data.access_token){const m=$('#sg-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in.';return}
     state.user=data.user||state.session?.user||null;
     if(!state.user)await loadUser();
-    state.homeAirport=String(state.user?.user_metadata?.home_airport||state.homeAirport||'').toUpperCase();
+    if(!state.user)throw new Error('Your sign-in completed, but Songa could not load your account profile. Please refresh and try again.');
+    state.homeAirport=String(state.user.user_metadata?.home_airport||state.homeAirport||'').toUpperCase();
     if(state.homeAirport)localStorage.setItem('songa-home-airport',state.homeAirport);
-    await Promise.all([loadWatches(),loadHomes(true),loadHostHomes(),loadEngagement()]);
-    $('#sg-modal').innerHTML='';notify('Welcome to Songa, '+accountName()+'.');render();
+    // Update the header immediately after authentication; profile and feed requests must not
+    // keep the old Sign in button visible while slower account data loads.
+    $('#sg-modal').innerHTML='';
+    notify('Welcome to Songa, '+accountName()+'.');
+    render();
+    await Promise.allSettled([loadWatches(),loadHomes(true),loadHostHomes(),loadEngagement()]);
+    render();
   }
   async function submitWhatsApp(form){
     const fd=new FormData(form);
