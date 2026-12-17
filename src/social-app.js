@@ -9,6 +9,8 @@
     planBHomesUrl:'', airhelpUrl:'', supportWhatsApp:'', ga4MeasurementId:''
   }, window.SONGA_CONFIG || {});
   const BASE = String(CONFIG.supabaseUrl || '').replace(/\/$/,'');
+  // Production auth always returns to the Cloudflare-hosted canonical domain.
+  const APP_REDIRECT_URL = 'https://songa.co.ke/';
   const ANON = CONFIG.supabaseAnonKey || '';
   const READY = Boolean(BASE && ANON);
   const SESSION_KEY = 'songa-v40-session';
@@ -111,7 +113,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const url=new URL(BASE+'/auth/v1/authorize');
     url.searchParams.set('provider','google');
     // Use the stable site root so the callback stays inside the Supabase redirect allow-list.
-    url.searchParams.set('redirect_to',location.origin+'/');
+    url.searchParams.set('redirect_to',APP_REDIRECT_URL);
     url.searchParams.set('code_challenge',challenge);
     url.searchParams.set('code_challenge_method','s256');
     location.assign(url.toString());
@@ -698,7 +700,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function submitAuth(form){
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
     const mode=state.loginMode;
-    const data=await auth(mode==='signup'?'signup?redirect_to='+encodeURIComponent(location.origin+'/'): 'token?grant_type=password',{email:email,password:password});
+    const data=await auth(mode==='signup'?'signup?redirect_to='+encodeURIComponent(APP_REDIRECT_URL): 'token?grant_type=password',{email:email,password:password});
     if(!data.access_token){const m=$('#sg-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in.';return}
     state.user=data.user||state.session?.user||null;
     if(!state.user)await loadUser();
