@@ -429,16 +429,16 @@
     if(!READY){notify('Flight search needs the existing Songa Supabase connection.',true);return}
     state.page='flights';state.route='/flights';state.searchFlights=[];state.flightSearchError='';
     history.pushState({},'','/flights');state.loading=true;render();
-    try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:number,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';history.pushState({},'','/flights');notify(state.searchFlights.length?'Flight details loaded from FlightAware AeroAPI.':'No provider flights matched '+number+'.');}
-    catch(e){state.searchFlights=[];notify(e.message,true)}
+    try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:number,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';notify(state.searchFlights.length?'Flight details loaded from FlightAware AeroAPI.':'No provider flights matched '+number+'.');}
+    catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Flight search failed.';notify('Flight search failed: '+state.flightSearchError,true)}
     finally{state.loading=false;render()}
   }
   async function searchAirport(code,direction){
     if(!READY){notify('Airport search needs the existing Songa Supabase connection.',true);return}
     state.page='flights';state.route='/flights';state.searchFlights=[];state.flightSearchError='';
     history.pushState({},'','/flights');state.loading=true;render();
-    try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:code,direction:direction,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';history.pushState({},'','/flights');notify(state.searchFlights.length?state.searchFlights.length+' airport records loaded.':'No matching airport records were returned.')}
-    catch(e){state.searchFlights=[];notify(e.message,true)}
+    try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:code,direction:direction,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';notify(state.searchFlights.length?state.searchFlights.length+' airport records loaded.':'No matching airport records were returned.')}
+    catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Airport board request failed.';notify('Airport search failed: '+state.flightSearchError,true)}
     finally{state.loading=false;render()}
   }
   async function addWatch(f){
@@ -506,10 +506,16 @@
     const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':file.type==='image/webp'?'webp':file.type==='video/webm'?'webm':'mp4';
     const path=state.user.id+'/'+Date.now()+'.'+ext;
     const up=await fetch(BASE+'/storage/v1/object/songa-social-media/'+path,{method:'POST',headers:authHeaders({'x-upsert':'false','Content-Type':file.type}),body:file});
-    if(!up.ok)throw new Error('Community media upload failed. Apply the Songa 5.0 media migration and try again.');
+    if(!up.ok)throw new Error('Community media upload failed. Apply the Songa social-media migration and try again.');
     const url=BASE+'/storage/v1/object/public/songa-social-media/'+path;
-    await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:String(fd.get('title')||'').trim(),caption:String(fd.get('caption')||'').trim(),post_type:String(fd.get('post_type')||'travel'),media_type:file.type.startsWith('video/')?'video':'image',media_url:url,status:'published',visibility:'public'}});
-    await loadPosts(true);notify('Your moment is now in the Songa feed.');render();
+    const momentType=String(fd.get('moment_type')||'travel');
+    const postType=momentType==='stay-request'?'stay':'travel';
+    await rest('songa_social_posts','',{method:'POST',body:{
+      owner_id:state.user.id,title:String(fd.get('title')||'').trim(),caption:String(fd.get('caption')||'').trim(),
+      post_type:postType,moment_type:momentType,destination:String(fd.get('destination')||'').trim()||null,
+      media_type:file.type.startsWith('video/')?'video':'image',media_url:url,status:'published',visibility:'public'
+    }});
+    await loadPosts(true);await loadEngagement();notify('Your moment is now in the Songa feed.');render();
   }
   async function contactHome(id){
     const h=state.homes.find(x=>String(x.id)===String(id));if(!h){notify('This stay is no longer available.',true);return}
@@ -669,6 +675,11 @@
     if(key.startsWith('post:')){
       const id=key.slice(5),p=state.posts.find(x=>String(x.id)===id);
       return p?{title:p.title,url:p.media_url,media_type:p.media_type,post_type:p.post_type}:null;
+    }
+    if(key.startsWith('flight:')){
+      const id=key.slice(7),f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===id);
+      const v=state.videos.find(x=>x.category==='flight')||state.videos[0];
+      return f&&v?{title:(f.flightNumber||'Flight')+' · '+f.origin.code+' → '+f.destination.code,url:v.url,media_type:'video',post_type:'travel'}:null;
     }
     return null;
   }
