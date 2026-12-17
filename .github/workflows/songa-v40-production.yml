@@ -75,6 +75,8 @@ jobs:
             [[ -z "$audio_codec" || "$audio_codec" == "aac" ]] || { echo "Unsupported output audio encoding: $file"; exit 1; }
           done
           if [[ "$changed" == "0" ]]; then echo "No MP4 assets found under public/"; fi
+      - name: Test audio tracks and signal levels in every video
+        run: node scripts/audio-audit.mjs
       - name: Generate media manifest and commit browser-ready originals for Cloudflare
         shell: bash
         run: |
@@ -100,5 +102,6 @@ jobs:
           path: |
             dist/
             .songa-build/video-audit.txt
+            .songa-build/audio-audit.txt
           if-no-files-found: error
           retention-days: 14
