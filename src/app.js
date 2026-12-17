@@ -108,7 +108,7 @@ async function authRequest(path, body) {
   return data;
 }
 const GOOGLE_PKCE_KEY='songa-google-pkce-verifier';
-function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}
+function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
 function cleanOAuthCallbackUrl(){
   const url=new URL(location.href);
   ['code','error','error_description','error_code','state'].forEach(k=>url.searchParams.delete(k));
@@ -133,7 +133,7 @@ async function completeGoogleOAuth(){
   const url=new URL(location.href);
   const code=url.searchParams.get('code');
   const authError=url.searchParams.get('error_description')||url.searchParams.get('error');
-  if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(decodeURIComponent(authError.replace(/\\+/g,' ')));}
+  if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(authError);}
   if(!code)return false;
   const verifier=sessionStorage.getItem(GOOGLE_PKCE_KEY);
   if(!verifier){cleanOAuthCallbackUrl();throw new Error('Google sign-in expired. Please start again.');}
