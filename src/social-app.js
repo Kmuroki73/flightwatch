@@ -416,7 +416,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function filteredHomes(){
     let list=state.homes.slice();
     const q=String(state.homeQuery||'').trim().toLowerCase();
-    if(q)list=list.filter(h=>[h.title,h.description,h.city,h.country,h.county,h.neighborhood,h.property_type].join(' ').toLowerCase().includes(q));
+    if(q){const terms=q.split(/[\s,;]+/).filter(Boolean);list=list.filter(h=>{
+      const hay=[h.title,h.description,h.city,h.country,h.county,h.neighborhood,h.property_type,h.host_display_name,h.address,...(Array.isArray(h.amenities)?h.amenities:[])].join(' ').toLowerCase();
+      return terms.every(term=>hay.includes(term));
+    });}
     if(state.homeBudget!=null)list=list.filter(h=>String(h.currency||'KES').toUpperCase()===state.homeCurrency&&Number(h.nightly_rate||0)<=state.homeBudget);
     if(state.homeGuests!=null)list=list.filter(h=>Number(h.max_guests||0)>=state.homeGuests);
     return list;
@@ -522,21 +525,30 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div id="sg-flight-results">'+flightSearchOverlay()+'</div><div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
-    if(!state.user)return '<section class="sg-panel sg-login-required"><h2>Become a Songa host</h2><p>Sign in to list a home, apartment, camp or short stay. Add photos and videos to make your property stand out.</p><button class="sg-primary" data-action="login">Sign in / Create account</button></section>';
-    return '<section class="sg-host-layout"><div class="sg-panel"><div class="sg-panel-head"><span>HOST STUDIO</span><h2>Post your stay</h2><p>One listing, real media, direct traveller enquiries.</p></div>'+
-      '<form id="sg-host-form" class="sg-form"><label>Property name<input name="title" required minlength="4" maxlength="120" placeholder="Nashipai Mara Camp"></label>'+
-      '<label>Short description<textarea name="description" required minlength="20" maxlength="5000" placeholder="Describe the stay and its setting"></textarea></label>'+
-      '<div class="sg-form-grid"><label>City / area<input name="city" required placeholder="Tsavo, Narok, Nairobi"></label><label>Country<input name="country" required value="Kenya"></label></div>'+
-      '<div class="sg-form-grid"><label>Property type<select name="property_type"><option>Holiday home</option><option>Safari camp</option><option>Villa</option><option>Apartment</option><option>Furnished apartment</option><option>Guest house</option><option>Hotel</option><option>Other</option></select></label>'+
-      '<label>Nightly / period price<input name="nightly_rate" type="number" min="1" required placeholder="2000"></label></div>'+
-      '<div class="sg-form-grid"><label>Currency<select name="currency"><option>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Guests<input name="max_guests" type="number" min="1" max="50" value="2"></label></div>'+
-      '<label>Amenities<input name="amenities" placeholder="Wi-Fi, pool, breakfast, parking"></label>'+
-      '<label>Photos and videos<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required></label><small class="sg-upload-note">Up to 8 media files. Photos up to 8 MB, videos up to 50 MB each. Video uploads require the Songa media storage migration.</small>'+
-      '<button class="sg-primary" type="submit">Submit listing for review</button><p id="sg-host-msg" class="sg-form-message"></p></form></div>'+
-      '<div class="sg-panel"><div class="sg-panel-head"><span>YOUR LISTINGS</span><h2>Host posts</h2></div><div id="sg-host-list">'+(state.hostHomes.length?state.hostHomes.map(hostMini).join(''):'<p class="sg-muted">Your listings will appear here.</p>')+'</div>'+
+    if(!state.user)return '<section class="sg-host-hero"><div class="sg-host-hero-copy"><span class="sg-host-kicker">SONGA HOSTS · YOUR PLACE, MORE VISIBILITY</span><h1>Turn your space into someone’s next great journey.</h1><p>List your Airbnb, holiday home, villa, apartment, guest house or safari stay. Reach travellers discovering flights, destinations and places to stay on Songa.</p><div class="sg-host-benefits"><span>✓ Free host listing</span><span>✓ Photos and full-width videos</span><span>✓ Direct guest enquiries</span><span>✓ Manage multiple properties</span></div><button class="sg-primary" data-action="host-signup">Create your host account ↗</button><button class="sg-link-button" data-action="login">Already have a Songa account? Sign in</button></div><div class="sg-host-hero-art"><span>⌂</span><b>YOUR STAY.</b><small>DISCOVERED ON SONGA.</small></div></section>';
+    const meta=state.user.user_metadata||{};
+    return '<section class="sg-host-welcome"><div><span class="sg-host-kicker">HOST STUDIO</span><h1>Welcome, '+esc(accountName())+'.</h1><p>Complete your host details, then add your first property. You can manage multiple stays here.</p></div><span class="sg-host-status">HOST ACCOUNT</span></section>'+
+      '<section class="sg-host-layout"><div class="sg-panel"><div class="sg-panel-head"><span>STEP 1 · HOST PROFILE</span><h2>Your host details</h2><p>Guests will use these details to recognise and contact you.</p></div>'+
+      '<form id="sg-host-profile-form" class="sg-form"><div class="sg-form-grid"><label>Display / contact name<input name="host_name" required maxlength="100" value="'+esc(meta.songa_host_name||accountName())+'" placeholder="Your name or business"></label><label>Phone / WhatsApp<input name="host_phone" required type="tel" maxlength="30" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254 7…"></label></div>'+
+      '<div class="sg-form-grid"><label>Host type<select name="host_type"><option value="individual"'+(meta.songa_host_type==='individual'?' selected':'')+'>Individual host</option><option value="business"'+(meta.songa_host_type==='business'?' selected':'')+'>Registered business</option><option value="property-manager"'+(meta.songa_host_type==='property-manager'?' selected':'')+'>Property manager</option></select></label><label>Business name (optional)<input name="business_name" maxlength="120" value="'+esc(meta.songa_business_name||'')+'" placeholder="Company / property brand"></label></div>'+
+      '<button class="sg-primary" type="submit">Save host details</button><p id="sg-host-profile-msg" class="sg-form-message"></p></form></div>'+
+      '<div class="sg-panel"><div class="sg-panel-head"><span>STEP 2 · YOUR PROPERTIES</span><h2>Add a stay</h2><p>Submit one property at a time. Add more whenever you are ready.</p></div>'+
+      '<form id="sg-host-form" class="sg-form"><label>Property / Airbnb name<input name="title" required minlength="4" maxlength="120" placeholder="Nashipai Mara Camp"></label>'+
+      '<label>About this stay<textarea name="description" required minlength="20" maxlength="5000" placeholder="Describe the property, its experience and what makes it special"></textarea></label>'+
+      '<div class="sg-form-grid"><label>Country<input name="country" required value="Kenya"></label><label>County / region<input name="county" placeholder="Kajiado, Narok, Taita-Taveta"></label></div>'+
+      '<div class="sg-form-grid"><label>Town / city<input name="city" required placeholder="Nairobi, Tsavo, Maasai Mara"></label><label>Neighbourhood / area<input name="neighborhood" placeholder="Rongai, Talek, Diani"></label></div>'+
+      '<label>Street / directions (optional)<input name="address" maxlength="240" placeholder="Nearby landmark or directions"></label>'+
+      '<div class="sg-form-grid"><label>Property type<select name="property_type"><option>Holiday home</option><option>Safari camp</option><option>Villa</option><option>Apartment</option><option>Furnished apartment</option><option>Guest house</option><option>Hotel</option><option>Cabin</option><option>Other</option></select></label><label>Price<input name="nightly_rate" type="number" min="1" required placeholder="2000"></label></div>'+
+      '<div class="sg-form-grid"><label>Currency<select name="currency"><option>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Price applies per<select name="rental_period"><option value="night">Night</option><option value="week">Week</option><option value="month">Month</option></select></label></div>'+
+      '<div class="sg-form-grid"><label>Bedrooms<input name="bedrooms" type="number" min="0" max="100" value="1"></label><label>Bathrooms<input name="bathrooms" type="number" min="0" max="100" value="1"></label></div>'+
+      '<div class="sg-form-grid"><label>Maximum guests<input name="max_guests" type="number" min="1" max="100" value="2"></label><label>Contact phone<input name="contact_phone" type="tel" maxlength="30" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254 7…"></label></div>'+
+      '<label>Amenities<input name="amenities" placeholder="Wi-Fi, pool, breakfast, parking, kitchen"></label>'+
+      '<label>Photos and videos<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required></label><small class="sg-upload-note">Up to 8 media files. Photos up to 8 MB, videos up to 50 MB each. The first photo/video is the cover.</small>'+
+      '<button class="sg-primary" type="submit">Submit property for review</button><p id="sg-host-msg" class="sg-form-message"></p></form></div>'+
+      '<div class="sg-panel sg-host-listings"><div class="sg-panel-head"><span>STEP 3 · HOST DASHBOARD</span><h2>Your properties</h2><p>Track your submissions and manage your growing portfolio.</p></div><div id="sg-host-list">'+(state.hostHomes.length?state.hostHomes.map(hostMini).join(''):'<p class="sg-muted">Your submitted properties will appear here.</p>')+'</div>'+
       (CONFIG.planBHomesUrl?'<a class="sg-partner-link" href="'+esc(safeUrl(CONFIG.planBHomesUrl))+'" target="_blank" rel="noopener sponsored nofollow">Plan B host partner programme ↗</a>':'')+'</div></section>';
   }
-  function hostMini(h){return '<article class="sg-host-mini"><b>'+esc(h.title)+'</b><span>'+esc(h.city||'')+' · '+esc(h.status||'draft')+'</span></article>'}
+  function hostMini(h){const s=h.status==='published'?'Live on Songa Homes':h.status==='pending_review'?'Under review':h.status==='paused'?'Paused':'Draft';return '<article class="sg-host-mini"><div><b>'+esc(h.title)+'</b><small>'+esc(h.city||'')+' · '+esc(s)+'</small></div><span>'+(h.status==='published'?'● Live':'◷ '+esc(s))+'</span></article>'}
   function profilePage(){
     if(!state.user)return '<section class="sg-panel sg-login-required"><h2>Your Songa profile</h2><p>Sign in to keep your flights, stays and travel posts together.</p><button class="sg-primary" data-action="login">Sign in</button></section>';
     const mine=state.posts.filter(p=>p.owner_id===state.user.id);
@@ -667,7 +679,17 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function loadHostHomes(){
     state.hostHomes=[];if(!state.user||!READY)return;
-    try{state.hostHomes=await rest('songa_homes','select=id,title,city,status&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50')}catch{}
+    try{state.hostHomes=await rest('songa_homes','select=id,title,city,status,available,created_at&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50')}
+    catch(e){state.hostHomesError=e.message||'Could not load host properties.'}
+  }
+  async function saveHostProfile(form){
+    if(!state.user||!state.session?.access_token)throw new Error('Sign in to save your host details.');
+    const fd=new FormData(form),name=String(fd.get('host_name')||'').trim(),phone=String(fd.get('host_phone')||'').trim();
+    if(name.length<2||phone.length<7)throw new Error('Enter your host name and a valid contact number.');
+    const meta=Object.assign({},state.user.user_metadata||{},{songa_host_name:name,songa_host_phone:phone,songa_host_type:String(fd.get('host_type')||'individual'),songa_business_name:String(fd.get('business_name')||'').trim()});
+    const r=await fetch(BASE+'/auth/v1/user',{method:'PUT',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({data:meta})});
+    const data=await r.json().catch(()=>null);if(!r.ok)throw new Error(data&&(data.msg||data.message)||'Host profile could not be saved.');
+    state.user=data;notify('Your host profile has been saved.');render();
   }
   async function uploadHomeMedia(homeId,files){
     const out=[];
@@ -690,12 +712,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!files||!files.length)throw new Error('Add at least one property photo or video.');
     const title=String(fd.get('title')||'').trim(),description=String(fd.get('description')||'').trim(),city=String(fd.get('city')||'').trim(),country=String(fd.get('country')||'Kenya').trim();
     const rate=Number(fd.get('nightly_rate'));if(title.length<4||description.length<20||!city||!Number.isFinite(rate)||rate<=0)throw new Error('Complete the property details and price.');
+    const meta=state.user.user_metadata||{};
     const row=await rest('songa_homes','',{method:'POST',body:{
-      owner_id:state.user.id,title:title,description:description,city:city,country:country,address:'',
+      owner_id:state.user.id,title:title,description:description,city:city,country:country,address:String(fd.get('address')||'').trim(),
+      county:String(fd.get('county')||'').trim()||null,neighborhood:String(fd.get('neighborhood')||'').trim()||null,
       property_type:String(fd.get('property_type')||'Holiday home'),currency:String(fd.get('currency')||'KES'),nightly_rate:rate,
-      bedrooms:0,bathrooms:0,max_guests:Number(fd.get('max_guests')||2),amenities:String(fd.get('amenities')||'').split(',').map(x=>x.trim()).filter(Boolean),
-      host_type:'individual',host_display_name:String(state.user.user_metadata&&state.user.user_metadata.full_name||state.user.email||'Songa host'),
-      contact_email:String(state.user.email||''),available:true,status:'draft',rental_period:'night',listing_source:'direct_host',
+      bedrooms:Number(fd.get('bedrooms')||0),bathrooms:Number(fd.get('bathrooms')||0),max_guests:Number(fd.get('max_guests')||2),
+      amenities:String(fd.get('amenities')||'').split(',').map(x=>x.trim()).filter(Boolean),
+      host_type:String(meta.songa_host_type||'individual'),host_display_name:String(meta.songa_host_name||accountName()),
+      contact_email:String(state.user.email||''),contact_phone:String(fd.get('contact_phone')||meta.songa_host_phone||''),
+      available:true,status:'pending_review',rental_period:String(fd.get('rental_period')||'night'),listing_source:'direct_host',
       slug:(title+'-'+city).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,6)
     }});
     if(!row[0]||!row[0].id)throw new Error('Property record was not created.');
@@ -845,6 +871,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const kind=action.dataset.action;
     try{
       if(kind==='login')loginModal();
+      else if(kind==='host-signup'){state.loginMode='signup';modal('<div class="sg-modal-kicker">BECOME A SONGA HOST</div><h2>Create your host account.</h2><p>Use your email and a password to get started.</p>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="sg-primary" type="submit">Create host account</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="login">Already registered? Sign in</button>');}
       else if(kind==='google-auth')await startGoogleOAuth();
       else if(kind==='toggle-sound'){
         state.soundEnabled=!state.soundEnabled;
@@ -917,6 +944,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(f.id==='sg-auth-form'){e.preventDefault();await submitAuth(f)}
       else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
+      else if(f.id==='sg-host-profile-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await saveHostProfile(f)}
       else if(f.id==='sg-host-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await submitHost(f)}
       else if((f.id==='sg-post-form'||f.id==='sg-community-form')){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await createSocialPost(f);if(f.id==='sg-post-form')$('#sg-modal').innerHTML=''}
       else if(f.id==='sg-wa-start'||f.id==='sg-wa-verify'||f.id==='sg-wa-prefs'){e.preventDefault();await submitWhatsApp(f)}
