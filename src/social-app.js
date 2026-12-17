@@ -65,7 +65,7 @@
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
   function pageFromPath(p){if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function today(){return new Date().toISOString().slice(0,10)}
-  function authHeaders(extra){return Object.assign({'apikey':ANON,'Authorization':'Bearer '+(state.session&&state.session.access_token||ANON),'Content-Type':'application/json'},extra||{})}
+  function authHeaders(extra){const headers=Object.assign({'apikey':ANON,'Content-Type':'application/json'},extra||{});if(state.session&&state.session.access_token)headers.Authorization='Bearer '+state.session.access_token;else if(!ANON.startsWith('sb_publishable_'))headers.Authorization='Bearer '+ANON;return headers}
   async function refreshSession(){
     if(!state.session||!state.session.refresh_token||!READY)return null;
     const r=await fetch(BASE+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:state.session.refresh_token})});
