@@ -1,4 +1,31 @@
--- Songa host workflow V52: automatically feature newly approved stays in the community feed.
+-- Songa host workflow V52: complete Homes and social publishing integration.
+-- Make the social feed compatible with text-only community updates.
+alter table public.songa_social_posts
+  alter column media_url drop not null;
+alter table public.songa_social_posts
+  drop constraint if exists songa_social_posts_media_type_check;
+alter table public.songa_social_posts
+  add constraint songa_social_posts_media_type_check
+  check (media_type in ('image','video','text'));
+
+-- Restore the property relationship now that the Homes marketplace table exists.
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'songa_social_posts_property_id_fkey'
+      and conrelid = 'public.songa_social_posts'::regclass
+  ) then
+    alter table public.songa_social_posts
+      add constraint songa_social_posts_property_id_fkey
+      foreign key (property_id) references public.songa_homes(id) on delete set null;
+  end if;
+end
+$;
+create index if not exists songa_social_posts_property_idx
+  on public.songa_social_posts(property_id)
+  where property_id is not null;
+
 -- Apply after the V50 social migration and V40 Homes marketplace migration.
 -- No existing listings or social posts are deleted.
 
