@@ -293,7 +293,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function player(url,priority,poster){
     if(!url)return '<div class="sg-media-fallback"><span>✦</span></div>';
     const src=esc(safeUrl(url));
-    if(mediaType(url)==='video')return '<video class="sg-video" data-src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted playsinline webkit-playsinline loop preload="none" disablepictureinpicture></video><span class="sg-video-status" aria-live="polite">Preparing video…</span><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button>';
+    if(mediaType(url)==='video')return '<video class="sg-video" data-src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="none" disablepictureinpicture></video><span class="sg-video-status" aria-live="polite">Preparing video…</span><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button>';
     return '<img class="sg-image" src="'+src+'" alt="" loading="'+(priority?'eager':'lazy')+'" decoding="async">';
   }
   function mediaForHome(h){
