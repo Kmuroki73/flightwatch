@@ -639,7 +639,7 @@ body{background:#080d16}
 .songa-landing-kicker{color:#f2a064;font:700 9px 'DM Mono',monospace;letter-spacing:.24em}
 .songa-animated-title{margin:13px 0 8px;color:#f7f8fa;font:700 clamp(42px,7.1vw,88px)/.98 'Space Grotesk',sans-serif;letter-spacing:-.075em}
 .songa-title-fixed{display:inline}
-.songa-title-words{position:relative;display:inline-grid;min-width:7ch;margin-left:.12em;text-align:left;color:#ff9a4a}
+.songa-title-words{position:relative;display:inline-grid;min-width:10ch;margin-left:.12em;text-align:left;color:#ff9a4a}
 .songa-title-word{grid-area:1/1;opacity:0;transform:translateY(.35em);animation:songa-title-cycle 9s ease-in-out infinite}
 .songa-title-word:nth-child(2){animation-delay:3s}
 .songa-title-word:nth-child(3){animation-delay:6s}
@@ -674,7 +674,7 @@ body{background:#080d16}
  .journey-main.songa-home-main{min-height:calc(100svh - 60px)}
  .songa-landing-hero{min-height:270px;padding:38px 14px 28px}
  .songa-animated-title{font-size:clamp(37px,9vw,62px);letter-spacing:-.075em}
- .songa-title-words{min-width:6ch}
+ .songa-title-words{min-width:10ch}
  .songa-landing-subtitle{max-width:330px;margin:7px 0 17px;font-size:10px}
  .songa-unified-search{min-height:56px;padding:6px 7px 6px 13px;border-radius:13px;gap:7px}
  .songa-unified-search input{height:42px;font-size:10px}

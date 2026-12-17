@@ -483,7 +483,7 @@ async function showSongaVideoFeed() {
     if (!response.ok) throw new Error(`Video catalogue request failed (${response.status}).`);
     const list = await response.json();
     if (!Array.isArray(list)) throw new Error('The video catalogue is not a valid list.');
-    SONGA_VIDEOS = list.filter(item => item && typeof item.url === 'string' && item.url.startsWith('/') && /\\.(mp4|webm|mov|m4v)$/i.test(item.name || item.url));
+    SONGA_VIDEOS = list.filter(item => item && typeof item.url === 'string' && item.url.startsWith('/') && /\.(mp4|webm|mov|m4v)$/i.test(item.name || item.url));
     if (!SONGA_VIDEOS.length) throw new Error('The public folder is present, but no supported video files were listed.');
   } catch (error) {
     SONGA_VIDEO_ERROR = error?.message || 'The Songa video library could not be loaded.';
@@ -561,12 +561,12 @@ function songaHomeFeedPage() {
   return `<section class="songa-landing">
     <section class="songa-landing-hero" aria-label="Songa journey search">
       <span class="songa-landing-kicker">SONGA · FLIGHTS · STAYS</span>
-      <h1 class="songa-animated-title" aria-label="Travel beyond ordinary">
-        <span class="songa-title-fixed">Travel beyond</span>
+      <h1 class="songa-animated-title" aria-label="Travel further, freely and fearlessly">
+        <span class="songa-title-fixed">Travel</span>
         <span class="songa-title-words" aria-hidden="true">
-          <span class="songa-title-word">ordinary.</span>
-          <span class="songa-title-word">the expected.</span>
-          <span class="songa-title-word">the everyday.</span>
+          <span class="songa-title-word">further.</span>
+          <span class="songa-title-word">freely.</span>
+          <span class="songa-title-word">fearlessly.</span>
         </span>
       </h1>
       <p class="songa-landing-subtitle">One place to follow your flight and find somewhere to stay.</p>
@@ -1187,7 +1187,7 @@ async function handleSubmit(event) {
   try {
     if(kind==='home-unified-search'){
       const query=String(fd.get('query')||'').trim();
-      const flightMatch=query.toUpperCase().match(/\\b[A-Z]{2,3}\\s?\\d{1,4}[A-Z]?\\b/);
+      const flightMatch=query.toUpperCase().match(/\b[A-Z]{2,3}\s?\d{1,4}[A-Z]?\b/);
       if(flightMatch) await searchFlightInline(flightMatch[0],String(fd.get('travelDate')||TODAY));
       else { state.homeFilters={...state.homeFilters,q:query}; rememberStaySearch(state.homeFilters); routeTo('/homes'); }
     }

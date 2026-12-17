@@ -160,6 +160,8 @@ const missingVideos = [];
 for (const video of builtVideos) {
   try {
     const videoPath = path.join(DIST,video.name);
+    const decodedName = decodeURIComponent(new URL(video.url,'https://songa.invalid').pathname.slice(1));
+    if (decodedName !== video.name || !video.url.startsWith('/')) { missingVideos.push(video.name + ' (catalogue URL does not map to its public file)'); continue; }
     const videoStat = await stat(videoPath);
     if (!videoStat.isFile() || videoStat.size < 1024) { missingVideos.push(video.name + ' (empty or too small)'); continue; }
     if (path.extname(video.name).toLowerCase() === '.mp4') {
