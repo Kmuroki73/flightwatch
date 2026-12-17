@@ -322,16 +322,22 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!READY){state.postsError='Songa community is not connected to its database.';return;}
     state.postsError='';
     try{
-      state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+      state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,location_label,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
       state.postsLoaded=true;
     }catch(firstError){
       try{
-        state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,created_at&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+        state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
         state.postsLoaded=true;
-        state.postsError='Some newer Jetlag details are still syncing. Basic posts are available.';
+        state.postsError='Your Jetlag feed is available; optional place labels are syncing.';
       }catch(secondError){
-        state.posts=[];state.postsLoaded=false;
-        state.postsError='Jetlag posts could not load: '+(secondError.message||firstError.message||'Check the Songa social-post table and access policies.');
+        try{
+          state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,created_at&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+          state.postsLoaded=true;
+          state.postsError='Some newer Jetlag details are still syncing. Basic posts are available.';
+        }catch(coreError){
+          state.posts=[];state.postsLoaded=false;
+          state.postsError='Jetlag posts could not load: '+(coreError.message||secondError.message||firstError.message||'Check the Songa social-post table and access policies.');
+        }
       }
     }
   }
@@ -933,9 +939,15 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{inserted=await rest('songa_social_posts','',{method:'POST',body:postBody});}
     catch(error){
       if(/column .* does not exist|42703/i.test(error.message||'')){
-        // Keep older Songa schemas usable while optional Jetlag metadata migrations are applied.
-        const compatibleBody={owner_id:state.user.id,title,caption,post_type:postType,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
-        inserted=await rest('songa_social_posts','',{method:'POST',body:compatibleBody});
+        try{
+          const {location_label,...withoutLocation}=postBody;
+          inserted=await rest('songa_social_posts','',{method:'POST',body:withoutLocation});
+        }catch(retryError){
+          if(!/column .* does not exist|42703/i.test(retryError.message||''))throw retryError;
+          // Keep older Songa schemas usable while optional Jetlag metadata migrations are applied.
+          const compatibleBody={owner_id:state.user.id,title,caption,post_type:postType,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
+          inserted=await rest('songa_social_posts','',{method:'POST',body:compatibleBody});
+        }
       }else throw error;
     }
     if(inserted&&inserted[0]){announcedPostIds.add(String(inserted[0].id));upsertPublicPost(inserted[0],false);}
