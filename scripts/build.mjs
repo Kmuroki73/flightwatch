@@ -114,7 +114,7 @@ const publicConfig = {
   ga4MeasurementId: process.env.VITE_GA4_ID || ''
 };
 if (!publicConfig.supabaseUrl || !publicConfig.supabaseAnonKey) {
-  throw new Error('Missing public Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Cloudflare Pages build variables, then rebuild.');
+  throw new Error('Missing public Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) in Cloudflare Pages build variables, then rebuild.');
 }
 if (publicConfig.supabaseAnonKey.startsWith('sb_secret_')) {
   throw new Error('A Supabase secret key cannot be used by the browser app. Set VITE_SUPABASE_PUBLISHABLE_KEY instead.');
