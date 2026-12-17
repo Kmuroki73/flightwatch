@@ -261,8 +261,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(document.hidden)return;
       const oldPosts=new Set(state.posts.map(p=>String(p.id))),oldHomes=new Set(state.homes.map(h=>String(h.id)));
       await Promise.allSettled([loadPosts(true),loadHomes(true)]);
-      state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>upsertPublicPost(p,true));
-      state.homes.filter(h=>!oldHomes.has(String(h.id))&&h.status==='published'&&h.available===true).forEach(h=>upsertPublicHome(h,true));
+      state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>announce({type:'post',id:p.id,title:'A new community moment',detail:String(p.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'}));
+      state.homes.filter(h=>!oldHomes.has(String(h.id))&&h.status==='published'&&h.available===true).forEach(h=>announce({type:'home',id:h.id,target:h.slug||h.id,title:'New stay added · '+String(h.city||h.neighborhood||'your destination'),detail:String(h.title||'A new Songa stay')+'. Contact the host to confirm dates, rates and reservation options.',cta:'View stay'}));
       if(state.page==='live'||state.page==='community'||state.page==='homes')render();
     },20000);
   }
@@ -721,6 +721,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(!READY)throw new Error('Flight search needs the existing Songa Supabase connection.');
       const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:state.flightQuery,travelDate:TODAY});
       state.searchFlights=(data.flights||[]).map(normalizeFlight);
+      state.searchFlights.filter(disrupted).forEach(f=>announce({type:'flight',flightNumber:f.flightNumber,title:(f.flightNumber||'Flight')+' · '+niceStatus(f.status),detail:'FlightAware currently reports '+niceStatus(f.status)+(Number(f.departureDelayMinutes||f.arrivalDelayMinutes||0)>0?' · delay '+Number(f.departureDelayMinutes||f.arrivalDelayMinutes)+' min':'')+'. Confirm with your airline.',cta:'Flight details'}));
     }catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Flight search failed.';}
     finally{
       state.loading=false;render();
