@@ -395,3 +395,36 @@
 .boot-mark b{display:none}
 .boot-screen p{color:#a9bbcc;font:500 10px 'DM Mono',monospace;letter-spacing:2px;text-transform:uppercase}
 @keyframes jetlagFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+
+/* Jetlag post cards use an X-like timeline; live video actions float on the right. */
+.sg-x-post{position:relative;display:block!important;padding:18px clamp(14px,3vw,40px) 12px!important;border-bottom:1px solid rgba(255,255,255,.10)!important;background:linear-gradient(180deg,rgba(13,23,35,.96),rgba(7,12,19,.98))!important}
+.sg-x-post-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sg-post-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffad68,#f47b20);color:#15100b;font-weight:900}
+.sg-x-post-head>div{display:grid;gap:3px}
+.sg-x-post-head b{font-size:12px;color:#f4f7fb}
+.sg-x-post-head small{font-size:9px;color:#8e9cac}
+.sg-x-post-copy{padding:0 0 10px}
+.sg-x-post-copy p{margin:0 0 8px;color:#edf2f7;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.sg-post-meta{display:inline-block;margin:4px 9px 4px 0;color:#ffbf8c;font-size:10px}
+.sg-x-post-media{width:min(100%,860px);overflow:hidden;border:1px solid #ffffff18;border-radius:16px;background:#020407}
+.sg-x-post-media .sg-stage{height:auto;min-height:0;max-height:640px;aspect-ratio:16/9}
+.sg-x-post-media .sg-video,.sg-x-post-media .sg-image{width:100%;height:100%;max-height:640px;object-fit:contain}
+.sg-x-post .sg-action-rail{position:static;display:flex;flex-direction:row;justify-content:flex-start;padding:10px 0 0;border:0}
+.sg-x-post-link{display:inline-block;margin:6px 0;color:#ffbf8c;font-size:11px}
+.sg-video-card{position:relative}
+.sg-video-card>.sg-action-rail{position:absolute;z-index:12;right:12px;top:min(38svh,420px);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:13px;padding:11px 8px;border:1px solid #ffffff30;border-radius:22px;background:rgba(3,8,14,.62);backdrop-filter:blur(16px)}
+.sg-video-card>.sg-action-rail button{display:grid;justify-items:center;gap:3px;min-width:42px;padding:3px;border:0;background:transparent;color:#fff;font-size:9px}
+.sg-video-card>.sg-action-rail button i{width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffff70;border-radius:50%;background:#09131db8;font-size:19px}
+.sg-video-card>.sg-action-rail button b{font:800 10px 'DM Mono',monospace}
+.sg-video-card>.sg-action-rail button span{font-size:9px;font-weight:900}
+.sg-video-card>.sg-action-rail button[aria-pressed="true"] i{color:#ff8490;border-color:#ff8490}
+.sg-mark img{filter:drop-shadow(0 3px 5px #0007)}
+@media(max-width:760px){
+ .sg-video-card>.sg-action-rail{right:10px;top:min(36svh,340px);padding:9px 6px;gap:12px;background:rgba(3,8,14,.68)}
+ .sg-video-card>.sg-action-rail button{display:grid;min-width:38px;padding:1px}
+ .sg-video-card>.sg-action-rail button i{width:34px;height:34px}
+ .sg-video-card>.sg-action-rail button span{font-size:8px}
+ .sg-x-post{padding:15px 14px 10px!important}
+ .sg-x-post-media{border-radius:12px}
+ .sg-x-post-media .sg-stage{aspect-ratio:4/5;max-height:72svh}
+}
