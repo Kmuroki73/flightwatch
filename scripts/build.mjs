@@ -78,7 +78,7 @@ if (!videoItems.length) {
   videoItems = await Promise.all(videoNames.map(async name => {
     const size = (await stat(path.join(publicDir,name))).size;
     const lower = name.toLowerCase();
-    const category = /^(flight|airport)[-_]/.test(lower) ? 'flight' : /^(home|stay|camp)[-_]/.test(lower) ? 'home' : 'travel';
+    const category = /^(songa[-_ ]?(ad|promo)|promo|ad)[-_ ]?/.test(lower) ? 'promo' : /^(flight|airport)[-_]/.test(lower) ? 'flight' : /^(home|stay|camp)[-_]/.test(lower) ? 'home' : 'travel';
     return {name,url:'/'+encodeURIComponent(name),size, duration:0, category,
       title:category==='flight'?'A flight moment':category==='home'?'A place to stay':'Travel in motion'};
   }));
@@ -121,6 +121,10 @@ if (publicConfig.supabaseAnonKey.startsWith('sb_secret_')) {
 }
 if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(publicConfig.supabaseUrl.replace(/\/$/, ''))) {
   throw new Error('VITE_SUPABASE_URL must be the HTTPS URL of the intended Supabase project.');
+}
+const EXPECTED_SUPABASE_URL = 'https://qrvzpfdlyzmnzblaildz.supabase.co';
+if (publicConfig.supabaseUrl.replace(/\/$/, '') !== EXPECTED_SUPABASE_URL) {
+  throw new Error('Wrong Songa Supabase project. Set VITE_SUPABASE_URL to ' + EXPECTED_SUPABASE_URL + ' in Cloudflare Pages Production variables before deploying.');
 }
 await writeFile(path.join(DIST,'config.js'), `window.SONGA_CONFIG = ${JSON.stringify(publicConfig, null, 2)};\n`);
 
@@ -187,7 +191,7 @@ if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.
 for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','flightSearchOverlay','watch-search-flight','songa_homes','songa_social_posts','whatsapp-link','IntersectionObserver']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
 }
-for (const marker of ['.sg-feed{','display:flex;flex-direction:column','align-items:center','width:min(100%,430px','aspect-ratio:9/16','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{','.sg-discovery-rail{','.sg-discovery-item{']) {
+for (const marker of ['.sg-feed.sg-immersive-feed{','display:flex;flex-direction:column','width:100%;max-width:none','object-fit:contain','.sg-search-collapse{','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{','.sg-discovery-rail{','.sg-discovery-item{']) {
   if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
 }
 const visibleActions = new Set([...builtApp.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]).filter(action => /^[a-z][a-z0-9-]*$/.test(action)));
@@ -199,12 +203,17 @@ for (const marker of [
   "Array.from(document.querySelectorAll('.sg-video'))",
   "function authConfigNotice()",
   "contains('sg-modal-backdrop')",
-  "const APP_REDIRECT_URL = 'https://songa.co.ke/'",
+  "const APP_REDIRECT_URL = location.origin + location.pathname + location.search;",
+  "function saveGoogleVerifier(verifier)",
+  "function getGoogleVerifier()",
   "url.searchParams.set('redirect_to',APP_REDIRECT_URL)",
   "ANON.startsWith('sb_publishable_')",
   "encodeURIComponent(APP_REDIRECT_URL)",
   "function discoveryRail()",
+  "function insertPromotionalClips(items)",
   "function shuffleVideosLightweightFirst(items)",
+  "data-action=\"expand-search\"",
+  "category==='promo'",
   "songa-last-lead-video-v1",
   "if(i===2)posts.forEach(p=>out.push({type:'post',v:p}));",
   "if(videos.length<3)posts.forEach(p=>out.push({type:'post',v:p}));",
@@ -245,7 +254,7 @@ if (smokeErrors.length) {
   console.error('Songa 5.0 release checks failed:\n' + smokeErrors.join('\n'));
   process.exit(1);
 }
-console.log('Songa 5.0 build checks passed: centered 9:16 portrait video feed, in-place flight search results and ' + builtVideos.length + ' media assets in smallest-first order.');
+console.log('Songa 5.1 build checks passed: full-width immersive video feed, same-origin Google OAuth, lazy media playback and ' + builtVideos.length + ' media assets in smallest-first order.');
 console.log('Cloudflare Pages release identity: branch=' + (process.env.CF_PAGES_BRANCH || 'unknown') + ' commit=' + (process.env.CF_PAGES_COMMIT_SHA || 'unknown'));
 
 console.log(`Songa 5.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);

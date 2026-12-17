@@ -9,6 +9,10 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # Build-only public placeholder: this workflow validates output, it never deploys this artifact.
+    env:
+      VITE_SUPABASE_URL: https://qrvzpfdlyzmnzblaildz.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_smoke_placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

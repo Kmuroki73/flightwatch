@@ -11,8 +11,8 @@ for (const name of names) {
   const probe = spawnSync('ffprobe',['-v','error','-show_entries','format=duration','-of','default=noprint_wrappers=1:nokey=1',full],{encoding:'utf8'});
   const duration = Number((probe.stdout || '').trim()) || 0;
   const stem = name.toLowerCase();
-  const category = /^(flight|airport)[-_]/.test(stem) ? 'flight' : /^(home|stay|camp)[-_]/.test(stem) ? 'home' : 'travel';
-  const title = category === 'flight' ? 'Flight moment' : category === 'home' ? 'A place to stay' : 'Travel in motion';
+  const category = /^(songa[-_ ]?(ad|promo)|promo|ad)[-_ ]?/.test(stem) ? 'promo' : /^(flight|airport)[-_]/.test(stem) ? 'flight' : /^(home|stay|camp)[-_]/.test(stem) ? 'home' : 'travel';
+  const title = category === 'promo' ? 'Discover Songa' : category === 'flight' ? 'Flight moment' : category === 'home' ? 'A place to stay' : 'Travel in motion';
   rows.push({name,url:'/'+encodeURIComponent(name),size,duration,sha256:hash,category,title});
 }
 rows.sort((a,b)=>a.size-b.size || a.duration-b.duration || a.name.localeCompare(b.name));

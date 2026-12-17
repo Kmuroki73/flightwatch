@@ -9,8 +9,8 @@
     planBHomesUrl:'', airhelpUrl:'', supportWhatsApp:'', ga4MeasurementId:''
   }, window.SONGA_CONFIG || {});
   const BASE = String(CONFIG.supabaseUrl || '').replace(/\/$/,'');
-  // Production auth always returns to the Cloudflare-hosted canonical domain.
-  const APP_REDIRECT_URL = 'https://songa.co.ke/';
+  // Return to the exact origin and route that started OAuth so browser PKCE storage remains available.
+  const APP_REDIRECT_URL = location.origin + location.pathname + location.search;
   const ANON = CONFIG.supabaseAnonKey || '';
   const READY = Boolean(BASE && ANON);
   const SESSION_KEY = 'songa-v40-session';
@@ -21,7 +21,7 @@
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:false, flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
-    selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
+    selectedHome:null, mediaObserver:null, mediaLoadObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
     homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
   };
   const app = $('#app');
@@ -90,7 +90,7 @@
   }
   function fn(name,body){return api(BASE+'/functions/v1/'+name,{method:'POST',body:JSON.stringify(body||{})})}
   async function auth(path,body){
-    if(!READY)throw new Error('Songa sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Cloudflare Pages Preview environment, then rebuild.');
+    if(!READY)throw new Error('Songa sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) to the Cloudflare Pages environment, then rebuild.');
     const r=await fetch(BASE+'/auth/v1/'+path,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json().catch(()=>null);
     if(!r.ok)throw new Error(data&&(data.msg||data.message||data.error_description||data.error||data.code)||'Authentication failed.');
@@ -98,6 +98,9 @@
     return data;
   }
   const GOOGLE_PKCE_KEY='songa-google-pkce-verifier';
+  function saveGoogleVerifier(verifier){try{sessionStorage.setItem(GOOGLE_PKCE_KEY,verifier)}catch{}try{localStorage.setItem(GOOGLE_PKCE_KEY,verifier)}catch{}}
+  function getGoogleVerifier(){try{const value=sessionStorage.getItem(GOOGLE_PKCE_KEY);if(value)return value}catch{}try{return localStorage.getItem(GOOGLE_PKCE_KEY)||''}catch{return ''}}
+  function clearGoogleVerifier(){try{sessionStorage.removeItem(GOOGLE_PKCE_KEY)}catch{}try{localStorage.removeItem(GOOGLE_PKCE_KEY)}catch{}}
 function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
   function cleanOAuthCallbackUrl(){
     const url=new URL(location.href);
@@ -105,12 +108,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     history.replaceState({},'',url.pathname+url.search+url.hash);
   }
   async function startGoogleOAuth(){
-    if(!READY)throw new Error('Google sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Cloudflare Pages Preview environment, then rebuild.');
+    if(!READY)throw new Error('Google sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) to the Cloudflare Pages environment, then rebuild.');
     if(!crypto?.subtle)throw new Error('Secure Google sign-in requires a modern browser on HTTPS.');
     const verifier=base64Url(crypto.getRandomValues(new Uint8Array(64)));
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
     const challenge=base64Url(digest);
-    sessionStorage.setItem(GOOGLE_PKCE_KEY,verifier);
+    saveGoogleVerifier(verifier);
     const url=new URL(BASE+'/auth/v1/authorize');
     url.searchParams.set('provider','google');
     // Use the stable site root so the callback stays inside the Supabase redirect allow-list.
@@ -122,13 +125,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function completeGoogleOAuth(){
     const url=new URL(location.href),code=url.searchParams.get('code');
     const authError=url.searchParams.get('error_description')||url.searchParams.get('error');
-    if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(authError);}
+    if(authError){cleanOAuthCallbackUrl();clearGoogleVerifier();throw new Error(authError);}
     if(!code)return false;
-    const verifier=sessionStorage.getItem(GOOGLE_PKCE_KEY);
-    if(!verifier){cleanOAuthCallbackUrl();throw new Error('Google sign-in expired. Please start again.');}
+    const verifier=getGoogleVerifier();
+    if(!verifier){cleanOAuthCallbackUrl();throw new Error('Google could not find the sign-in security key on return. Start again from songa.co.ke in the same browser tab.');}
     const r=await fetch(BASE+'/auth/v1/token?grant_type=pkce',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})});
     const data=await r.json().catch(()=>null);
-    sessionStorage.removeItem(GOOGLE_PKCE_KEY);cleanOAuthCallbackUrl();
+    clearGoogleVerifier();cleanOAuthCallbackUrl();
     if(!r.ok||!data||!data.access_token)throw new Error(data&&(data.msg||data.message||data.error_description)||'Google sign-in could not be completed.');
     data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600);
     state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data));
@@ -290,7 +293,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function player(url,priority,poster){
     if(!url)return '<div class="sg-media-fallback"><span>✦</span></div>';
     const src=esc(safeUrl(url));
-    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'metadata')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button>';
+    if(mediaType(url)==='video')return '<video class="sg-video" data-src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="none" disablepictureinpicture></video><span class="sg-video-status" aria-live="polite">Preparing video…</span><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button>';
     return '<img class="sg-image" src="'+src+'" alt="" loading="'+(priority?'eager':'lazy')+'" decoding="async">';
   }
   function mediaForHome(h){
@@ -300,11 +303,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function videoCategory(v){return v.category||'travel'}
   function videoCard(v,i){
     const kind=videoCategory(v),title=friendlyMediaTitle(v),key=keyFor('video',v.name||v.url);
-    return '<article class="sg-card sg-video-card" data-video-card="'+i+'"><div class="sg-stage">'+player(v.url,i<3)+'</div>'+
-      '<span class="sg-source-pill">'+(kind==='flight'?'FLIGHTS':kind==='home'?'SONGAHOMES':'TRAVEL')+'</span>'+
-      '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">SONGA · TRAVEL FEED</span><span>'+(i+1)+'</span></div>'+
-      '<h3>'+esc(title)+'</h3><p>Discover the journey. Search a flight or find a stay.</p>'+
-      '<div class="sg-actions"><button data-action="share" data-title="'+esc(title)+'">Share</button><button data-action="post" class="sg-soft-action">Post a moment</button></div></div>'+engagementRail(key)+'</article>';
+    const promo=kind==='promo';
+    return '<article class="sg-card sg-video-card'+(promo?' sg-sponsored-card':'')+'" data-video-card="'+i+'"><div class="sg-stage">'+player(v.url,i===0,v.poster)+'</div>'+
+      '<span class="sg-source-pill">'+(promo?'SPONSORED · SONGA':kind==='flight'?'FLIGHTS':kind==='home'?'SONGAHOMES':'TRAVEL')+'</span>'+
+      '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">'+(promo?'SONGA · TRAVEL MADE SIMPLER':'SONGA · TRAVEL FEED')+'</span><span>'+(i+1)+'</span></div>'+
+      '<h3>'+esc(title)+'</h3><p>'+(promo?'Flight intelligence, stays and travel support — connected in one journey.':'Discover the journey. Search a flight or find a stay.')+'</p>'+
+      (promo?'<div class="sg-actions"><a href="/flights" data-route="/flights">Explore flights ↗</a><a href="/homes" data-route="/homes">Find a stay ↗</a></div>':'<div class="sg-actions"><button data-action="share" data-title="'+esc(title)+'">Share</button><button data-action="post" class="sg-soft-action">Post a moment</button></div>')+'</div>'+engagementRail(key)+'</article>';
   }
   function flightTimeValue(f,side,kind){
     const nested=side==='departure'?f.origin:f.destination;
@@ -362,7 +366,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       (p.property_id?'<a href="/homes" data-route="/homes">Explore stays ↗</a>':'')+'</div>'+engagementRail(key)+'</article>';
   }
   function feedItems(page){
-    const videos=state.videos,homes=filteredHomes(),posts=state.posts;
+    const videos=state.videos.filter(v=>v.category!=='promo'),homes=filteredHomes(),posts=state.posts;
     const flights=page==='flights'&&state.searchFlights.length?state.searchFlights:state.liveFlights;
     const out=[];
     if(page==='flights'){
@@ -419,11 +423,18 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<section class="sg-ai-response" aria-live="polite"><div class="sg-ai-response-head"><span>SONGA AI · JOURNEY INTELLIGENCE</span><button type="button" data-action="clear-ai" aria-label="Dismiss AI response">×</button></div><h2>'+esc(state.aiQuery)+'</h2><p>'+esc(content)+'</p>'+
       (state.aiProvider?'<small>Answered by '+esc(state.aiProvider.toUpperCase())+' · '+esc(state.aiModel||'')+(state.aiFallback?' · fallback used':'')+'</small>':'')+'</section>';
   }
+  function insertPromotionalClips(items){
+    const promos=state.videos.filter(v=>v.category==='promo');
+    if(!promos.length)return items;
+    const mixed=[];let organicCount=0,promoIndex=0;
+    items.forEach(item=>{mixed.push(item);organicCount++;if(organicCount%5===0){mixed.push({type:'video',v:promos[promoIndex%promos.length]});promoIndex++;}});
+    return mixed;
+  }
   function renderFeed(){
-    const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
+    const list=insertPromotionalClips(feedItems(state.page==='my-flights'?'my-flights':state.page));
     const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
     const ai=state.page==='live'?aiResponsePanel():'';
-    return shortcut+ai+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
+    return shortcut+ai+'<section class="sg-feed sg-immersive-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
   }
   function flightIsWatched(f){
     const id=String(f.providerFlightId||f.id||'');
@@ -489,7 +500,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark">S</span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
       '<div class="sg-header-user">'+(state.user?'<button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
-      '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
+      '<div class="sg-search-row">'+flightSearchForm()+'<button type="button" class="sg-search-collapse" data-action="expand-search" aria-label="Open flight search">⌕</button><button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
       discoveryRail()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main">'+pageContent()+'</main>'+
@@ -529,7 +540,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<button class="sg-primary" data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></section></section>';
   }
   function modal(content){const m=$('#sg-modal');if(m)m.innerHTML='<div class="sg-modal-backdrop"><div class="sg-modal" role="dialog" aria-modal="true">'+content+'<button class="sg-modal-close" type="button" data-action="close-modal" aria-label="Close dialog">×</button></div></div>'}
-  function authConfigNotice(){return READY?'':'<p class="sg-form-message" role="alert">Sign-in is not configured for this preview. In Cloudflare Pages → Settings → Variables and Secrets, add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Preview environment, then rebuild. Use only the public anon/publishable key, never a service-role key.</p>'}
+  function authConfigNotice(){return READY?'':'<p class="sg-form-message" role="alert">Sign-in is not configured for this preview. In Cloudflare Pages → Settings → Variables and Secrets, add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) to the Preview environment, then rebuild. Use only the public anon/publishable key, never a service-role key.</p>'}
   function loginModal(){
     state.loginMode='signin';
     modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>Welcome back.</h2><p>Use the same Songa account you already have.</p>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="sg-primary" id="sg-auth-submit" type="submit">Sign in</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="toggle-auth">Create an account instead</button>');
@@ -724,11 +735,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='home-detail')return homeDetail();
     return renderFeed()+(state.page==='my-flights'?myFlightsExtras():'');
   }
+  function syncScrollChrome(){
+    const root=$('.sg-app');if(!root)return;
+    root.classList.toggle('is-scrolled',window.scrollY>110);
+  }
   function render(){
     if(!app)return;
     app.innerHTML=shell();
+    syncScrollChrome();
     $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
-    const main=$('#sg-main');if(main)main.innerHTML=currentBody();
+    const main=$('#sg-main');if(main){main.innerHTML=currentBody();main.classList.toggle('sg-main-immersive',Boolean(main.querySelector('.sg-immersive-feed')));}
     activateVideos();
     if(state.page==='host'&&state.user)loadHostHomes();
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
@@ -736,22 +752,42 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function activateVideos(){
     const vids=Array.from(document.querySelectorAll('.sg-video'));
     if(state.mediaObserver)state.mediaObserver.disconnect();
+    if(state.mediaLoadObserver)state.mediaLoadObserver.disconnect();
     if(!vids.length)return;
-    // Start the first clip muted immediately; browsers permit muted autoplay on page load.
-    vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;});
-    const first=vids[0];if(first){const firstPlay=first.play();if(firstPlay&&firstPlay.catch)firstPlay.catch(()=>{});}
+    vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;v.preload='none';});
+    const attachSource=v=>{
+      if(v.error&&v.dataset.src){v.pause();v.removeAttribute('src');v.load();}
+      if(!v.src&&v.dataset.src){v.src=v.dataset.src;v.load();}
+    };
     if('IntersectionObserver'in window){
+      state.mediaLoadObserver=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{if(entry.isIntersecting)attachSource(entry.target);});
+      },{rootMargin:'900px 0px 900px 0px',threshold:0});
       state.mediaObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
-          const v=entry.target;
-          if(entry.isIntersecting&&entry.intersectionRatio>=.35){
-            vids.forEach(other=>{if(other!==v)other.pause()});
-            v.muted=!state.soundEnabled;const p=v.play();if(p&&p.catch)p.catch(()=>{});
+          const v=entry.target,card=v.closest('.sg-card'),status=card&&$('.sg-video-status',card);
+          const visibleHeight=entry.intersectionRect?entry.intersectionRect.height:0;
+          const playThreshold=Math.min(window.innerHeight*.35,entry.boundingClientRect.height*.45);
+          if(entry.isIntersecting&&visibleHeight>=playThreshold){
+            vids.forEach(other=>{if(other!==v)other.pause();});
+            attachSource(v);
+            v.muted=!state.soundEnabled;
+            const p=v.play();if(p&&p.catch)p.catch(()=>{if(status)status.textContent=state.soundEnabled?'Tap the sound control to play audio.':'Tap the video to resume playback.';});
           }else v.pause();
         });
-      },{threshold:[0,.35,.6]});
-      vids.forEach(v=>state.mediaObserver.observe(v));
-    }else{vids.slice(0,1).forEach(v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{});});}
+      },{threshold:[0,.15,.25,.4,.6]});
+      vids.forEach(v=>{state.mediaLoadObserver.observe(v);state.mediaObserver.observe(v);});
+    }else{
+      const first=vids[0];if(first){attachSource(first);const p=first.play();if(p&&p.catch)p.catch(()=>{});}
+    }
+    vids.forEach(v=>{
+      const card=v.closest('.sg-card'),status=card&&$('.sg-video-status',card);
+      v.addEventListener('loadeddata',()=>{if(status)status.textContent='';});
+      v.addEventListener('playing',()=>{if(status)status.textContent='';});
+      v.addEventListener('waiting',()=>{if(status)status.textContent='Loading video…';});
+      v.addEventListener('stalled',()=>{if(status)status.textContent='Connection paused. Scroll back to retry.';});
+      v.addEventListener('error',()=>{if(status)status.textContent='This video could not load. Scroll away and back to retry.';});
+    });
   }
   async function submitAuth(form){
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
@@ -852,7 +888,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const id=action.dataset.flightId,f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(id));
         if(f)await addWatch(f);else{navigate('my-flights','/my-flights');notify('Search a flight number first, then add it to My Flights.')}
       }
-      else if(kind==='flight-search'){const input=$('#sg-search-input');if(input){input.focus();input.placeholder='Try KQ100 or departures from LHR'}}
+      else if(kind==='expand-search'){const root=$('.sg-app');if(root)root.classList.add('search-expanded');const input=$('#sg-search-input');if(input)input.focus();}
+      else if(kind==='flight-search'){const root=$('.sg-app');if(root)root.classList.add('search-expanded');const input=$('#sg-search-input');if(input){input.focus();input.placeholder='Try KQ100 or departures from LHR'}}
       else if(kind==='retry-live')await loadLive(true);
       else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
@@ -861,7 +898,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function handleSubmit(e){
     const f=e.target;
     try{
-      if(f.id==='sg-search-form'){e.preventDefault();await handleSearch(new FormData(f).get('query'))}
+      if(f.id==='sg-search-form'){e.preventDefault();const root=$('.sg-app');if(root)root.classList.remove('search-expanded');await handleSearch(new FormData(f).get('query'))}
       else if(f.id==='sg-auth-form'){e.preventDefault();await submitAuth(f)}
       else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
@@ -960,5 +997,6 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   document.addEventListener('click',handleClick);
   document.addEventListener('submit',handleSubmit);
   window.addEventListener('popstate',handlePop);
+  window.addEventListener('scroll',syncScrollChrome,{passive:true});
   init();
 })();
