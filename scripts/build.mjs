@@ -140,4 +140,34 @@ await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow
 await writeFile(path.join(DIST,'_redirects'), `/flights /flights/search 301\n/search /flights/search 301\n/watchlist /my-journeys 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
 await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml'],exclude:[]},null,2)+'\n');
 await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
-console.log(`Songa 3.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
+// Release smoke checks: fail the build rather than publish a broken cinematic homepage.
+const builtIndex = await readFile(path.join(DIST,'index.html'),'utf8');
+const builtApp = await readFile(path.join(ASSETS,'app.js'),'utf8');
+const builtCss = await readFile(path.join(ASSETS,'app.css'),'utf8');
+const builtVideos = JSON.parse(await readFile(path.join(DIST,'videos.json'),'utf8'));
+const moduleScript = '<script type="module" src="/assets/app.js"></script>';
+const appOpen = builtIndex.indexOf('<div id="app">');
+const scriptAt = builtIndex.indexOf(moduleScript);
+const appContainer = appOpen >= 0 && scriptAt > appOpen ? builtIndex.slice(appOpen,scriptAt) : '';
+const smokeErrors = [];
+if (!appContainer.includes('class="seo-fallback"') || !appContainer.trimEnd().endsWith('</div>')) smokeErrors.push('Root #app fallback container is missing or incomplete.');
+if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.push('Homepage JavaScript or CSS asset reference is missing.');
+if (!builtApp.includes('function songaHomeFeedPage()') || !builtApp.includes('async function showSongaVideo()')) smokeErrors.push('Cinematic Songa homepage or video player code is missing from the built app.');
+if (!builtCss.includes('.songa-cinema{') || !builtCss.includes('.songa-search-deck{')) smokeErrors.push('Cinematic homepage styles are missing from the built stylesheet.');
+if (!Array.isArray(builtVideos) || builtVideos.length === 0) smokeErrors.push('No video assets were catalogued for the homepage.');
+const missingVideos = [];
+for (const video of builtVideos) {
+  try {
+    const videoStat = await stat(path.join(DIST,video.name));
+    if (!videoStat.isFile() || videoStat.size === 0) missingVideos.push(video.name);
+  } catch { missingVideos.push(video.name); }
+}
+if (missingVideos.length) smokeErrors.push('Missing or empty built video files: ' + missingVideos.join(', '));
+if (smokeErrors.length) {
+  console.error('Songa release smoke check failed:\n' + smokeErrors.join('\n'));
+  process.exit(1);
+}
+console.log(`Songa homepage smoke check passed: app container, app.js, app.css, cinematic feed and ${builtVideos.length} playable video files present.`);
+console.log('Cloudflare Pages release identity: branch=' + (process.env.CF_PAGES_BRANCH || 'unknown') + ' commit=' + (process.env.CF_PAGES_COMMIT_SHA || 'unknown'));
+
+console.log(`Songa 4.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
