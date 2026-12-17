@@ -623,3 +623,78 @@ body{background:#080d16}
  .songa-mobile-dock a b{font-size:16px;font-weight:600}.songa-mobile-dock a small{font-size:7px}.songa-mobile-dock a.active{color:#ff9a4a}
 }
 @media(max-width:390px){.songa-top-nav a{padding:7px 5px;font-size:7px}.journey-topbar .brand-name{font-size:19px}.journey-topbar .account-btn{padding:8px 9px}.songa-cinema-copy h1{font-size:46px}.songa-flight-search{grid-template-columns:minmax(0,1fr) 104px}}
+
+
+/* SONGA MINIMAL CINEMATIC FEED — homepage: header, animated title, search, full-width videos */
+.journey-main.songa-home-main{height:auto;min-height:calc(100dvh - 70px);overflow:visible;background:#080d16}
+.songa-minimal-header{height:70px;min-height:70px;padding:0 clamp(16px,4.5vw,72px);background:rgba(7,12,21,.97);border-bottom:1px solid rgba(255,255,255,.08)}
+.songa-minimal-header .brand-name{font-family:'Space Grotesk',sans-serif;font-size:25px;letter-spacing:-1.2px}
+.songa-minimal-header .brand-name small{font-family:'DM Mono',monospace;font-size:7px;letter-spacing:.18em}
+.songa-minimal-nav{display:flex;align-items:center;gap:clamp(16px,3vw,40px);margin-left:auto;margin-right:clamp(16px,3vw,42px)}
+.songa-minimal-nav a{color:#c6cfda;font-size:12px;font-weight:800;transition:color .2s}
+.songa-minimal-nav a:hover{color:#ff9a4a}
+.songa-minimal-header .account-btn{background:#f47b20;color:#111923;padding:10px 18px;font-size:11px}
+.songa-landing{width:100%;padding:0 0 70px;background:#080d16;color:#f5f7fa}
+.songa-landing-hero{min-height:300px;padding:48px 18px 38px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.songa-landing-kicker{color:#f2a064;font:700 9px 'DM Mono',monospace;letter-spacing:.24em}
+.songa-animated-title{margin:13px 0 8px;color:#f7f8fa;font:700 clamp(42px,7.1vw,88px)/.98 'Space Grotesk',sans-serif;letter-spacing:-.075em}
+.songa-title-fixed{display:inline}
+.songa-title-words{position:relative;display:inline-grid;min-width:7ch;margin-left:.12em;text-align:left;color:#ff9a4a}
+.songa-title-word{grid-area:1/1;opacity:0;transform:translateY(.35em);animation:songa-title-cycle 9s ease-in-out infinite}
+.songa-title-word:nth-child(2){animation-delay:3s}
+.songa-title-word:nth-child(3){animation-delay:6s}
+@keyframes songa-title-cycle{0%,4%{opacity:0;transform:translateY(.35em)}10%,25%{opacity:1;transform:translateY(0)}32%,100%{opacity:0;transform:translateY(-.3em)}}
+.songa-landing-subtitle{margin:7px 0 22px;color:#98a6b7;font-size:13px;line-height:1.65}
+.songa-unified-search{display:flex;align-items:center;gap:10px;width:min(720px,calc(100% - 8px));min-height:64px;padding:8px 9px 8px 19px;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:#101a28;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.songa-unified-search-icon{color:#ff9a4a;font-size:25px;line-height:1}
+.songa-unified-search input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:#f7f8fa;font:500 13px 'Manrope',sans-serif}
+.songa-unified-search input::placeholder{color:#738296}
+.songa-unified-search button{height:46px;flex-shrink:0;padding:0 20px;border:0;border-radius:11px;background:#f47b20;color:#121923;font-size:11px;font-weight:900}
+.songa-landing-hint{margin:10px 0 0;color:#68798e;font-size:9px}
+.songa-home-results{width:min(900px,calc(100% - 28px));margin:0 auto 28px;padding:16px;border:1px solid rgba(244,123,32,.2);border-radius:14px;background:#101a28}
+.songa-home-results .songa-result-cards{grid-template-columns:1fr}
+.songa-fullwidth-feed{width:100%;margin:0}
+.songa-feed-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 clamp(14px,3.5vw,50px) 12px;color:#d8e0e9;font:700 8px 'DM Mono',monospace;letter-spacing:.18em}
+.songa-feed-heading span:last-child{color:#8392a5;letter-spacing:.08em}
+.songa-video-feed{display:grid;gap:0;width:100%}
+.songa-film-card{position:relative;width:100%;min-height:58svh;overflow:hidden;background:#03070d;border-top:1px solid rgba(255,255,255,.07);scroll-snap-align:start}
+.songa-film-meta{position:absolute;z-index:2;top:13px;left:clamp(14px,3vw,40px);right:clamp(14px,3vw,40px);display:flex;justify-content:space-between;gap:12px;pointer-events:none;color:rgba(255,255,255,.74);font:700 7px 'DM Mono',monospace;letter-spacing:.15em;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.songa-feed-video{display:block;width:100%;height:min(84svh,940px);min-height:320px;object-fit:contain;object-position:center;background:#03070d}
+.songa-video-status{position:absolute;right:16px;bottom:15px;z-index:2;padding:6px 9px;border-radius:7px;background:rgba(4,8,14,.56);color:rgba(255,255,255,.62);font-size:8px;pointer-events:none}
+.songa-film-card.is-video-error .songa-video-status{left:16px;right:16px;background:rgba(92,18,18,.88);color:#fff;line-height:1.5}
+.songa-feed-loading,.songa-feed-empty{width:min(900px,calc(100% - 28px));margin:18px auto;padding:26px 20px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#0f1926;color:#98a6b7;text-align:center;font-size:11px;line-height:1.7}
+@media(max-width:760px){
+ .songa-minimal-header{height:60px;min-height:60px;padding:0 12px;gap:10px}
+ .songa-minimal-header .brand-icon{width:33px;height:33px}
+ .songa-minimal-header .brand-name{font-size:21px}
+ .songa-minimal-header .brand-name small{font-size:6px}
+ .songa-minimal-nav{gap:12px;margin-right:8px}
+ .songa-minimal-nav a{font-size:9px;white-space:nowrap}
+ .songa-minimal-header .account-btn{padding:8px 10px;font-size:8px;white-space:nowrap}
+ .journey-main.songa-home-main{min-height:calc(100svh - 60px)}
+ .songa-landing-hero{min-height:270px;padding:38px 14px 28px}
+ .songa-animated-title{font-size:clamp(37px,9vw,62px);letter-spacing:-.075em}
+ .songa-title-words{min-width:6ch}
+ .songa-landing-subtitle{max-width:330px;margin:7px 0 17px;font-size:10px}
+ .songa-unified-search{min-height:56px;padding:6px 7px 6px 13px;border-radius:13px;gap:7px}
+ .songa-unified-search input{height:42px;font-size:10px}
+ .songa-unified-search input::placeholder{font-size:9px}
+ .songa-unified-search button{height:42px;padding:0 13px;font-size:9px}
+ .songa-landing-hint{font-size:8px}
+ .songa-feed-heading{padding:0 12px 9px;font-size:7px}
+ .songa-film-card{min-height:52svh}
+ .songa-feed-video{height:76svh;min-height:260px;max-height:820px}
+ .songa-film-meta{top:10px;left:12px;right:12px;font-size:6px}
+ .songa-video-status{bottom:10px;right:10px;font-size:7px}
+ .songa-home-results{padding:11px}
+}
+@media(max-width:390px){
+ .songa-minimal-nav{gap:8px}
+ .songa-minimal-nav a{font-size:8px}
+ .songa-minimal-header .brand-name{font-size:19px}
+ .songa-minimal-header .account-btn{padding:8px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .songa-title-word{animation:none;opacity:0;transform:none}
+ .songa-title-word:first-child{opacity:1}
+}

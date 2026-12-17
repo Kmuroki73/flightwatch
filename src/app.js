@@ -163,7 +163,7 @@ async function onRoute() {
   if (kind==='home-detail') await loadHomeDetail();
   if (kind==='watchlist') await loadWatchlist();
   if (state.user) await loadTravellerProfile();
-  if (kind==='home' || kind==='ai') {
+  if (kind==='ai') {
     if (state.user) await loadWatchlist();
     await loadJourneyDiscovery();
   }
@@ -196,6 +196,7 @@ function accountGreeting() {
   return `${greeting}, ${esc(first)}`;
 }
 function topbar() {
+  if (routeKind()==='home') return `<header class="topbar journey-topbar songa-minimal-header"><a class="brand" href="/" data-route="/" aria-label="Songa home"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><nav class="songa-minimal-nav" aria-label="Songa navigation"><a href="/flights/search" data-route="/flights/search">Flights</a><a href="/homes" data-route="/homes">SongaHomes</a><a href="/my-journeys" data-route="/my-journeys">My flights</a></nav><a class="account-btn" href="/account" data-route="/account">${accountGreeting()}</a></header>`;
   const workspace = ['home','ai'].includes(routeKind());
   if (workspace) return `<header class="topbar journey-topbar"><a class="brand" href="/" data-route="/" aria-label="Songa home"><span class="brand-icon">S<span>.</span></span><span class="brand-name">songa<small>JOURNEY INTELLIGENCE</small></span></a><nav class="songa-top-nav" aria-label="Songa navigation"><a href="/" data-route="/">Discover</a><a href="/flights/search" data-route="/flights/search">Flights</a><a href="/homes" data-route="/homes">Stays</a><a href="/my-journeys" data-route="/my-journeys">My flights</a><a href="/ai" data-route="/ai">Songa AI</a></nav><div class="top-actions">${languagePicker()}<span class="journey-context-label">${state.travellerProfile?.home_airport ? `HOME AIRPORT · ${esc(state.travellerProfile.home_airport)}` : 'TRAVELLERS · WORLDWIDE'}</span><button class="theme-btn" data-action="theme" aria-label="Toggle theme">${state.theme==='dark'?'☼':'◐'}</button><a class="account-btn" href="/account" data-route="/account">${accountGreeting()}</a></div></header>`;
   const nav=[['/flights/search','Flights'],['/homes','SongaHomes'],['/my-journeys','My journeys'],['/ai','Songa AI'],['/whatsapp','WhatsApp'],['/services','Travel services']];
@@ -395,24 +396,103 @@ async function loadJourneyDiscovery(force=false) {
 
 let SONGA_VIDEOS = [];
 let SONGA_VIDEO_LOADING = false;
-function videoShowcaseHTML() {
-  return `<section class="songa-video-showcase" aria-label="Travel videos"><div class="songa-video-heading"><div><span class="eyebrow">SONGA / TRAVEL IN MOTION</span><h2>See where the journey takes you.</h2></div><button class="songa-video-next" type="button" data-action="video-next">↻ <span>Shuffle videos</span></button></div><div class="songa-video-stage" id="songa-video-stage"><div class="songa-video-loading">Loading travel videos…</div></div><div class="songa-video-caption" id="songa-video-caption">Fresh videos from the Songa collection</div></section>`;
+let SONGA_VIDEO_ERROR = '';
+let SONGA_VIDEO_OBSERVER = null;
+
+function songaVideoFeedMarkup() {
+  if (!SONGA_VIDEOS.length) {
+    return `<div class="songa-feed-empty">${SONGA_VIDEO_ERROR ? esc(SONGA_VIDEO_ERROR) : 'No travel videos were found in the public video library.'}</div>`;
+  }
+  return SONGA_VIDEOS.map((video,index) => {
+    const name = String(video.name || `Travel film ${index+1}`);
+    const url = String(video.url || '');
+    const extension = name.split('.').pop().toLowerCase();
+    const mime = extension==='webm' ? 'video/webm' : extension==='mov' ? 'video/quicktime' : 'video/mp4';
+    return `<article class="songa-film-card" data-film-index="${index}">
+      <div class="songa-film-meta"><span>SONGA / TRAVEL IN MOTION</span><span>${String(index+1).padStart(2,'0')} / ${String(SONGA_VIDEOS.length).padStart(2,'0')}</span></div>
+      <video class="songa-feed-video" controls muted playsinline loop preload="${index===0?'auto':'metadata'}" aria-label="Songa travel film ${index+1}">
+        <source src="${esc(url)}" type="${mime}">
+        Your browser does not support HTML video.
+      </video>
+      <div class="songa-video-status" aria-live="polite">Tap play to watch</div>
+    </article>`;
+  }).join('');
 }
-function pickSongaVideo() {
-  if (!SONGA_VIDEOS.length) return null;
-  const recent=SONGA_VIDEOS.slice(0,Math.min(6,SONGA_VIDEOS.length));
-  const smallest=recent.slice().sort((a,b)=>a.size-b.size)[0];
-  const others=recent.filter(v=>v.url!==smallest.url);
-  return Math.random()<0.55||!others.length?smallest:others[Math.floor(Math.random()*others.length)];
+
+function activateSongaVideoFeed(container) {
+  const videos = [...container.querySelectorAll('.songa-feed-video')];
+  if (!videos.length) return;
+  if (SONGA_VIDEO_OBSERVER) SONGA_VIDEO_OBSERVER.disconnect();
+  if ('IntersectionObserver' in window) {
+    SONGA_VIDEO_OBSERVER = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const video = entry.target;
+        const card = video.closest('.songa-film-card');
+        const status = card?.querySelector('.songa-video-status');
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          videos.forEach(other => { if (other !== video) other.pause(); });
+          video.muted = true;
+          const attempt = video.play();
+          if (attempt && typeof attempt.catch === 'function') attempt.catch(() => { if(status) status.textContent='Tap play to watch'; });
+        } else {
+          video.pause();
+        }
+      }
+    }, { threshold: [0,0.25,0.6,0.85] });
+    videos.forEach(video => SONGA_VIDEO_OBSERVER.observe(video));
+  } else {
+    videos[0].play().catch(() => {});
+  }
+  videos.forEach(video => {
+    const card = video.closest('.songa-film-card');
+    const status = card?.querySelector('.songa-video-status');
+    video.addEventListener('playing', () => { if(status) status.textContent=''; });
+    video.addEventListener('pause', () => {
+      if(status && video.readyState >= 2) status.textContent='Paused';
+    });
+    video.addEventListener('error', () => {
+      const code = video.error?.code || 'unknown';
+      if(status) status.textContent=`Could not load this file (media error ${code}). Check the video asset URL and MP4 encoding.`;
+      card?.classList.add('is-video-error');
+    }, { once:true });
+  });
 }
-async function showSongaVideo() {
-  const stage=document.getElementById('songa-video-stage'); if(!stage)return;
-  if(!SONGA_VIDEOS.length&&!SONGA_VIDEO_LOADING){SONGA_VIDEO_LOADING=true;try{const r=await fetch('/videos.json',{cache:'no-cache'});if(!r.ok)throw new Error('No catalogue');SONGA_VIDEOS=await r.json();}catch{SONGA_VIDEOS=[];}finally{SONGA_VIDEO_LOADING=false;}}
-  if(!SONGA_VIDEOS.length){stage.innerHTML='<div class="songa-video-loading">New travel videos are being added. Check back shortly.</div>';return;}
-  const video=pickSongaVideo(); stage.innerHTML=`<video class="songa-feature-video" controls autoplay muted playsinline loop preload="metadata" src="${esc(video.url)}" aria-label="Songa travel video"></video>`;
-  const caption=document.getElementById('songa-video-caption');if(caption)caption.textContent=`${SONGA_VIDEOS.length} travel videos · Latest uploads featured`;
-  const player=stage.querySelector('video');player.addEventListener('error',()=>{stage.innerHTML='<div class="songa-video-loading">This video could not be played. Try another video.</div>';},{once:true});player.play().catch(()=>{});
+
+function renderSongaVideoFeed() {
+  const container = document.getElementById('songa-video-feed');
+  if (!container) return;
+  if (!SONGA_VIDEOS.length) {
+    container.innerHTML = `<div class="songa-feed-loading">${SONGA_VIDEO_LOADING ? 'Loading your travel films…' : esc(SONGA_VIDEO_ERROR || 'Preparing travel videos…')}</div>`;
+    return;
+  }
+  container.innerHTML = songaVideoFeedMarkup();
+  const count = document.getElementById('songa-video-count');
+  if (count) count.textContent = `${SONGA_VIDEOS.length} videos`;
+  activateSongaVideoFeed(container);
 }
+
+async function showSongaVideoFeed() {
+  const container = document.getElementById('songa-video-feed');
+  if (!container) return;
+  if (SONGA_VIDEOS.length) { renderSongaVideoFeed(); return; }
+  if (SONGA_VIDEO_LOADING) return;
+  SONGA_VIDEO_LOADING = true;
+  SONGA_VIDEO_ERROR = '';
+  try {
+    const response = await fetch('/videos.json', { cache:'no-store' });
+    if (!response.ok) throw new Error(`Video catalogue request failed (${response.status}).`);
+    const list = await response.json();
+    if (!Array.isArray(list)) throw new Error('The video catalogue is not a valid list.');
+    SONGA_VIDEOS = list.filter(item => item && typeof item.url === 'string' && item.url.startsWith('/') && /\\.(mp4|webm|mov|m4v)$/i.test(item.name || item.url));
+    if (!SONGA_VIDEOS.length) throw new Error('The public folder is present, but no supported video files were listed.');
+  } catch (error) {
+    SONGA_VIDEO_ERROR = error?.message || 'The Songa video library could not be loaded.';
+  } finally {
+    SONGA_VIDEO_LOADING = false;
+    renderSongaVideoFeed();
+  }
+}
+
 function journeyWorkspacePage() {
   const messages=state.aiMessages.map(journeyMessageHTML).join('');
   const recent=state.watchlist.slice(0,4).map(f=>`<button class="journey-recent-item" data-action="journey-use-watch" data-id="${esc(f.id)}"><span class="journey-recent-plane">✈</span><span><b>${esc(f.flightNumber)}</b><small>${esc(f.origin.code)} → ${esc(f.destination.code)}</small></span><i>↗</i></button>`).join('');
@@ -477,39 +557,33 @@ function homeFlightResultsHTML() {
   if(!state.homeFlightResults.length)return '';
   return '<section class="songa-home-results"><div class="songa-results-title"><div><span class="songa-section-kicker">PROVIDER RESPONSE</span><h2>'+state.homeFlightResults.length+' matching flight'+(state.homeFlightResults.length===1?'':'s')+'</h2></div><span>Updated '+esc(new Date(state.homeFlightResults[0].lastUpdatedAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}))+'</span></div><div class="songa-result-cards">'+state.homeFlightResults.map(flightCard).join('')+'</div></section>';
 }
-function songaHomeFilmHTML() {
-  const featured=state.journeyDiscoveryFlights[0];
-  const signal=featured
-    ? '<button class="songa-cinema-flight-chip" type="button" data-action="journey-discovery-flight" data-id="'+esc(featured.id)+'"><small>FLIGHT SIGNAL · '+esc(featured.origin?.code||state.journeyDiscoveryAirport||'')+'</small><span><b>'+esc(featured.flightNumber)+'</b><strong>'+esc(featured.origin?.code||'---')+' → '+esc(featured.destination?.code||'---')+'</strong></span><em>'+esc(featured.status||'Status available')+' ↗</em></button>'
-    : '<div class="songa-cinema-flight-chip is-empty"><small>FLIGHT INTELLIGENCE</small><span><b>One search away</b><strong>Know before you go.</strong></span></div>';
-  return '<section class="songa-cinema" aria-label="Songa travel video feature"><div class="songa-cinema-media" id="songa-video-stage"><div class="songa-video-loading">Preparing the next scene…</div></div><div class="songa-cinema-shade"></div><div class="songa-cinema-topline"><span><i></i> SONGA / TRAVEL IN MOTION</span><button type="button" data-action="video-next">↻ <span>Next scene</span></button></div><div class="songa-cinema-copy"><span class="songa-cinema-kicker">FLIGHTS · STAYS · THE MOMENTS BETWEEN</span><h1>Every journey<br>has a <em>next scene.</em></h1><p>Follow the flight. Find the place. Make the whole journey feel connected.</p><div class="songa-cinema-actions"><a href="/flights/search" data-route="/flights/search">Explore flights <span>↗</span></a><a href="/homes" data-route="/homes">Discover stays <span>↗</span></a></div></div><div class="songa-cinema-bottom"><span class="songa-film-caption"><b>THE WORLD, IN MOTION</b><small>Real journeys. Places worth the trip.</small></span>'+signal+'</div></section>';
-}
-function songaLiveFlightsHTML() {
-  const rows=state.journeyDiscoveryFlights.slice(0,3);
-  let content='';
-  if(state.journeyDiscoveryLoading)content='<div class="songa-feed-empty">Checking the latest available flight activity…</div>';
-  else if(!READY)content='<div class="songa-feed-empty">Live flight activity will appear here when the Songa Supabase connection is available. Search a flight number above to check provider data.</div>';
-  else if(rows.length)content='<div class="songa-flight-grid">'+rows.map(journeyDiscoveryFlightCard).join('')+'</div>';
-  else content='<div class="songa-feed-empty">No departures were returned for the selected airport snapshot. Search a flight number to check a specific journey.</div>';
-  const updated=state.journeyDiscoveryFetchedAt?' · updated '+esc(new Date(state.journeyDiscoveryFetchedAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})):'';
-  return '<section class="songa-feed-section songa-flight-feed"><div class="songa-section-heading"><div><span class="songa-section-kicker">LIVE TRAVEL SIGNALS</span><h2>Flights in motion.</h2><p>Provider-reported activity · '+esc(state.journeyDiscoveryAirport||'Airport feed')+updated+'</p></div><div class="songa-section-actions"><button type="button" data-action="refresh-journey-discovery">Refresh ↻</button><a href="/disruptions" data-route="/disruptions">Travel help ↗</a></div></div>'+content+'</section>';
-}
-function songaHomesFeedHTML() {
-  const rows=personalizedStayRows(state.journeyDiscoveryHomes).slice(0,3);
-  let content='';
-  if(state.journeyDiscoveryLoading)content='<div class="songa-feed-empty">Finding stays worth discovering…</div>';
-  else if(!READY)content='<div class="songa-feed-empty">Published SongaHomes listings will appear here when the property inventory connection is available.</div>';
-  else if(rows.length)content='<div class="journey-discovery-stay-list songa-stay-grid">'+rows.map(journeyDiscoveryStayCard).join('')+'</div>';
-  else content='<div class="songa-feed-empty">No published stays are available in this snapshot yet. Hosts can list a property for free.</div>';
-  return '<section class="songa-feed-section songa-homes-feed"><div class="songa-section-heading"><div><span class="songa-section-kicker">SONGAHOMES / FOR THE NEXT STOP</span><h2>Stay somewhere memorable.</h2><p>Real published listings, host supplied prices and direct enquiries.</p></div><a class="songa-text-link" href="/homes" data-route="/homes">Explore all stays ↗</a></div><form class="songa-stay-search" data-form="homes-search"><label><span>DESTINATION</span><input name="q" placeholder="City, coast, safari or neighbourhood" autocomplete="off"></label><label><span>STAY LENGTH</span><select name="period"><option value="">Any duration</option><option value="night">Nightly</option><option value="week">Weekly</option><option value="month">Monthly</option></select></label><label><span>MAXIMUM BUDGET · KES</span><input name="max" type="number" min="0" placeholder="No limit"></label><button type="submit">Find a stay <span>↗</span></button></form>'+content+'</section>';
-}
 function songaHomeFeedPage() {
-  return '<section class="songa-homefeed"><div class="songa-homefeed-intro"><div><span class="songa-section-kicker">SONGA / YOUR JOURNEY, CONNECTED</span><p>'+journeyGreeting()+' — where are we going next?</p></div><span class="songa-feed-live"><i></i> TRAVEL, LIVE</span></div>'+
-    songaHomeFilmHTML()+
-    '<section class="songa-search-deck" aria-label="Flight search"><div class="songa-search-deck-copy"><span class="songa-section-kicker">01 / FLIGHT INTELLIGENCE</span><h2>Know before<br>you go.</h2><p>Search by flight number and travel date. Provider results appear right here beneath the film.</p><a href="/my-journeys" data-route="/my-journeys">Open My Flights ↗</a></div><div class="songa-search-deck-main"><div class="songa-search-switch"><span class="active">✈ Flights</span><a href="/homes" data-route="/homes">⌂ SongaHomes</a></div><form class="songa-flight-search" data-form="home-flight-search"><label><span>FLIGHT NUMBER</span><input name="flightNumber" value="'+esc(state.homeFlightQuery)+'" placeholder="KQ100 · EK720 · BA63" required autocomplete="off"></label><label><span>TRAVEL DATE</span><input type="date" name="travelDate" value="'+esc(state.homeFlightDate||TODAY)+'" required></label><button type="submit" '+(state.homeFlightBusy?'disabled':'')+'>'+(state.homeFlightBusy?'Checking…':'Search flight ↗')+'</button></form><p class="songa-search-note">Flight updates are supplied by the connected aviation provider when available. Always confirm operational changes with your airline.</p></div></section>'+
-    homeFlightResultsHTML()+songaLiveFlightsHTML()+songaHomesFeedHTML()+
-    '<section class="songa-ai-invite"><div><span class="songa-section-kicker">NEED A HAND WITH THE DETAILS?</span><h2>Ask Songa to connect the dots.</h2><p>Plan a route, understand a disruption or describe the kind of stay you have in mind.</p></div><a href="/ai" data-route="/ai">Open Songa AI <span>↗</span></a></section>'+
-    '<nav class="songa-mobile-dock" aria-label="Songa shortcuts"><a href="/" data-route="/" class="active"><b>✦</b><small>Discover</small></a><a href="/flights/search" data-route="/flights/search"><b>✈</b><small>Flights</small></a><a href="/homes" data-route="/homes"><b>⌂</b><small>Stays</small></a><a href="/my-journeys" data-route="/my-journeys"><b>◉</b><small>My flights</small></a><a href="/account" data-route="/account"><b>◌</b><small>Account</small></a></nav></section>';
+  return `<section class="songa-landing">
+    <section class="songa-landing-hero" aria-label="Songa journey search">
+      <span class="songa-landing-kicker">SONGA · FLIGHTS · STAYS</span>
+      <h1 class="songa-animated-title" aria-label="Travel beyond ordinary">
+        <span class="songa-title-fixed">Travel beyond</span>
+        <span class="songa-title-words" aria-hidden="true">
+          <span class="songa-title-word">ordinary.</span>
+          <span class="songa-title-word">the expected.</span>
+          <span class="songa-title-word">the everyday.</span>
+        </span>
+      </h1>
+      <p class="songa-landing-subtitle">One place to follow your flight and find somewhere to stay.</p>
+      <form class="songa-unified-search" data-form="home-unified-search" role="search">
+        <span class="songa-unified-search-icon" aria-hidden="true">⌕</span>
+        <input name="query" type="search" placeholder="Search a flight number or a destination" autocomplete="off" aria-label="Search a flight number or a destination" required>
+        <input name="travelDate" type="hidden" value="${TODAY}">
+        <button type="submit">Search <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="songa-landing-hint">Try KQ100, EK720, Nairobi, Mombasa or Tsavo.</p>
+    </section>
+    ${homeFlightResultsHTML()}
+    <section class="songa-fullwidth-feed" aria-label="Travel videos">
+      <div class="songa-feed-heading"><span>THE WORLD, IN MOTION</span><span id="songa-video-count">Travel films</span></div>
+      <div class="songa-video-feed" id="songa-video-feed"><div class="songa-feed-loading">Loading your travel films…</div></div>
+    </section>
+  </section>`;
 }
 function homePage() { return songaHomeFeedPage(); }
 
@@ -872,8 +946,8 @@ function render() {
   app.innerHTML=shell(body); const main=document.getElementById('main-content'); if(main)main.classList.toggle('songa-home-main',kind==='home'); document.documentElement.dataset.theme=state.theme; document.documentElement.dataset.workspace=['home','ai'].includes(kind)?'true':'false';
   if(CONFIG.adsenseClient&&CONFIG.adsenseCmpReady===true&&document.querySelector('.adsbygoogle')) { loadAdsense(); }
   if(kind==='homes'&&state.homesLoaded) {const g=document.getElementById('homes-grid');if(g)g.innerHTML=renderHomesCards();}
-  if(kind==='ai'||kind==='home')scrollAi();
-  if(kind==='home')showSongaVideo();
+  if(kind==='ai')scrollAi();
+  if(kind==='home')showSongaVideoFeed();
 }
 let adsLoaded=false; let adsReady=false;
 function loadAdsense(){
@@ -1052,8 +1126,7 @@ async function sendAI(text) {
 }
 async function routeAction(action,el) {
   try {
-    if(action==='video-next'){showSongaVideo();}
-    else if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
+    if(action==='theme'){state.theme=state.theme==='dark'?'light':'dark';localStorage.setItem('songa-theme',state.theme);render();}
     else if(action==='new-journey'){state.aiMessages=[];state.aiBusy=false;state.notice='';state.error='';render();}
     else if(action==='journey-use-watch'){const f=state.watchlist.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;await handleJourneyMessage(`Help me review my saved journey ${f.flightNumber}.`);}}
     else if(action==='journey-discovery-flight'){const f=state.journeyDiscoveryFlights.find(x=>x.id===el.dataset.id);if(f){state.selectedFlight=f;sessionStorage.setItem('songa-selected-flight',JSON.stringify(f));routeTo('/flights/'+encodeURIComponent(f.flightNumber.replace(/\s+/g,'-'))+'/'+(f.date||TODAY));}}
@@ -1112,7 +1185,13 @@ async function handleSubmit(event) {
   const form=event.target.closest('form[data-form]'); if(!form)return;
   event.preventDefault(); const kind=form.dataset.form;const fd=new FormData(form);
   try {
-    if(kind==='flight-search'){await searchFlight(String(fd.get('flightNumber')||''),String(fd.get('travelDate')||TODAY));}
+    if(kind==='home-unified-search'){
+      const query=String(fd.get('query')||'').trim();
+      const flightMatch=query.toUpperCase().match(/\\b[A-Z]{2,3}\\s?\\d{1,4}[A-Z]?\\b/);
+      if(flightMatch) await searchFlightInline(flightMatch[0],String(fd.get('travelDate')||TODAY));
+      else { state.homeFilters={...state.homeFilters,q:query}; rememberStaySearch(state.homeFilters); routeTo('/homes'); }
+    }
+    else if(kind==='flight-search'){await searchFlight(String(fd.get('flightNumber')||''),String(fd.get('travelDate')||TODAY));}
     else if(kind==='home-flight-search'){await searchFlightInline(String(fd.get('flightNumber')||''),String(fd.get('travelDate')||TODAY));}
     else if(kind==='homes-search'){state.homeFilters={...state.homeFilters,q:String(fd.get('q')||'').trim(),type:String(fd.get('type')||''),period:String(fd.get('period')||''),county:String(fd.get('county')||''),currency:String(fd.get('currency')||'KES'),max:String(fd.get('max')||''),bedrooms:String(fd.get('bedrooms')||''),guests:String(fd.get('guests')||'')};rememberStaySearch(state.homeFilters);routeTo('/homes');}
     else if(kind==='stay-ai-search'){const brief=String(fd.get('stay_brief')||'').trim();state.homeFilters={...state.homeFilters,...parseStayBrief(brief)};rememberStaySearch(state.homeFilters);routeTo('/homes');setTimeout(()=>notice(`Stay Intelligence applied your brief: ${brief}. Browse the published matches below.`),0);}
