@@ -337,8 +337,9 @@
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main">'+pageContent()+'</main>'+
-      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
-      '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button></nav>'+
+      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
+      '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
+      mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
       '<div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
