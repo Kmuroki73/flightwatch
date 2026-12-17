@@ -159,11 +159,46 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(page==='homes')loadHomes();
     if(page==='host')loadHostHomes();
   }
+  const LAST_LEAD_VIDEO_KEY='songa-last-lead-video-v1';
+  function randomIndex(max){
+    if(max<=1)return 0;
+    try{
+      if(window.crypto&&window.crypto.getRandomValues){
+        const values=new Uint32Array(1);window.crypto.getRandomValues(values);return values[0]%max;
+      }
+    }catch{}
+    return Math.floor(Math.random()*max);
+  }
+  function shuffleVideosLightweightFirst(items){
+    // Keep the four smallest source files at the front, but vary their order on each fresh visit.
+    const sorted=items.slice().sort((a,b)=>{
+      const sizeA=Number(a.size)>0?Number(a.size):Number.MAX_SAFE_INTEGER;
+      const sizeB=Number(b.size)>0?Number(b.size):Number.MAX_SAFE_INTEGER;
+      return sizeA-sizeB;
+    });
+    const ordered=[];
+    for(let start=0;start<sorted.length;start+=4){
+      const group=sorted.slice(start,start+4);
+      for(let i=group.length-1;i>0;i--){
+        const j=randomIndex(i+1);[group[i],group[j]]=[group[j],group[i]];
+      }
+      ordered.push(...group);
+    }
+    // Avoid showing the same lead clip on consecutive visits whenever another light clip exists.
+    let previous='';
+    try{previous=localStorage.getItem(LAST_LEAD_VIDEO_KEY)||'';}catch{}
+    if(ordered.length>1&&ordered[0].url===previous){
+      const alternate=ordered.findIndex((video,index)=>index>0&&index<4&&video.url!==previous);
+      if(alternate>0)[ordered[0],ordered[alternate]]=[ordered[alternate],ordered[0]];
+    }
+    if(ordered.length){try{localStorage.setItem(LAST_LEAD_VIDEO_KEY,ordered[0].url);}catch{}}
+    return ordered;
+  }
   async function loadVideos(){
     try{
       const r=await fetch('/videos.json?v=5',{cache:'no-store'});if(!r.ok)throw new Error('Video catalogue unavailable ('+r.status+').');
       const rows=await r.json();if(!Array.isArray(rows))throw new Error('Video catalogue is invalid.');
-      state.videos=rows.filter(x=>x&&typeof x.url==='string'&&x.url.startsWith('/')&&/\.(mp4|webm|mov|m4v)$/i.test(x.url));
+      state.videos=shuffleVideosLightweightFirst(rows.filter(x=>x&&typeof x.url==='string'&&x.url.startsWith('/')&&/\.(mp4|webm|mov|m4v)$/i.test(x.url));
     }catch(e){state.notice=e.message;state.videos=[]}
   }
   async function loadHomes(force){
