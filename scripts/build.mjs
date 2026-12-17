@@ -194,6 +194,8 @@ for (const marker of [
   "url.searchParams.set('redirect_to',APP_REDIRECT_URL)",
   "encodeURIComponent(APP_REDIRECT_URL)",
   "function discoveryRail()",
+  "function shuffleVideosLightweightFirst(items)",
+  "songa-last-lead-video-v1",
   'data-action="quick-flight"',
   'data-action="quick-stay"',
   'data-action="quick-planb"',
