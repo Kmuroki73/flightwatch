@@ -92,7 +92,7 @@ await writeFile(path.join(DIST,'videos.json'),JSON.stringify(videoItems.map(v=>(
 
 const publicConfig = {
   supabaseUrl: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '',
-  supabaseAnonKey: process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '',
+  supabaseAnonKey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '',
   flightSearchFunction: process.env.VITE_FLIGHT_SEARCH_FUNCTION || 'flight-search',
   whatsappLinkFunction: process.env.VITE_WHATSAPP_LINK_FUNCTION || 'whatsapp-link',
   aiFunction: process.env.VITE_SONGA_AI_FUNCTION || 'songa-ai-assistant',
@@ -115,6 +115,9 @@ const publicConfig = {
 };
 if (!publicConfig.supabaseUrl || !publicConfig.supabaseAnonKey) {
   throw new Error('Missing public Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Cloudflare Pages build variables, then rebuild.');
+}
+if (publicConfig.supabaseAnonKey.startsWith('sb_secret_')) {
+  throw new Error('A Supabase secret key cannot be used by the browser app. Set VITE_SUPABASE_PUBLISHABLE_KEY instead.');
 }
 if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(publicConfig.supabaseUrl.replace(/\/$/, ''))) {
   throw new Error('VITE_SUPABASE_URL must be the HTTPS URL of the intended Supabase project.');
