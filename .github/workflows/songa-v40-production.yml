@@ -1,0 +1,95 @@
+name: Songa 4.0 production build
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "supabase/functions/**"
+      - ".github/workflows/songa-v40-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest Songa source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install FFmpeg for browser video compatibility checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install project dependencies
+        run: npm ci
+      - name: Normalize MP4 files for browsers and mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed=0
+          mkdir -p .songa-build
+          : > .songa-build/video-audit.txt
+          while IFS= read -r -d '' file; do
+            video_codec=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" | head -n1)
+            pixel_format=$(ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt -of default=nw=1:nk=1 "$file" | head -n1)
+            audio_codec=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" 2>/dev/null | head -n1 || true)
+            tmp="\${file%.mp4}.songa-compat.mp4"
+            if [[ "$video_codec" != "h264" || "$pixel_format" != "yuv420p" || ( -n "$audio_codec" && "$audio_codec" != "aac" ) ]]; then
+              echo "Transcoding for browser compatibility: $file ($video_codec / $pixel_format / \${audio_codec:-no audio})"
+              ffmpeg -hide_banner -loglevel error -y -i "$file" \
+                -map 0:v:0 -map '0:a?' \
+                -vf "scale=w='if(gt(iw,ih),1280,720)':h='if(gt(iw,ih),720,1280)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30" \
+                -c:v libx264 -preset veryfast -crf 25 -pix_fmt yuv420p \
+                -c:a aac -b:a 128k -ac 2 -movflags +faststart "$tmp"
+            else
+              echo "Fast-start remux: $file"
+              ffmpeg -hide_banner -loglevel error -y -i "$file" \
+                -map 0:v:0 -map '0:a?' -c copy -movflags +faststart "$tmp"
+            fi
+            test -s "$tmp"
+            mv "$tmp" "$file"
+            changed=1
+            video_codec=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" | head -n1)
+            pixel_format=$(ffprobe -v error -select_streams v:0 -show_entries stream=pix_fmt -of default=nw=1:nk=1 "$file" | head -n1)
+            audio_codec=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" 2>/dev/null | head -n1 || true)
+            printf '%s | video=%s | pixels=%s | audio=%s\n' "$file" "$video_codec" "$pixel_format" "\${audio_codec:-none}" | tee -a .songa-build/video-audit.txt
+            [[ "$video_codec" == "h264" && "$pixel_format" == "yuv420p" ]] || { echo "Unsupported output video encoding: $file"; exit 1; }
+            [[ -z "$audio_codec" || "$audio_codec" == "aac" ]] || { echo "Unsupported output audio encoding: $file"; exit 1; }
+          done < <(find public -type f -iname '*.mp4' -print0)
+          if [[ "$changed" == "0" ]]; then echo "No MP4 assets found under public/"; fi
+      - name: Commit normalized source videos
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public
+          if git diff --cached --quiet; then
+            echo "Video assets did not need source changes."
+          else
+            git commit -m "Normalize Songa travel videos for browser playback [skip ci]"
+            git push
+          fi
+      - name: Run source and integration checks
+        run: npm run check
+      - name: Build Cloudflare Pages output
+        run: npm run build
+      - name: Upload Songa 4.0 dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: songa-v4-dist-\${{ github.sha }}
+          path: |
+            dist/
+            .songa-build/video-audit.txt
+          if-no-files-found: error
+          retention-days: 14
