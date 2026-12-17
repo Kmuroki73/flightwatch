@@ -36,5 +36,10 @@ const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-sear
 for(const marker of ['scheduled_departures','scheduled_arrivals','/flights/','return response.error']){
   if(!flightSearch.includes(marker))errors.push('Missing AeroAPI airport board fix: '+marker);
 }
+const aiFunction=await readFile(path.join(ROOT,'supabase/functions/songa-ai-assistant/index.ts'),'utf8');
+for(const marker of ['GROQ_API_KEY','GEMINI_API_KEY','requestWithFallback','/functions/v1/flight-search']){
+  if(!aiFunction.includes(marker))errors.push('Missing Songa AI provider/AeroAPI integration: '+marker);
+}
+if(aiFunction.includes('/functions/v1/flightaware'))errors.push('Songa AI must use the current AeroAPI flight-search function, not the legacy FlightAware function.');
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.0 checks passed: video-first shell, five social tabs, preserved flight/home/WhatsApp APIs, secure social media schema and responsive feed.');
