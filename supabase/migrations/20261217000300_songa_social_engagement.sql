@@ -6,7 +6,7 @@ alter table public.songa_social_posts
   add column if not exists destination text,
   add column if not exists repost_of_media_key text;
 
-do $
+do $songa$
 begin
   if not exists (
     select 1 from pg_constraint
@@ -17,7 +17,7 @@ begin
       add constraint songa_social_posts_moment_type_check
       check (moment_type in ('travel','flight-help','stay-request','trip-update','repost'));
   end if;
-end $;
+end $songa$;
 
 create index if not exists songa_social_posts_repost_idx
   on public.songa_social_posts(repost_of_media_key)
