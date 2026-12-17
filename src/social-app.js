@@ -34,14 +34,24 @@
   function greeting(){const h=new Date().getHours();return (h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', '+accountName()}
   function keyFor(kind,id){return kind+':'+String(id||'unknown')}
   function engagementFor(key){return state.engagement[key]||{likes:0,comments:0,reposts:0}}
+  function railIcon(name){
+    const paths={
+      like:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/>',
+      comment:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/>',
+      plane:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+      search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+      repost:'<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'
+    };
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(paths[name]||'')+'</svg>';
+  }
   function engagementRail(key,flightId){
     const e=engagementFor(key),liked=state.likedKeys.includes(key);
     return '<aside class="sg-action-rail" aria-label="Moment actions">'+
-      '<button type="button" data-action="like" data-media-key="'+esc(key)+'" aria-pressed="'+liked+'" title="Like"><i class="'+(liked?'is-liked':'')+'">♥</i><b>'+Number(e.likes||0)+'</b></button>'+
-      '<button type="button" data-action="comment" data-media-key="'+esc(key)+'" title="Comments"><i>▢</i><b>'+Number(e.comments||0)+'</b></button>'+
-      '<button type="button" data-action="flight-watch" '+(flightId?'data-flight-id="'+esc(flightId)+'"':'')+' title="Flight Watch"><i>✈</i><b>Watch</b></button>'+
-      '<button type="button" data-action="flight-search" title="Search flights"><i>⌕</i><b>Search</b></button>'+
-      '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>↻</i><b>'+Number(e.reposts||0)+'</b></button>'+
+      '<button type="button" data-action="like" data-media-key="'+esc(key)+'" aria-pressed="'+liked+'" title="Like"><i class="'+(liked?'is-liked':'')+'">'+railIcon('like')+'</i><b>'+Number(e.likes||0)+'</b></button>'+
+      '<button type="button" data-action="comment" data-media-key="'+esc(key)+'" title="Comments"><i>'+railIcon('comment')+'</i><b>'+Number(e.comments||0)+'</b></button>'+
+      '<button type="button" data-action="flight-watch" '+(flightId?'data-flight-id="'+esc(flightId)+'"':'')+' title="Flight Watch"><i>'+railIcon('plane')+'</i><b>Watch</b></button>'+
+      '<button type="button" data-action="flight-search" title="Search flights"><i>'+railIcon('search')+'</i><b>Search</b></button>'+
+      '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>'+railIcon('repost')+'</i><b>'+Number(e.reposts||0)+'</b></button>'+
     '</aside>';
   }
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
