@@ -546,7 +546,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-form-grid"><label>Property type<select name="property_type"><option>Holiday home</option><option>Safari camp</option><option>Villa</option><option>Apartment</option><option>Furnished apartment</option><option>Guest house</option><option>Hotel</option><option>Cabin</option><option>Other</option></select></label><label>Price<input name="nightly_rate" type="number" min="1" required placeholder="2000"></label></div>'+
       '<div class="sg-form-grid"><label>Currency<select name="currency"><option>KES</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Price applies per<select name="rental_period"><option value="night">Night</option><option value="week">Week</option><option value="month">Month</option></select></label></div>'+
       '<div class="sg-form-grid"><label>Bedrooms<input name="bedrooms" type="number" min="0" max="100" value="1"></label><label>Bathrooms<input name="bathrooms" type="number" min="0" max="100" value="1"></label></div>'+
-      '<div class="sg-form-grid"><label>Maximum guests<input name="max_guests" type="number" min="1" max="100" value="2"></label><label>Contact phone<input name="contact_phone" type="tel" maxlength="30" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254 7…"></label></div>'+
+      '<div class="sg-form-grid"><label>Maximum guests<input name="max_guests" type="number" min="1" max="50" value="2"></label><label>Contact phone<input name="contact_phone" type="tel" maxlength="30" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254 7…"></label></div>'+
       '<label>Amenities<input name="amenities" placeholder="Wi-Fi, pool, breakfast, parking, kitchen"></label>'+
       '<label>Photos and videos<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required></label><small class="sg-upload-note">Up to 8 media files. Photos up to 8 MB, videos up to 50 MB each. The first photo/video is the cover.</small>'+
       '<button class="sg-primary" type="submit">Submit property for review</button><p id="sg-host-msg" class="sg-form-message"></p></form></div>'+
@@ -690,13 +690,15 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!state.user||!READY)return;
     try{
       state.hostHomes=await rest('songa_homes','select=id,title,description,city,country,county,neighborhood,address,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,status,available,created_at,contact_phone,slug&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50');
-      if(state.hostHomes.length){
+      const membership=await rest('songa_homes_admins','select=user_id&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
+      state.isHomesAdmin=membership.length>0;
+      if(state.isHomesAdmin){
+        state.pendingHomes=await rest('songa_homes','select=id,title,city,country,host_display_name,created_at,status&status=eq.pending_review&order=created_at.asc&limit=100');
+        state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,status,created_at&order=created_at.desc&limit=100');
+      }else if(state.hostHomes.length){
         const ids=state.hostHomes.map(h=>h.id).join(',');
         state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,status,created_at&property_id=in.('+ids+')&order=created_at.desc&limit=100');
       }
-      const membership=await rest('songa_homes_admins','select=user_id&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
-      state.isHomesAdmin=membership.length>0;
-      if(state.isHomesAdmin)state.pendingHomes=await rest('songa_homes','select=id,title,city,country,host_display_name,created_at,status&status=eq.pending_review&order=created_at.asc&limit=100');
     }catch(e){state.hostHomesError=e.message||'Could not load host properties or enquiries.'}
   }
   async function saveHostProfile(form){
@@ -779,7 +781,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       slug:(title+'-'+city).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,6)
     }});
     if(!row[0]||!row[0].id)throw new Error('Property record was not created.');
-    await uploadHomeMedia(row[0].id,files);await loadHostHomes();
+    try{await uploadHomeMedia(row[0].id,files);}catch(uploadError){await rest('songa_homes','id=eq.'+encodeURIComponent(row[0].id),{method:'DELETE',prefer:'return=minimal'}).catch(()=>{});throw uploadError;}await loadHostHomes();
     notify('Your property has been submitted for review.');render();
   }
   async function createSocialPost(form){
