@@ -1139,7 +1139,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
   async function init(){
     if(!app)return;
-    app.innerHTML='<div class="sg-boot"><b>Songa<span>.</span></b><i>Getting your feed ready…</i></div>';
+    app.innerHTML='<div class="sg-boot"><div class="sg-boot-plane"><img src="/songa-logo.svg" alt="Songa aeroplane"></div><b>songa<span>.</span></b><i>Getting your journey ready…</i></div>';
     let oauthNotice='';
     try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
     await Promise.all([loadVideos(),loadHomes(),loadPosts()]);
