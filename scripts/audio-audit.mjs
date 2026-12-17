@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
 const reportDir = path.join(root, '.songa-build');
-const extensions = /\\.(mp4|webm|mov|m4v)$/i;
+const extensions = /\.(mp4|webm|mov|m4v)$/i;
 
 async function collect(dir, out = []) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -47,8 +47,8 @@ for (const file of files) {
   withAudio++;
   const measured = run('ffmpeg', ['-hide_banner','-nostats','-i',file,'-map','0:a:0','-vn','-af','volumedetect','-f','null','-']);
   if (measured.status !== 0) throw new Error('Audio measurement failed for ' + name + ': ' + (measured.stderr || measured.stdout));
-  const log = (measured.stderr || '') + '\\n' + (measured.stdout || '');
-  const meanMatch = log.match(/mean_volume:\\s*(-?inf|-?[0-9]+(?:\\.[0-9]+)?)\\s*dB/i);
+  const log = (measured.stderr || '') + '\n' + (measured.stdout || '');
+  const meanMatch = log.match(/mean_volume:\s*(-?inf|-?[0-9]+(?:\.[0-9]+)?)\s*dB/i);
   if (!meanMatch) throw new Error('No measurable audio level was returned for ' + name);
   const mean = meanMatch[1].toLowerCase() === '-inf' ? Number.NEGATIVE_INFINITY : Number(meanMatch[1]);
   const result = mean > -60 ? 'AUDIBLE SIGNAL' : 'VERY QUIET / SILENT';
@@ -69,7 +69,7 @@ const report = [
   ...rows.map(r => '| ' + r.name.replaceAll('|','\\\\|') + ' | ' + r.codec + ' | ' + r.mean + ' | ' + r.result + ' |'),
   '',
   'Classification is based on FFmpeg volumedetect mean volume. It verifies source audio content, not browser autoplay policy.'
-].join('\\n') + '\\n';
+].join('\n') + '\n';
 
 await mkdir(reportDir, { recursive: true });
 await writeFile(path.join(reportDir, 'audio-audit.txt'), report);
