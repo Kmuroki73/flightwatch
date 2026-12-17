@@ -3,6 +3,12 @@ project_id = "songa-flight-companion"
 [functions.flight-search]
 verify_jwt = false
 
+[functions.flight-alert-register]
+verify_jwt = true
+
+[functions.flight-alert-webhook]
+verify_jwt = false
+
 [functions.whatsapp-link]
 verify_jwt = true
 
