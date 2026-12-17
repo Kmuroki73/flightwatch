@@ -259,10 +259,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(realtimeFallbackTimer||!READY)return;
     realtimeFallbackTimer=setInterval(async()=>{
       if(document.hidden)return;
-      const oldPosts=new Set(state.posts.map(p=>String(p.id))),oldHomes=new Set(state.homes.map(h=>String(h.id)));
+      const oldPosts=new Set(state.posts.map(p=>String(p.id))),oldHomes=new Set(state.homes.map(h=>String(h.id))),oldAnnouncements=new Set(state.announcements.map(a=>String(a.id||'')));
       await Promise.allSettled([loadPosts(true),loadHomes(true)]);
       state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>announce({type:'post',id:p.id,title:p.destination?'What is happening in '+String(p.destination)+'?':'A new community moment',detail:String(p.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'}));
       state.homes.filter(h=>!oldHomes.has(String(h.id))&&h.status==='published'&&h.available===true).forEach(h=>announce({type:'home',id:h.id,target:h.slug||h.id,title:(h.is_featured?'Festive stay pick · ':'New stay added · ')+String(h.city||h.neighborhood||'your destination'),detail:String(h.title||'A new Songa stay')+'. Check dates and contact the host to confirm current rates and reservation options.',cta:'Check dates & contact'}));
+      try{
+        const rows=await rest('songa_live_announcements','select=id,event_type,title,message,flight_ident,created_at&order=created_at.desc&limit=10');
+        rows.filter(row=>!oldAnnouncements.has(String(row.id))).reverse().forEach(row=>announce({id:row.id,type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,cta:'Flight details'}));
+      }catch(error){console.info('Shared announcement refresh skipped:',error.message||error);}
       if(state.page==='live'||state.page==='community'||state.page==='homes')render();
     },20000);
   }
@@ -308,7 +312,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!READY)return;
     try{
       const rows=await rest('songa_live_announcements','select=id,event_type,title,message,flight_ident,created_at&order=created_at.desc&limit=10');
-      state.announcements=rows.map(row=>({type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,created_at:row.created_at,cta:'Flight details'}));
+      state.announcements=rows.map(row=>({id:row.id,type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,created_at:row.created_at,cta:'Flight details'}));
       renderAnnouncementTicker();
     }catch(error){console.info('Shared FlightAware ticker is not enabled yet:',error.message||error);}
   }
