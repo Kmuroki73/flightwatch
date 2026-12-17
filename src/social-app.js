@@ -687,15 +687,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>Welcome back.</h2><p>Use the same Songa account you already have.</p>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="sg-primary" id="sg-auth-submit" type="submit">Sign in</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="toggle-auth">Create an account instead</button>');
   }
   function postModal(){
-    if(!state.user){loginModal();notify('Sign in to share a Songa moment.');return}
-    modal('<div class="sg-modal-kicker">SONGA COMMUNITY</div><h2>What is happening?</h2><p>Write a quick text update, ask for help, or add a photo/video from your journey.</p>'+
-      '<form id="sg-post-form" class="sg-form"><label>Headline (optional)<input name="title" maxlength="120" placeholder="Community update"></label>'+
-      '<label>Your update<textarea name="caption" maxlength="2000" required placeholder="Shoot, my flight got delayed… tell the community what happened."></textarea></label>'+
-      '<label>Moment type<select name="moment_type"><option value="travel">Travel update</option><option value="flight-help">Flight help / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story</option></select></label>'+
-      '<label>Destination (optional)<input name="destination" maxlength="100" placeholder="Kuala Lumpur, Malaysia"></label>'+
-      '<label>Add a photo/video (optional)<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
-      '<small class="sg-upload-note">Text-only posts are supported. Photos and videos are optional, up to 50 MB.</small>'+
-      '<button class="sg-primary">Publish to community</button><p id="sg-post-message" class="sg-form-message"></p></form>');
+    if(!state.user){loginModal();notify('Sign in to share a Jetlag moment.');return}
+    modal('<div class="sg-modal-kicker">SONGA · JETLAG</div><h2>Share your journey.</h2><p>Flight updates, airport moments, travel tips and stories. A photo or video is optional.</p>'+
+      '<form id="sg-post-form" class="sg-form sg-jetlag-modal-form"><label>Your Jetlag<textarea name="caption" maxlength="2000" required placeholder="What happened on your journey?"></textarea></label>'+
+      '<label>Journey topic<select name="moment_type"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select></label>'+
+      '<label>Destination (optional)<input name="destination" maxlength="100" placeholder="e.g. Nairobi, Doha or London"></label>'+
+      '<label>Add a photo or video (optional)<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
+      '<small class="sg-upload-note">Text-only posts are welcome. Photos and videos are optional, up to 50 MB.</small>'+
+      '<button class="sg-primary">Post Jetlag ↗</button><p id="sg-post-message" class="sg-form-message"></p></form>');
   }
   function filteredBySearch(){
     const q=String(state.homeQuery||'').trim().toLowerCase();
@@ -1059,7 +1058,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
     if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
-    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/community')navigate('community',path);else if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
+    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
     const kind=action.dataset.action;
     try{
@@ -1109,7 +1108,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           if(h){state.selectedHome=h;state.page='home-detail';state.route='/homes/'+encodeURIComponent(h.slug||h.id);history.pushState({},'',state.route);render();}
           else navigate('homes','/homes');
         }else if(type==='flight'){if(flight)searchFlight(flight);else navigate('flights','/flights');}
-        else if(type==='post')navigate('community','/community');
+        else if(type==='post')navigate('live','/jetlag');
         else if(type==='destination'){state.homeQuery=target||'';navigate('homes','/homes');}
         else navigate('homes','/homes');
       }
