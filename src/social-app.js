@@ -416,9 +416,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function filteredHomes(){
     let list=state.homes.slice();
     const q=String(state.homeQuery||'').trim().toLowerCase();
-    if(q){const terms=q.split(/[\s,;]+/).filter(Boolean);list=list.filter(h=>{
+    if(q){const stop=new Set(['in','to','near','around','with','for','find','me','a','an','the','and','or','stay','stays','home','homes','airbnb','property','properties','place','places','under','budget','per','night','nightly','please','looking','book','search']);const terms=q.split(/[\s,;]+/).map(x=>x.replace(/[^a-z0-9-]/g,'')).filter(x=>x&&!stop.has(x)&&!/^\d+$/.test(x));list=list.filter(h=>{
       const hay=[h.title,h.description,h.city,h.country,h.county,h.neighborhood,h.property_type,h.host_display_name,h.address,...(Array.isArray(h.amenities)?h.amenities:[])].join(' ').toLowerCase();
-      return terms.every(term=>hay.includes(term));
+      return !terms.length||terms.every(term=>hay.includes(term));
     });}
     if(state.homeBudget!=null)list=list.filter(h=>String(h.currency||'KES').toUpperCase()===state.homeCurrency&&Number(h.nightly_rate||0)<=state.homeBudget);
     if(state.homeGuests!=null)list=list.filter(h=>Number(h.max_guests||0)>=state.homeGuests);
@@ -480,7 +480,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       body+'<div class="sg-flight-search-footer"><span>Flight data can change. Confirm operational instructions with your airline.</span><button type="button" data-action="close-flight-results">Back to videos</button></div></section></div>';
   }
   function flightSearchForm(){
-    return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(state.flightQuery||'')+'" autocomplete="off" placeholder="Ask Songa, search a flight or find a stay" aria-label="Ask Songa or search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
+    const isHomes=state.page==='homes';
+    return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(isHomes?state.homeQuery:state.flightQuery||'')+'" autocomplete="off" placeholder="'+(isHomes?'Search stays by name, location, amenities, view or experience':'Ask Songa, search a flight or find a stay')+'" aria-label="'+(isHomes?'Search all Songa homes by keywords':'Ask Songa or search flights and stays')+'"><button type="submit" aria-label="Search">↗</button></form>';
   }
   function pageTitle(){
     return ({live:'LIVE',community:'COMMUNITY',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
@@ -609,7 +610,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(airport){state.flightQuery=airport[1].toUpperCase();await searchAirport(state.flightQuery,/arriv/i.test(query)?'arrivals':'departures');return}
     const aiIntent=/\b(what|how|why|when|can|should|explain|compare|plan|help|tell me|baggage|luggage|status|delay|delayed|cancelled|canceled|diverted|refund|compensation|fare|fares|price|prices|ticket|tickets|connection|transit|visa|weather|airport transfer|layover)\b/i.test(query);
     if(aiIntent){await askSongaAI(query);return}
-    const parsed=parseHomeSearch(query);state.homeQuery=parsed.q;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
+    const parsed=parseHomeSearch(query);state.homeQuery=query;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
     state.page='homes';state.route='/homes';history.pushState({},'','/homes?q='+encodeURIComponent(query));await loadHomes();render();
   }
   async function askSongaAI(query){
