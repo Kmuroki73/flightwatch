@@ -123,7 +123,7 @@ if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(publicConfig.supabaseUrl.repla
   throw new Error('VITE_SUPABASE_URL must be the HTTPS URL of the intended Supabase project.');
 }
 const EXPECTED_SUPABASE_URL = 'https://qrvzpfdlyzmnzblaildz.supabase.co';
-if (publicConfig.supabaseUrl.replace(/\\/+$/, '') !== EXPECTED_SUPABASE_URL) {
+if (publicConfig.supabaseUrl.replace(/\/$/, '') !== EXPECTED_SUPABASE_URL) {
   throw new Error('Wrong Songa Supabase project. Set VITE_SUPABASE_URL to ' + EXPECTED_SUPABASE_URL + ' in Cloudflare Pages Production variables before deploying.');
 }
 await writeFile(path.join(DIST,'config.js'), `window.SONGA_CONFIG = ${JSON.stringify(publicConfig, null, 2)};\n`);
@@ -212,7 +212,7 @@ for (const marker of [
   "function discoveryRail()",
   "function insertPromotionalClips(items)",
   "function shuffleVideosLightweightFirst(items)",
-  "data-action=\\\"expand-search\\\"",
+  "data-action=\"expand-search\"",
   "category==='promo'",
   "songa-last-lead-video-v1",
   "if(i===2)posts.forEach(p=>out.push({type:'post',v:p}));",
