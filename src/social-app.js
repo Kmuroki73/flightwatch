@@ -667,10 +667,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='google-auth')await startGoogleOAuth();
       else if(kind==='toggle-sound'){
         state.soundEnabled=!state.soundEnabled;
-        $('.sg-video').forEach(v=>{v.muted=!state.soundEnabled;});
-        $('.sg-sound-toggle').forEach(b=>{b.textContent=state.soundEnabled?'◖ Sound on':'◖ Sound off';b.setAttribute('aria-pressed',String(state.soundEnabled));b.setAttribute('aria-label',state.soundEnabled?'Mute video sound':'Enable video sound');});
+        Array.from(document.querySelectorAll('.sg-video')).forEach(v=>{v.muted=!state.soundEnabled;});
+        Array.from(document.querySelectorAll('.sg-sound-toggle')).forEach(b=>{b.textContent=state.soundEnabled?'◖ Sound on':'◖ Sound off';b.setAttribute('aria-pressed',String(state.soundEnabled));b.setAttribute('aria-label',state.soundEnabled?'Mute video sound':'Enable video sound');});
         if(state.soundEnabled){
-          const active=$('.sg-video').find(v=>{const r=v.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0;});
+          const active=Array.from(document.querySelectorAll('.sg-video')).find(v=>{const r=v.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0;});
           if(active){active.muted=false;const p=active.play();if(p&&p.catch)p.catch(()=>notify('Tap the video again to enable its audio.',true));}
         }
       }
