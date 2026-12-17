@@ -723,6 +723,35 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }
     if(out.length)await rest('songa_home_images','',{method:'POST',body:out,prefer:'return=minimal'});
   }
+  async function approveHome(id){
+    if(!state.isHomesAdmin)throw new Error('Only an authorised Songa Homes admin can approve listings.');
+    await rest('songa_homes','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status:'published',available:true}});
+    await loadHomes(true);await loadHostHomes();render();notify('Property approved and published on Songa Homes.');
+  }
+  function openEditHome(id){
+    const h=state.hostHomes.find(x=>String(x.id)===String(id));if(!h)throw new Error('Property not found in your host account.');
+    modal('<div class="sg-modal-kicker">HOST STUDIO · EDIT LISTING</div><h2>Update '+esc(h.title)+'</h2><form id="sg-edit-home-form" class="sg-form" data-id="'+esc(h.id)+'">'+
+      '<label>Property name<input name="title" required minlength="4" maxlength="120" value="'+esc(h.title)+'"></label>'+
+      '<label>Description<textarea name="description" required minlength="20" maxlength="5000">'+esc(h.description||'')+'</textarea></label>'+
+      '<div class="sg-form-grid"><label>Country<input name="country" required value="'+esc(h.country||'Kenya')+'"></label><label>County<input name="county" value="'+esc(h.county||'')+'"></label></div>'+
+      '<div class="sg-form-grid"><label>City / town<input name="city" required value="'+esc(h.city||'')+'"></label><label>Neighbourhood<input name="neighborhood" value="'+esc(h.neighborhood||'')+'"></label></div>'+
+      '<div class="sg-form-grid"><label>Price<input name="nightly_rate" type="number" min="1" required value="'+esc(h.nightly_rate||'')+'"></label><label>Currency<select name="currency">'+['KES','USD','EUR','GBP'].map(x=>'<option'+(x===h.currency?' selected':'')+'>'+x+'</option>').join('')+'</select></label></div>'+
+      '<div class="sg-form-grid"><label>Price period<select name="rental_period">'+['night','week','month'].map(x=>'<option value="'+x+'"'+(x===h.rental_period?' selected':'')+'>'+x+'</option>').join('')+'</select></label><label>Max guests<input name="max_guests" type="number" min="1" max="50" value="'+esc(h.max_guests||2)+'"></label></div>'+
+      '<label>Amenities<input name="amenities" value="'+esc((h.amenities||[]).join(', '))+'"></label><label>Add more photos/videos<input name="media" type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>'+
+      '<button class="sg-primary">Save changes & resubmit for review</button></form>');
+  }
+  async function updateHostHome(form){
+    if(!state.user)throw new Error('Sign in to manage your listings.');
+    const h=state.hostHomes.find(x=>String(x.id)===String(form.dataset.id));if(!h)throw new Error('This property is not in your host account.');
+    const fd=new FormData(form),files=form.querySelector('[name=media]').files;
+    const title=String(fd.get('title')||'').trim(),description=String(fd.get('description')||'').trim();
+    if(title.length<4||description.length<20)throw new Error('Enter a property name and a description of at least 20 characters.');
+    const payload={title,description,country:String(fd.get('country')||''),county:String(fd.get('county')||'').trim()||null,city:String(fd.get('city')||''),neighborhood:String(fd.get('neighborhood')||'').trim()||null,nightly_rate:Number(fd.get('nightly_rate')),currency:String(fd.get('currency')||'KES'),rental_period:String(fd.get('rental_period')||'night'),max_guests:Number(fd.get('max_guests')||2),amenities:String(fd.get('amenities')||'').split(',').map(x=>x.trim()).filter(Boolean),status:'pending_review'};
+    if(!Number.isFinite(payload.nightly_rate)||payload.nightly_rate<=0)throw new Error('Enter a valid property price.');
+    await rest('songa_homes','id=eq.'+encodeURIComponent(h.id),{method:'PATCH',body:payload});
+    if(files&&files.length)await uploadHomeMedia(h.id,files);
+    await loadHomes(true);await loadHostHomes();$('#sg-modal').innerHTML='';render();notify('Your changes were submitted for review.');
+  }
   async function submitHost(form){
     if(!state.user)throw new Error('Sign in before submitting a property.');
     const fd=new FormData(form),files=form.querySelector('[name=media]').files;
@@ -775,9 +804,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function contactHome(id){
     const h=state.homes.find(x=>String(x.id)===String(id));if(!h){notify('This stay is no longer available.',true);return}
     const phone=String(h.whatsapp_number||h.contact_phone||'').replace(/\D/g,'');
-    if(phone){window.open('https://wa.me/'+phone+'?text='+encodeURIComponent('Hello, I found '+h.title+' on Songa. Is it available?'),'_blank','noopener');return}
-    if(!state.user){loginModal();notify('Sign in to send an enquiry.');return}
-    modal('<h2>Ask the host about '+esc(h.title)+'</h2><form id="sg-enquiry-form" class="sg-form" data-id="'+esc(h.id)+'"><label>Your name<input name="name" required></label><label>Email<input name="email" type="email" required value="'+esc(state.user.email||'')+'"></label><label>Phone<input name="phone"></label><label>Message<textarea name="message" required>Is this stay available for my dates?</textarea></label><button class="sg-primary">Send enquiry</button></form>');
+    modal('<div class="sg-modal-kicker">CONTACT THE HOST</div><h2>Ask about '+esc(h.title)+'</h2><p>Send a message through Songa or contact the host directly.</p>'+(phone?'<a class="sg-primary sg-whatsapp-cta" target="_blank" rel="noopener" href="https://wa.me/'+esc(phone)+'?text='+encodeURIComponent('Hello, I found '+h.title+' on Songa. Is it available?')+'">Chat on WhatsApp ↗</a>':'')+
+      '<form id="sg-enquiry-form" class="sg-form" data-id="'+esc(h.id)+'"><label>Your name<input name="name" required minlength="2" maxlength="120" value="'+esc(state.user?accountName():'')+'"></label><label>Email<input name="email" type="email" required maxlength="254" value="'+esc(state.user?.email||'')+'"></label><label>Phone (optional)<input name="phone" maxlength="30"></label><label>Message<textarea name="message" required minlength="5" maxlength="3000">Is this stay available for my dates?</textarea></label><button class="sg-primary">Send enquiry</button></form>');
   }
   async function whatsappStatus(){
     if(!state.user)return;
@@ -942,6 +970,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='logout'){if(READY&&state.session)await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY);navigate('live','/');notify('Signed out.')}
       else if(kind==='watch'){const f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(action.dataset.id));if(f)await addWatch(f)}
       else if(kind==='contact-home')await contactHome(action.dataset.id);
+      else if(kind==='edit-home')openEditHome(action.dataset.id);
+      else if(kind==='approve-home')await approveHome(action.dataset.id);
       else if(kind==='back-homes')navigate('homes','/homes');
       else if(kind==='share'){const text=action.dataset.title||'Songa travel moment';if(navigator.share)await navigator.share({title:'Songa',text:text,url:location.href});else{await navigator.clipboard.writeText(location.href);notify('Link copied.')}}
       else if(kind==='like')await toggleLike(action.dataset.mediaKey);
@@ -966,12 +996,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
       else if(f.id==='sg-host-profile-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await saveHostProfile(f)}
       else if(f.id==='sg-host-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await submitHost(f)}
+      else if(f.id==='sg-edit-home-form'){e.preventDefault();await updateHostHome(f)}
       else if((f.id==='sg-post-form'||f.id==='sg-community-form')){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await createSocialPost(f);if(f.id==='sg-post-form')$('#sg-modal').innerHTML=''}
       else if(f.id==='sg-wa-start'||f.id==='sg-wa-verify'||f.id==='sg-wa-prefs'){e.preventDefault();await submitWhatsApp(f)}
       else if(f.id==='sg-enquiry-form'){
-        e.preventDefault();if(!state.user)throw new Error('Sign in to contact this host.');
-        const fd=new FormData(f);await rest('songa_home_enquiries','',{method:'POST',body:{property_id:f.dataset.id,user_id:state.user.id,sender_name:String(fd.get('name')||''),sender_email:String(fd.get('email')||''),sender_phone:String(fd.get('phone')||''),message:String(fd.get('message')||''),enquiry_source:'songa-social'}});
-        $('#sg-modal').innerHTML='';notify('Your enquiry has been sent.');
+        e.preventDefault();
+        const fd=new FormData(f);await rest('songa_home_enquiries','',{method:'POST',body:{property_id:f.dataset.id,user_id:state.user?.id||null,sender_name:String(fd.get('name')||''),sender_email:String(fd.get('email')||''),sender_phone:String(fd.get('phone')||''),message:String(fd.get('message')||''),enquiry_source:'songa-homes'}});
+        $('#sg-modal').innerHTML='';notify('Your enquiry has been sent to the host.');
       }
     }catch(err){notify(err.message||'That action could not be completed.',true);const m=$('#sg-auth-message')||$('#sg-post-message')||$('#sg-host-msg');if(m)m.textContent=err.message||'That action could not be completed.'}
     finally{const b=f.querySelector('button[type=submit]');if(b)b.disabled=false}
