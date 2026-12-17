@@ -18,11 +18,32 @@
     videos:[], homes:[], posts:[], hostHomes:[], watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin',
-    selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false
+    selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
+    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
   };
   const app = $('#app');
 
   function getSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch{return null}}
+  function accountName(){
+    if(!state.user)return 'Traveller';
+    const meta=state.user.user_metadata||{};
+    const raw=meta.full_name||meta.name||meta.given_name||meta.first_name||String(state.user.email||'').split('@')[0]||'Traveller';
+    const first=String(raw).replace(/[._-]+/g,' ').trim().split(/\s+/)[0]||'Traveller';
+    return first.charAt(0).toUpperCase()+first.slice(1);
+  }
+  function greeting(){const h=new Date().getHours();return (h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', '+accountName()}
+  function keyFor(kind,id){return kind+':'+String(id||'unknown')}
+  function engagementFor(key){return state.engagement[key]||{likes:0,comments:0,reposts:0}}
+  function engagementRail(key,flightId){
+    const e=engagementFor(key),liked=state.likedKeys.includes(key);
+    return '<aside class="sg-action-rail" aria-label="Moment actions">'+
+      '<button type="button" data-action="like" data-media-key="'+esc(key)+'" aria-pressed="'+liked+'" title="Like"><i class="'+(liked?'is-liked':'')+'">♥</i><b>'+Number(e.likes||0)+'</b></button>'+
+      '<button type="button" data-action="comment" data-media-key="'+esc(key)+'" title="Comments"><i>▢</i><b>'+Number(e.comments||0)+'</b></button>'+
+      '<button type="button" data-action="flight-watch" '+(flightId?'data-flight-id="'+esc(flightId)+'"':'')+' title="Flight Watch"><i>✈</i><b>Watch</b></button>'+
+      '<button type="button" data-action="flight-search" title="Search flights"><i>⌕</i><b>Search</b></button>'+
+      '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>↻</i><b>'+Number(e.reposts||0)+'</b></button>'+
+    '</aside>';
+  }
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
@@ -106,16 +127,28 @@
   async function loadPosts(force){
     if(state.postsLoaded&&!force)return;state.postsLoaded=true;
     if(!READY)return;
-    try{state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,created_at,property_id&status=eq.published&order=created_at.desc&limit=60')}
+    try{state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80')}
     catch{state.posts=[]}
   }
-  async function loadLive(){
-    if(state.liveLoaded)return;state.liveLoaded=true;
+  async function loadEngagement(){
+    state.engagement={};state.likedKeys=[];state.engagementError='';
     if(!READY)return;
     try{
-      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:'NBO',direction:'departures',travelDate:TODAY});
+      const rows=await rest('songa_social_engagement_counts','select=media_key,like_count,comment_count,repost_count&limit=1500');
+      rows.forEach(r=>{state.engagement[r.media_key]={likes:Number(r.like_count||0),comments:Number(r.comment_count||0),reposts:Number(r.repost_count||0)}});
+      if(state.user){const mine=await rest('songa_social_likes','select=media_key&limit=1500');state.likedKeys=mine.map(r=>r.media_key)}
+    }catch(e){state.engagementError=e.message||'Social engagement is not configured yet.'}
+  }
+  async function loadLive(force){
+    if(state.liveLoaded&&!force)return;
+    state.liveLoaded=true;state.liveError='';
+    if(!READY)return;
+    const airport=String(state.homeAirport||'').trim().toUpperCase();
+    if(!airport){state.liveFlights=[];return}
+    try{
+      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:airport,direction:'departures',travelDate:TODAY});
       state.liveFlights=(data.flights||[]).map(normalizeFlight).slice(0,12);
-    }catch{state.liveFlights=[]}
+    }catch(e){state.liveFlights=[];state.liveError=e.message||'Live flights could not load.'}
     render();
   }
   async function loadWatches(){
@@ -134,13 +167,18 @@
     state.watchesLoaded=true;render();
   }
   function normalizeFlight(f){
-    const raw=String(f.status||'Unknown').toLowerCase();let status='Unknown';
-    if(f.cancelled||raw.includes('cancel'))status='Cancelled';else if(f.diverted||raw.includes('divert'))status='Diverted';
-    else if(raw.includes('delay'))status='Delayed';else if(raw.includes('board'))status='Boarding';
+    const raw=String(f.status||'').toLowerCase();let status='Unknown';
+    if(f.cancelled||raw.includes('cancel'))status='Cancelled';
+    else if(f.diverted||raw.includes('divert'))status='Diverted';
+    else if(raw.includes('delay'))status='Delayed';
+    else if(raw.includes('board'))status='Boarding';
     else if(raw.includes('airborne')||raw.includes('en route')||raw.includes('in flight'))status='In flight';
+    else if(raw.includes('depart'))status='Departed';
     else if(raw.includes('land')||raw.includes('arriv'))status='Landed';
-    else if(raw.includes('scheduled')||raw.includes('on time'))status='On time';
-    return Object.assign({},f,{status:status,origin:Object.assign({code:'---',city:'Origin unavailable'},f.origin||{}),
+    else if(raw.includes('scheduled'))status='Scheduled';
+    else if(raw.includes('on time'))status='On time';
+    return Object.assign({},f,{status:status,providerFlightId:f.providerFlightId||f.id,
+      origin:Object.assign({code:'---',city:'Origin unavailable'},f.origin||{}),
       destination:Object.assign({code:'---',city:'Destination unavailable'},f.destination||{}),
       source:f.source||'FlightAware AeroAPI',lastUpdatedAt:f.lastUpdatedAt||f.fetchedAt||new Date().toISOString()});
   }
@@ -167,56 +205,71 @@
   }
   function videoCategory(v){return v.category||'travel'}
   function videoCard(v,i){
-    const kind=videoCategory(v);const title=friendlyMediaTitle(v);
+    const kind=videoCategory(v),title=friendlyMediaTitle(v),key=keyFor('video',v.name||v.url);
     return '<article class="sg-card sg-video-card" data-video-card="'+i+'"><div class="sg-stage">'+player(v.url,i<3)+'</div>'+
       '<span class="sg-source-pill">'+(kind==='flight'?'FLIGHTS':kind==='home'?'SONGAHOMES':'TRAVEL')+'</span>'+
       '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">SONGA · TRAVEL FEED</span><span>'+(i+1)+'</span></div>'+
       '<h3>'+esc(title)+'</h3><p>Discover the journey. Search a flight or find a stay.</p>'+
-      '<div class="sg-actions"><button data-action="share" data-title="'+esc(title)+'">Share</button><button data-action="post" class="sg-soft-action">Post a moment</button></div></div></article>';
+      '<div class="sg-actions"><button data-action="share" data-title="'+esc(title)+'">Share</button><button data-action="post" class="sg-soft-action">Post a moment</button></div></div>'+engagementRail(key)+'</article>';
+  }
+  function flightTime(f,side){
+    const actual=side==='departure'?f.actualDeparture:f.actualArrival;
+    const estimated=side==='departure'?f.estimatedDeparture:f.estimatedArrival;
+    const scheduled=side==='departure'?(f.scheduledDeparture||f.origin.scheduledTime):(f.scheduledArrival||f.destination.scheduledTime);
+    return {value:actual||estimated||scheduled,label:actual?'Actual':estimated?'Estimated':'Scheduled'};
   }
   function flightCard(f,i){
     const v=state.videos.length?state.videos[i%state.videos.length]:null;
-    const title=esc(f.flightNumber||'Flight details');
-    let facts='<div class="sg-facts"><span>Departure <b>'+esc(when(f.origin&&f.origin.time||f.scheduledDeparture))+'</b></span><span>Arrival <b>'+esc(when(f.destination&&f.destination.time||f.scheduledArrival))+'</b></span>';
-    facts+='<span>Delay <b>'+(f.departureDelayMinutes==null?'—':esc(f.departureDelayMinutes)+' min')+'</b></span><span>Gate / terminal <b>'+esc([f.gate,f.terminal].filter(Boolean).join(' / ')||'—')+'</b></span></div>';
-    const aid=disrupted(f)&&CONFIG.airhelpUrl?'<a class="sg-airhelp" href="'+esc(safeUrl(CONFIG.airhelpUrl))+'" target="_blank" rel="noopener sponsored nofollow" data-partner="airhelp">Check disruption support ↗</a>':'';
+    const dep=flightTime(f,'departure'),arr=flightTime(f,'arrival'),delay=f.departureDelayMinutes==null?null:Number(f.departureDelayMinutes);
+    const facts='<div class="sg-facts">'+
+      '<span>'+dep.label+' departure <b>'+esc(when(dep.value))+'</b></span>'+
+      '<span>'+arr.label+' arrival <b>'+esc(when(arr.value))+'</b></span>'+
+      '<span>Delay <b>'+(delay==null?'—':(delay>0?delay+' min':'On schedule'))+'</b></span>'+
+      '<span>Gate / terminal <b>'+esc([f.gate,f.terminal].filter(Boolean).join(' / ')||'—')+'</b></span>'+
+      '<span>Aircraft <b>'+esc(f.aircraft||f.aircraftRegistration||'—')+'</b></span>'+
+      '<span>Updated <b>'+esc(when(f.lastUpdatedAt))+'</b></span></div>';
+    const aid=disrupted(f)&&CONFIG.airhelpUrl?'<a class="sg-airhelp" href="'+esc(safeUrl(CONFIG.airhelpUrl))+'" target="_blank" rel="noopener sponsored nofollow" data-partner="airhelp">Disruption support ↗</a>':'';
+    const key=keyFor('flight',f.id||f.flightNumber);
     return '<article class="sg-card sg-flight-card" data-flight-id="'+esc(f.id||'')+'"><div class="sg-stage">'+(v?player(v.url,i<3):'<div class="sg-flight-art"><span>✈</span></div>')+'</div>'+
-      '<span class="sg-source-pill">FLIGHTAWARE · '+esc(f.source||'AEROAPI')+'</span><div class="sg-overlay">'+
-      '<div class="sg-overlay-top"><span class="sg-creator">'+esc(f.airline||'Flight intelligence')+'</span><span class="sg-status '+(disrupted(f)?'is-alert':'')+'">'+esc(niceStatus(f.status))+'</span></div>'+
-      '<h3>'+title+' · '+routeLine(f)+'</h3><p>'+esc((f.origin&&f.origin.city||'')+' → '+(f.destination&&f.destination.city||''))+'</p>'+facts+
-      '<div class="sg-actions"><button data-action="watch" data-id="'+esc(f.id||'')+'">＋ My Flights</button>'+aid+'</div></div></article>';
+      '<span class="sg-source-pill">FLIGHTAWARE · LIVE DATA</span><div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">'+esc(f.airline||'Flight intelligence')+'</span><span class="sg-status '+(disrupted(f)?'is-alert':'')+'">'+esc(niceStatus(f.status))+'</span></div>'+
+      '<h3>'+esc(f.flightNumber||'Flight')+' · '+routeLine(f)+'</h3><p>'+esc((f.origin&&f.origin.city||'')+' → '+(f.destination&&f.destination.city||''))+'</p>'+facts+
+      '<div class="sg-actions"><button data-action="watch" data-id="'+esc(f.id||'')+'">＋ My Flights</button>'+aid+'</div></div>'+engagementRail(key,f.id)+'</article>';
   }
   function homeCard(h,i){
     const url=mediaForHome(h),title=h.title||'SongaHomes stay',price=h.price_note||(h.nightly_rate!=null?money(h.nightly_rate,h.currency||'KES')+' / '+(h.rental_period||'night'):'Contact host for rates');
     const amenities=Array.isArray(h.amenities)?h.amenities.slice(0,3).join(' · '):'';const rv=state.reviewStats[String(h.id)]||{sum:0,count:0};const rating=rv.count?'★ '+(rv.sum/rv.count).toFixed(1)+' · '+rv.count+' reviews':'No published reviews yet';
-    const path='/homes/'+encodeURIComponent(h.slug||h.id);
+    const path='/homes/'+encodeURIComponent(h.slug||h.id),key=keyFor('home',h.id);
     return '<article class="sg-card sg-home-card"><div class="sg-stage">'+(url?player(url,i<3):'<div class="sg-home-art"><span>⌂</span></div>')+'</div>'+
       '<span class="sg-source-pill">SONGAHOMES</span><div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">'+esc(h.property_type||'STAY')+' · '+esc(h.listing_source==='planb'?'PLAN B':'HOST')+'</span>'+
       '<span class="sg-price">'+esc(price)+'</span></div><h3>'+esc(title)+'</h3><p>'+esc([h.neighborhood,h.city,h.country].filter(Boolean).join(' · '))+'</p>'+
       '<div class="sg-facts"><span>'+Number(h.bedrooms||0)+' beds</span><span>'+Number(h.bathrooms||0)+' baths</span><span>Up to '+Number(h.max_guests||0)+' guests</span></div><p class="sg-review-summary">'+esc(rating)+'</p>'+
       (amenities?'<p class="sg-amenities">'+esc(amenities)+'</p>':'')+
-      '<div class="sg-actions"><a href="'+path+'" data-route="'+path+'">View stay</a><button data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></div></div></article>';
+      '<div class="sg-actions"><a href="'+path+'" data-route="'+path+'">View stay</a><button data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></div></div>'+engagementRail(key)+'</article>';
   }
   function postCard(p,i){
-    return '<article class="sg-card sg-post-card"><div class="sg-stage">'+player(p.media_url,i<3)+'</div><span class="sg-source-pill">'+(p.post_type==='stay'?'STAY STORY':'TRAVELLER POST')+'</span>'+
-      '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">SONGA COMMUNITY</span><span>'+esc(p.media_type||'media')+'</span></div>'+
+    const key=p.repost_of_media_key||keyFor('post',p.id);
+    const momentLabel=({'flight-help':'FLIGHT HELP','stay-request':'LOOKING FOR A STAY','trip-update':'TRAVEL UPDATE','repost':'REPOST'}[p.moment_type])||(p.post_type==='stay'?'STAY STORY':'TRAVELLER POST');
+    return '<article class="sg-card sg-post-card"><div class="sg-stage">'+player(p.media_url,i<3)+'</div><span class="sg-source-pill">'+momentLabel+'</span>'+
+      '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">'+esc(p.owner_id===state.user?.id?accountName():'SONGA COMMUNITY')+'</span><span>'+esc(p.media_type||'media')+'</span></div>'+
       '<h3>'+esc(p.title||'A traveller moment')+'</h3><p>'+esc(p.caption||'Shared with the Songa community.')+'</p>'+
-      (p.property_id?'<a href="/homes" data-route="/homes">Explore stays ↗</a>':'')+'</div></article>';
+      (p.destination?'<p class="sg-review-summary">DESTINATION · '+esc(p.destination)+'</p>':'')+
+      (p.property_id?'<a href="/homes" data-route="/homes">Explore stays ↗</a>':'')+'</div>'+engagementRail(key)+'</article>';
   }
   function feedItems(page){
     const videos=state.videos,homes=filteredHomes(),posts=state.posts;
     const flights=state.searchFlights.length?state.searchFlights:state.liveFlights;
     const out=[];
     if(page==='flights'){
-      videos.filter(v=>v.category==='flight'||v.category==='travel').forEach((v,i)=>out.push({type:'video',v:v}));
       flights.forEach((f,i)=>out.push({type:'flight',v:f,i:i}));
-      if(!flights.length&&state.searchFlights.length===0)out.push({type:'notice',text:'Search a flight number above to see provider-backed live status.'});
+      videos.filter(v=>v.category==='flight'||v.category==='travel').forEach(v=>out.push({type:'video',v:v}));
+      if(!flights.length&&state.flightSearchError)out.push({type:'notice',text:'Flight data request failed: '+state.flightSearchError,action:'retry-flight-search'});
+      else if(!flights.length)out.push({type:'notice',text:state.homeAirport?'No matching flights returned for '+state.homeAirport+'. Try a flight number or another airport.':'Search a flight number or airport above, or set your home airport in your profile.'});
       return out;
     }
     if(page==='homes'){
       homes.forEach(h=>out.push({type:'home',v:h}));
       videos.filter(v=>v.category==='home').forEach(v=>out.push({type:'video',v:v}));
-      posts.filter(p=>p.post_type==='stay').forEach(p=>out.push({type:'post',v:p}));
+      posts.filter(p=>p.post_type==='stay'||p.moment_type==='stay-request').forEach(p=>out.push({type:'post',v:p}));
       if(!out.length)out.push({type:'notice',text:'New stays will appear here as hosts publish their homes.'});
       return out;
     }
@@ -225,13 +278,18 @@
       if(!state.watches.length)out.push({type:'notice',text:state.user?'No saved flights yet. Search a flight and add it to My Flights.':'Sign in to see the flights you follow.'});
       return out;
     }
-    videos.forEach((v,i)=>{
-      out.push({type:'video',v:v});
-      if(i%4===2&&homes.length)out.push({type:'home',v:homes[(i/4|0)%homes.length]});
-      if(i%5===3&&flights.length)out.push({type:'flight',v:flights[(i/5|0)%flights.length]});
-      if(i%6===4&&posts.length)out.push({type:'post',v:posts[(i/6|0)%posts.length]});
-    });
-    if(!videos.length&&state.videos.length===0)out.push({type:'notice',text:'Travel videos are being prepared. Upload MP4, WebM or images into the repository public folder.'});
+    if(page==='live'){
+      posts.forEach(p=>out.push({type:'post',v:p}));
+      videos.forEach((v,i)=>{
+        out.push({type:'video',v:v});
+        if(i%4===2&&homes.length)out.push({type:'home',v:homes[(i/4|0)%homes.length]});
+        if(i%5===3&&flights.length)out.push({type:'flight',v:flights[(i/5|0)%flights.length],i:i});
+      });
+      if(state.liveError)out.unshift({type:'notice',text:'Live flight board unavailable: '+state.liveError,action:'retry-live'});
+      if(!out.length)out.push({type:'notice',text:'The Songa travel feed is ready for its first moments.'});
+      return out;
+    }
+    videos.forEach((v,i)=>out.push({type:'video',v:v}));
     if(!out.length)out.push({type:'notice',text:'The Songa travel feed is ready for its first moments.'});
     return out;
   }
@@ -243,10 +301,14 @@
     if(state.homeGuests!=null)list=list.filter(h=>Number(h.max_guests||0)>=state.homeGuests);
     return list;
   }
-  function noticeCard(text){return '<article class="sg-card sg-empty-card"><div class="sg-empty"><span>✦</span><p>'+esc(text)+'</p></div></article>'}
+  function noticeCard(text,action){
+    return '<article class="sg-card sg-empty-card"><div class="sg-empty"><span>✦</span><p>'+esc(text)+'</p>'+
+      (action?'<button class="sg-secondary" data-action="'+esc(action)+'">Try again</button>':'')+'</div></article>';
+  }
   function renderFeed(){
     const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
-    return '<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text)).join('')+'</section>';
+    const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
+    return shortcut+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
   }
   function flightSearchForm(){
     return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="" autocomplete="off" placeholder="Flight number, airport or describe your stay" aria-label="Search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
@@ -263,13 +325,15 @@
   }
   function shell(){
     const tabs=[['live','Live','/'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
+    const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['homes','Homes','/homes'],['host','Host','/host']];
     return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark">S</span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
-      '<div class="sg-header-user">'+(state.user?'<button class="sg-user" data-action="profile" title="Profile">'+esc((state.user.email||'S').slice(0,1).toUpperCase())+'</button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
-      '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post</button></div>'+
-      '<div class="sg-context"><span>'+pageTitle()+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
+      '<div class="sg-header-user">'+(state.user?'<button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
+      '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
+      '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main">'+pageContent()+'</main>'+
-      '<nav class="sg-bottom-nav">'+tabs.map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'▤',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
+      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
+      '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button></nav>'+
       '<div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
@@ -290,7 +354,9 @@
   function hostMini(h){return '<article class="sg-host-mini"><b>'+esc(h.title)+'</b><span>'+esc(h.city||'')+' · '+esc(h.status||'draft')+'</span></article>'}
   function profilePage(){
     if(!state.user)return '<section class="sg-panel sg-login-required"><h2>Your Songa profile</h2><p>Sign in to keep your flights, stays and travel posts together.</p><button class="sg-primary" data-action="login">Sign in</button></section>';
-    return '<section class="sg-panel sg-profile-panel"><span>SONGA PROFILE</span><h2>'+esc(state.user.email||'Traveller')+'</h2><p>Your saved flights, travel preferences and posts stay connected to your existing Songa account.</p><button class="sg-primary" data-action="logout">Sign out</button></section>';
+    return '<section class="sg-panel sg-profile-panel"><span>YOUR JOURNEY PROFILE</span><h2>'+esc(greeting())+'</h2><p>'+esc(state.user.email||'')+'</p>'+
+      '<form id="sg-preferences-form" class="sg-form"><label>Home airport (IATA / ICAO code)<input name="home_airport" maxlength="4" minlength="3" pattern="[A-Za-z]{3,4}" value="'+esc(state.homeAirport)+'" placeholder="e.g. NBO, LHR, DXB"></label><small class="sg-upload-note">Songa uses this to personalise your live departures feed. You can change it any time.</small><button class="sg-primary">Save travel preferences</button></form>'+
+      '<button class="sg-secondary" data-action="logout">Sign out</button></section>';
   }
   function homeDetail(){
     const h=state.selectedHome||state.homes.find(x=>String(x.id)===decodeURIComponent(state.route.split('/').pop())||String(x.slug)===decodeURIComponent(state.route.split('/').pop()));
@@ -307,7 +373,14 @@
   }
   function postModal(){
     if(!state.user){loginModal();notify('Sign in to share a Songa moment.');return}
-    modal('<div class="sg-modal-kicker">SONGA COMMUNITY</div><h2>Post a moment.</h2><p>Share a travel or stay photo/video with the community.</p><form id="sg-post-form" class="sg-form"><label>Post title<input name="title" required maxlength="120" placeholder="A morning at the Mara"></label><label>Caption<textarea name="caption" maxlength="800" placeholder="Add a little context…"></textarea></label><label>Post type<select name="post_type"><option value="travel">Travel moment</option><option value="stay">Stay / home</option></select></label><label>Photo or video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required></label><button class="sg-primary">Publish moment</button><p id="sg-post-message" class="sg-form-message"></p></form>');
+    modal('<div class="sg-modal-kicker">SONGA COMMUNITY</div><h2>What is happening?</h2><p>Record a clip on your phone or upload a photo/video. Ask for help, share a first flight, or find a stay with other travellers.</p>'+
+      '<form id="sg-post-form" class="sg-form"><label>Moment title<input name="title" required maxlength="120" placeholder="My flight is delayed by four hours — can anyone help?"></label>'+
+      '<label>Your story<textarea name="caption" maxlength="800" placeholder="Tell the community what is happening…"></textarea></label>'+
+      '<label>Moment type<select name="moment_type"><option value="travel">Travel moment</option><option value="flight-help">Flight help / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">First flight / trip update</option></select></label>'+
+      '<label>Destination (optional)<input name="destination" maxlength="100" placeholder="Kuala Lumpur, Malaysia"></label>'+
+      '<label>Record or upload a photo/video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment" required></label>'+
+      '<small class="sg-upload-note">On supported phones, choose camera to record a new clip. Videos must be MP4 or WebM and up to 50 MB.</small>'+
+      '<button class="sg-primary">Publish moment</button><p id="sg-post-message" class="sg-form-message"></p></form>');
   }
   function filteredBySearch(){
     const q=String(state.homeQuery||'').trim().toLowerCase();
