@@ -43,8 +43,12 @@ if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(engagementSql))erro
 for(const marker of ['songa_social_likes','songa_social_comments','songa_social_reposts','songa_social_engagement_counts','security_invoker = true','enable row level security','auth.uid()']){
   if(!engagementSql.includes(marker))errors.push('Missing engagement security control: '+marker);
 }
+const marketplaceSql=await readFile(path.join(ROOT,'supabase/migrations/20261130000100_songa_v40_marketplace_admin_revenue.sql'),'utf8');
+for(const marker of ['songa_home_enquiries','songa_homes_admins','pending_review','songa_homes_enforce_moderation']) {
+  if(!marketplaceSql.includes(marker))errors.push('Missing Homes marketplace workflow: '+marker);
+}
 const hostWorkflowSql=await readFile(path.join(ROOT,'supabase/migrations/20261217000400_songa_host_social_autopublish.sql'),'utf8');
-for(const marker of ['songa_publish_home_to_social_feed','songa_home_publish_to_social_feed','songa_social_posts_property_id_fkey','alter column media_url drop not null',"check (media_type in ('image','video','text'))","songa_home_enquiries"]) {
+for(const marker of ['songa_publish_home_to_social_feed','songa_home_publish_to_social_feed','songa_social_posts_property_id_fkey','alter column media_url drop not null',"check (media_type in ('image','video','text'))"]) {
   if(!hostWorkflowSql.includes(marker))errors.push('Missing host workflow integration: '+marker);
 }
 if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(hostWorkflowSql))errors.push('Songa host workflow migration must remain additive.');
