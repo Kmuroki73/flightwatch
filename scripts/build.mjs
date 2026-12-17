@@ -196,10 +196,12 @@ for (const marker of [
   "function discoveryRail()",
   "function shuffleVideosLightweightFirst(items)",
   "songa-last-lead-video-v1",
-  'data-action="quick-flight"',
-  'data-action="quick-stay"',
-  'data-action="quick-planb"',
-  'data-action="quick-compensation"'
+  "'quick-flight','flight','Search flight'",
+  "'quick-stay','stay','Next Stay'",
+  "'quick-planb','rental','Plan B Rentals'",
+  "'quick-compensation','claim','Flight compensation'",
+  "sizeA-sizeB",
+  "songa-last-lead-video-v1"
 ]) {
   if (!builtApp.includes(marker)) smokeErrors.push('Songa 5.0 interaction safeguard missing: ' + marker);
 }
