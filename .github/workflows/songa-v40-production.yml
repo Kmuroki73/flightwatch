@@ -44,8 +44,6 @@ jobs:
           changed=0
           mkdir -p .songa-build
           : > .songa-build/video-audit.txt
-          # Snapshot the original source paths before remuxing. Otherwise find()
-          # can discover temporary *.mp4 outputs while the loop is still running.
           mapfile -d '' video_files < <(find public -type f -iname '*.mp4' -print0)
           for file in "${video_files[@]}"; do
             video_codec=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of default=nw=1:nk=1 "$file" | head -n1)
@@ -94,6 +92,11 @@ jobs:
       - name: Run source and integration checks
         run: npm run check
       - name: Build Cloudflare Pages output
+        env:
+          # Public browser credentials only. Support both GitHub Actions Variables
+          # and Secrets, and both current and legacy Supabase key names.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY || vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
       - name: Upload Songa 5.0 dist
         uses: actions/upload-artifact@v4
