@@ -47,7 +47,7 @@ const hostWorkflowSql=await readFile(path.join(ROOT,'supabase/migrations/2026121
 for(const marker of ['songa_publish_home_to_social_feed','songa_home_publish_to_social_feed','songa_social_posts_property_id_fkey','alter column media_url drop not null',"check (media_type in ('image','video','text'))","songa_home_enquiries"]) {
   if(!hostWorkflowSql.includes(marker))errors.push('Missing host workflow integration: '+marker);
 }
-if(/\\b(drop\\s+table|truncate\\s+table|delete\\s+from)\\b/i.test(hostWorkflowSql))errors.push('Songa host workflow migration must remain additive.');
+if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(hostWorkflowSql))errors.push('Songa host workflow migration must remain additive.');
 const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
 for(const marker of ['scheduled_departures','scheduled_arrivals','/flights/','return response.error']){
   if(!flightSearch.includes(marker))errors.push('Missing AeroAPI airport board fix: '+marker);
