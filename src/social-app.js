@@ -710,7 +710,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function submitHost(form){
     if(!state.user)throw new Error('Sign in before submitting a property.');
     const fd=new FormData(form),files=form.querySelector('[name=media]').files;
-    if(!files||!files.length)throw new Error('Add at least one property photo or video.');\n    if(files.length>8)throw new Error('Choose up to 8 photos or videos for each property.');\n    const hostMeta=state.user.user_metadata||{};if(!hostMeta.songa_host_name||!hostMeta.songa_host_phone)throw new Error('Save your host name and phone number in Step 1 before submitting a property.');
+    if(!files||!files.length)throw new Error('Add at least one property photo or video.');
+    if(files.length>8)throw new Error('Choose up to 8 photos or videos for each property.');
+    const hostMeta=state.user.user_metadata||{};if(!hostMeta.songa_host_name||!hostMeta.songa_host_phone)throw new Error('Save your host name and phone number in Step 1 before submitting a property.');
     const title=String(fd.get('title')||'').trim(),description=String(fd.get('description')||'').trim(),city=String(fd.get('city')||'').trim(),country=String(fd.get('country')||'Kenya').trim();
     const rate=Number(fd.get('nightly_rate'));if(title.length<4||description.length<20||!city||!Number.isFinite(rate)||rate<=0)throw new Error('Complete the property details and price.');
     const meta=state.user.user_metadata||{};
