@@ -60,7 +60,7 @@ function propertyHtml(home, image) {
 
 async function getHome(env, slug) {
   const base = String(env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
-  const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '';
+  const key = env.SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '';
   if (!base || !key) return null;
   const query = new URLSearchParams({
     select: 'id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,slug,images:songa_home_images(public_url,sort_order)',
@@ -70,7 +70,7 @@ async function getHome(env, slug) {
     limit: '1'
   });
   const response = await fetch(`${base}/rest/v1/songa_homes?${query}`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` }
+    headers: key.startsWith('sb_publishable_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` }
   });
   if (!response.ok) return null;
   const rows = await response.json();
