@@ -14,8 +14,16 @@ const app=await readFile(path.join(ROOT,'src/social-app.js'),'utf8');
 for(const marker of ['flight-search','flight_watches','flightSearchOverlay','flightResultCard','flightSearchOpen','sg-flight-search-backdrop','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media','toggle-sound','sg-sound-toggle','google-auth','code_challenge','completeGoogleOAuth','askSongaAI','songa-ai-assistant',"['live','Live','/']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
   if(!app.includes(marker))errors.push('Missing Songa 5.0 integration marker: '+marker);
 }
+const declaredActions=new Set([...app.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]));
+const handledActions=new Set([...app.matchAll(/kind==='([^']+)'/g)].map(match=>match[1]));
+for(const action of declaredActions){if(!handledActions.has(action))errors.push('Visible button action has no click handler: '+action)}
+for(const marker of ['function authConfigNotice()','sg-modal-backdrop','VITE_SUPABASE_ANON_KEY to the Preview environment','Array.from(document.querySelectorAll(\'.sg-video\'))','playsinline','autoplay']){
+  if(!app.includes(marker))errors.push('Missing Songa interaction/autoplay safeguard: '+marker);
+}
+if(/onclick\\s*=/.test(app))errors.push('Inline click handler found; delegated controls may be blocked.');
+if(app.includes('sg-play-retry')||app.includes('Tap to play'))errors.push('Obsolete Tap to play control remains in the video player.');
 const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
-for(const marker of ['grid-template-columns:1fr','width:100%','scroll-snap-type:y mandatory','height:calc(100svh - 130px)','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-ai-response','.sg-google-button']){
+for(const marker of ['grid-template-columns:1fr','width:100%','aspect-ratio:9/16','width:min(100%,430px','align-items:center','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-ai-response','.sg-google-button']){
   if(!css.includes(marker))errors.push('Missing Songa 5.0 responsive style: '+marker);
 }
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
@@ -42,4 +50,4 @@ for(const marker of ['GROQ_API_KEY','GEMINI_API_KEY','requestWithFallback','/fun
 }
 if(aiFunction.includes('/functions/v1/flightaware'))errors.push('Songa AI must use the current AeroAPI flight-search function, not the legacy FlightAware function.');
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
-console.log('Songa 5.0 checks passed: full-width video feed, in-place AeroAPI search overlay, Flight Watch actions, Google auth, social feed and preserved homes/WhatsApp integrations.');
+console.log('Songa 5.0 checks passed: centered 9:16 video feed, delegated button handlers, automatic muted playback, auth setup guidance, in-place AeroAPI search, Flight Watch, social feed and preserved homes/WhatsApp integrations.');
