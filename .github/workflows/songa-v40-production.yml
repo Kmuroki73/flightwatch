@@ -1,4 +1,4 @@
-name: Songa 4.0 production build
+name: Songa 5.0 production build
 on:
   push:
     branches: [main]
@@ -10,8 +10,11 @@ on:
       - ".github/workflows/songa-v40-production.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
-  group: songa-v40-production-build
+  group: songa-v50-production-build
   cancel-in-progress: true
 
 jobs:
@@ -72,16 +75,28 @@ jobs:
             [[ -z "$audio_codec" || "$audio_codec" == "aac" ]] || { echo "Unsupported output audio encoding: $file"; exit 1; }
           done
           if [[ "$changed" == "0" ]]; then echo "No MP4 assets found under public/"; fi
-      - name: Keep normalized media build-local
-        run: echo "Browser-compatible MP4 files are included in this build output; original uploads remain unchanged in Git."
+      - name: Generate media manifest and commit browser-ready originals for Cloudflare
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/media-manifest.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/*.mp4 public/media-manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Normalize Songa media for browser playback"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "All public videos are already browser compatible; media manifest is current."
+          fi
       - name: Run source and integration checks
         run: npm run check
       - name: Build Cloudflare Pages output
         run: npm run build
-      - name: Upload Songa 4.0 dist
+      - name: Upload Songa 5.0 dist
         uses: actions/upload-artifact@v4
         with:
-          name: songa-v4-dist-${{ github.sha }}
+          name: songa-v5-dist-${{ github.sha }}
           path: |
             dist/
             .songa-build/video-audit.txt

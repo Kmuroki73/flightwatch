@@ -8,7 +8,7 @@ const DIST = path.join(ROOT, 'dist');
 const ASSETS = path.join(DIST, 'assets');
 const today = new Date().toISOString().slice(0, 10);
 
-const syntaxTargets = ['src/app.js','functions/homes/[slug].js','functions/sitemap.xml.js'];
+const syntaxTargets = ['src/app.js','src/social-app.js','scripts/media-manifest.mjs','functions/homes/[slug].js','functions/sitemap.xml.js'];
 for (const target of syntaxTargets) {
   const result = spawnSync(process.execPath, ['--check', path.join(ROOT, target)], { encoding: 'utf8' });
   if (result.status !== 0) {
@@ -18,11 +18,13 @@ for (const target of syntaxTargets) {
 }
 
 const pages = [
-  { path: '/', title: 'Songa | Flight Intelligence, Travel Planning & SongaHomes', description: 'Track flights, receive travel updates and discover accommodation in Kenya and around the world. One intelligent travel companion.', heading: 'Know your journey. Find your stay.', body: 'Search a flight, keep it in view, and discover a place to stay at your destination. Songa connects flight intelligence, travel assistance and SongaHomes.', links: [['/flights/search','Search flight status'],['/homes','Explore SongaHomes'],['/host','List a property for free']] },
+  { path: '/', title: 'Songa | Travel Videos, Live Flights & Homes', description: 'A social travel feed for airport moments, live flight information, homes, camps and traveller stories.', heading: 'Travel in motion.', body: 'Explore live flights, airport videos and stays shared by hosts and travellers. Search a flight or find a place to stay.', links: [['/flights','Flights'],['/homes','Homes'],['/host','Become a host']] },
   { path: '/flights/live', title: 'Live Airport Board & Flight Activity | Songa', description: 'Review provider-reported airport departures and arrivals, watch flights and understand disruption changes with Songa.', heading: 'Right now, around the world.', body: 'Explore provider-backed airport activity and search live departures or arrivals where FlightAware AeroAPI coverage is available.', links: [['/flights/search','Search by flight number'],['/disruptions','Disruption guidance'],['/my-journeys','My Flight Watch']] },
   { path: '/social', title: 'Songa Social | Travel Videos, Airports & Stays', description: 'Discover travel videos, airports, aircraft, destinations and published homes in the Songa visual travel feed.', heading: 'Stories from the way there.', body: 'Scroll travel videos, flight activity and published homes from the Songa travel community.', links: [['/flights/search','Search flights'],['/homes','Explore stays'],['/host','Become a host']] },
   { path: '/carpool', title: 'Songa Carpool | Share the Journey', description: 'Songa Carpool service information and journey coordination.', heading: 'Share the road.', body: 'Songa Carpool is a planned travel service. Booking and matching are not enabled until the service is connected.', links: [['/flights/search','Search flights'],['/homes','Explore stays']] },
   { path: '/cargo', title: 'Songa Cargo | Move What Matters', description: 'Songa Cargo service information and delivery coordination.', heading: 'Move what matters.', body: 'Songa Cargo is a planned travel service. Shipment booking and tracking are not enabled until the service is connected.', links: [['/flights/search','Search flights'],['/homes','Explore stays']] },
+  { path: '/flights', title: 'Songa Flights | Live Flight Social Feed', description: 'Airport and aircraft videos with current FlightAware-powered flight status and disruption information.', heading: 'Flights in motion.', body: 'Watch flight moments and search current flight details.', links: [['/my-flights','My Flights'],['/','Live feed']] },
+  { path: '/my-flights', title: 'My Flights | Songa', description: 'Follow your saved flights and manage disruption alerts.', heading: 'Your saved flights.', body: 'Keep saved journeys and alerts together.', links: [['/flights','Search flights'],['/','Live feed']] },
   { path: '/flights/search', title: 'Live Flight Search & Flight Status | Songa', description: 'Search flight numbers, review provider-backed flight status and keep your journey in view with Songa Flight Intelligence.', heading: 'Find your flight. Know what is happening.', body: 'Search a flight number and travel date to request the latest available information from Songa’s configured aviation provider. Data availability depends on the airline, route and provider coverage.', links: [['/my-journeys','My Flight Watch'],['/disruptions','Flight disruption guidance'],['/ai','Ask Songa AI']] },
   { path: '/disruptions', title: 'Flight Delays & Disruption Information | Songa', description: 'Understand provider-reported flight status changes and practical next steps. Confirm operational changes with your airline.', heading: 'When plans change, get clarity.', body: 'Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.', links: [['/flights/search','Search a flight'],['/services','Travel assistance'],['/ai','Ask Songa AI']] },
   { path: '/ai', title: 'Songa AI Travel Companion | Songa', description: 'Ask Songa about a flight, travel disruption, destination or accommodation. AI guidance uses connected information where available.', heading: 'A clearer next move for your journey.', body: 'Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.', links: [['/flights/search','Flight search'],['/homes','Find a stay'],['/services','Travel services']] },
@@ -61,21 +63,38 @@ const pages = [
 await rm(DIST, { recursive: true, force: true });
 await mkdir(ASSETS, { recursive: true });
 await cp(path.join(ROOT,'src','index.html'), path.join(DIST,'index.html'));
-await cp(path.join(ROOT,'src','styles.css'), path.join(ASSETS,'app.css'));
-await cp(path.join(ROOT,'src','app.js'), path.join(ASSETS,'app.js'));
+await cp(path.join(ROOT,'src','social.css'), path.join(ASSETS,'app.css'));
+await cp(path.join(ROOT,'src','social-app.js'), path.join(ASSETS,'app.js'));
 await cp(path.join(ROOT,'public'), DIST, { recursive: true, filter: (src) => !src.endsWith('config.js') });
-// Generate a fresh video catalogue from public/ on every deployment.
+// Read the verified media manifest generated after FFmpeg normalisation.
 const publicDir = path.join(ROOT, 'public');
-const videoNames = (await readdir(publicDir)).filter(name => /\.(mp4|webm|mov|m4v)$/i.test(name));
-const videoItems = await Promise.all(videoNames.map(async name => ({name,size:(await stat(path.join(publicDir,name))).size,timestamp:(name.match(/(20\d{6}_\d{6}_\d{3})/)||[])[1]||''})));
-videoItems.sort((a,b)=>{if(a.timestamp&&b.timestamp)return b.timestamp.localeCompare(a.timestamp);if(a.timestamp)return -1;if(b.timestamp)return 1;return b.name.localeCompare(a.name,undefined,{numeric:true,sensitivity:'base'});});
-await writeFile(path.join(DIST,'videos.json'),JSON.stringify(videoItems.map(v=>({name:v.name,size:v.size,url:'/'+encodeURIComponent(v.name)})),null,2)+'\n');
+let videoItems = [];
+try {
+  const manifest = JSON.parse(await readFile(path.join(publicDir,'media-manifest.json'),'utf8'));
+  if (Array.isArray(manifest)) videoItems = manifest.filter(v => v && typeof v.name === 'string' && typeof v.url === 'string');
+} catch { /* Cloudflare local builds can use the safe fallback below. */ }
+if (!videoItems.length) {
+  const videoNames = (await readdir(publicDir)).filter(name => /\.(mp4|webm|mov|m4v)$/i.test(name));
+  videoItems = await Promise.all(videoNames.map(async name => {
+    const size = (await stat(path.join(publicDir,name))).size;
+    const lower = name.toLowerCase();
+    const category = /^(flight|airport)[-_]/.test(lower) ? 'flight' : /^(home|stay|camp)[-_]/.test(lower) ? 'home' : 'travel';
+    return {name,url:'/'+encodeURIComponent(name),size, duration:0, category,
+      title:category==='flight'?'A flight moment':category==='home'?'A place to stay':'Travel in motion'};
+  }));
+}
+videoItems.sort((a,b)=>Number(a.size||0)-Number(b.size||0) || Number(a.duration||0)-Number(b.duration||0));
+await writeFile(path.join(DIST,'videos.json'),JSON.stringify(videoItems.map(v=>({
+  name:v.name, title:v.title||'Travel in motion', category:v.category||'travel',
+  size:Number(v.size||0), duration:Number(v.duration||0), url:v.url
+})),null,2)+'\n');
 
 
 const publicConfig = {
   supabaseUrl: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '',
   supabaseAnonKey: process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '',
   flightSearchFunction: process.env.VITE_FLIGHT_SEARCH_FUNCTION || 'flight-search',
+  whatsappLinkFunction: process.env.VITE_WHATSAPP_LINK_FUNCTION || 'whatsapp-link',
   aiFunction: process.env.VITE_SONGA_AI_FUNCTION || 'songa-ai-assistant',
   whatsappLinkFunction: process.env.VITE_WHATSAPP_LINK_FUNCTION || 'whatsapp-link',
   planBHomesUrl: process.env.VITE_PLANB_HOMES_URL || 'https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u=',
@@ -141,10 +160,10 @@ const sitemapPages = pages.filter(p => !p.noindex);
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map(p=>`  <url><loc>https://songa.co.ke${p.path==='/'?'/':p.path}</loc><lastmod>${today}</lastmod><changefreq>${p.path.startsWith('/homes')?'daily':'weekly'}</changefreq><priority>${p.path==='/'?'1.0':p.path==='/homes'||p.path==='/flights/search'?'0.9':'0.7'}</priority></url>`).join('\n')}\n</urlset>\n`;
 await writeFile(path.join(DIST,'sitemap.xml'),sitemap);
 await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: https://songa.co.ke/sitemap.xml\n`);
-await writeFile(path.join(DIST,'_redirects'), `/flights /flights/search 301\n/search /flights/search 301\n/watchlist /my-journeys 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
+await writeFile(path.join(DIST,'_redirects'), `/flights /index.html 200\n/my-flights /index.html 200\n/search /flights 301\n/watchlist /my-flights 301\n/my-journeys /my-flights 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
 await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml'],exclude:[]},null,2)+'\n');
 await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
-// Release smoke checks: do not publish a broken landing page or missing video assets.
+// Songa 5.0 release checks — active files are the video-first social app.
 const builtIndex = await readFile(path.join(DIST,'index.html'),'utf8');
 const builtApp = await readFile(path.join(ASSETS,'app.js'),'utf8');
 const builtCss = await readFile(path.join(ASSETS,'app.css'),'utf8');
@@ -154,32 +173,42 @@ const appOpen = builtIndex.indexOf('<div id="app">');
 const scriptAt = builtIndex.indexOf(moduleScript);
 const appContainer = appOpen >= 0 && scriptAt > appOpen ? builtIndex.slice(appOpen,scriptAt) : '';
 const smokeErrors = [];
-if (!appContainer.includes('class="seo-fallback"') || !appContainer.trimEnd().endsWith('</div>')) smokeErrors.push('Root #app fallback container is missing or incomplete.');
-if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.push('Homepage JavaScript or CSS asset reference is missing.');
-if (!builtApp.includes('function songaHomeFeedPage()') || !builtApp.includes('function songaV4FeedMarkup(') || !builtApp.includes('function showSongaVideoFeed()') || !builtApp.includes('data-form="v4-unified-search"')) smokeErrors.push('Songa 4.0 home, unified search or full-width media feed is missing.');
-if (!builtCss.includes('.songa-v4-hero{') || !builtCss.includes('.songa-v4-search{') || !builtCss.includes('.songa-v4-media-card{') || !builtCss.includes('.songa-v4-media-info{')) smokeErrors.push('Songa 4.0 cinematic media feed or responsive card styles are missing.');
-if (builtApp.includes('Shuffle videos') || builtApp.includes('data-action="video-next"')) smokeErrors.push('A video shuffle/next-scene control remains in the homepage source.');
+if (!appContainer.includes('class="seo-fallback"') || !appContainer.trimEnd().endsWith('</div>')) smokeErrors.push('Root app fallback container is missing or incomplete.');
+if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.push('Application JavaScript or CSS reference is missing.');
+for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','songa_homes','songa_social_posts','whatsapp-link','IntersectionObserver']) {
+  if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
+}
+for (const marker of ['.sg-feed{','grid-template-columns:repeat(3,minmax(0,1fr))','scroll-snap-type:y mandatory','.sg-overlay{','height:calc(100svh - 130px)']) {
+  if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
+}
 if (!Array.isArray(builtVideos) || builtVideos.length === 0) smokeErrors.push('No video assets were catalogued from public/.');
 const missingVideos = [];
+let previousSize = -1;
+const seenUrls = new Set();
 for (const video of builtVideos) {
   try {
     const videoPath = path.join(DIST,video.name);
     const decodedName = decodeURIComponent(new URL(video.url,'https://songa.invalid').pathname.slice(1));
-    if (decodedName !== video.name || !video.url.startsWith('/')) { missingVideos.push(video.name + ' (catalogue URL does not map to its public file)'); continue; }
+    if (decodedName !== video.name || !video.url.startsWith('/')) { missingVideos.push(video.name + ' (catalogue URL mismatch)'); continue; }
+    if (seenUrls.has(video.url)) { missingVideos.push(video.name + ' (duplicate URL)'); continue; }
+    seenUrls.add(video.url);
     const videoStat = await stat(videoPath);
     if (!videoStat.isFile() || videoStat.size < 1024) { missingVideos.push(video.name + ' (empty or too small)'); continue; }
+    if (Number(video.size||0) && videoStat.size !== Number(video.size)) missingVideos.push(video.name + ' (manifest size mismatch)');
+    if (Number(video.size||0) < previousSize) smokeErrors.push('Video catalogue is not sorted smallest-first.');
+    previousSize = Number(video.size||videoStat.size);
     if (path.extname(video.name).toLowerCase() === '.mp4') {
       const bytes = await readFile(videoPath);
-      if (bytes.toString('ascii',4,8) !== 'ftyp') missingVideos.push(video.name + ' (not an MP4 container; possible LFS pointer or invalid file)');
+      if (bytes.toString('ascii',4,8) !== 'ftyp') missingVideos.push(video.name + ' (not an MP4 container)');
     }
   } catch { missingVideos.push(video.name + ' (missing from dist/)'); }
 }
 if (missingVideos.length) smokeErrors.push('Video asset verification failed: ' + missingVideos.join(', '));
 if (smokeErrors.length) {
-  console.error('Songa release smoke check failed:\\n' + smokeErrors.join('\\n'));
+  console.error('Songa 5.0 release checks failed:\n' + smokeErrors.join('\n'));
   process.exit(1);
 }
-console.log(`Songa homepage smoke check passed: minimal layout, unified search, no shuffle controls and ${builtVideos.length} video assets verified.`);
+console.log('Songa 5.0 build checks passed: social feed shell, three-column desktop grid, mobile video feed and ' + builtVideos.length + ' media assets in smallest-first order.');
 console.log('Cloudflare Pages release identity: branch=' + (process.env.CF_PAGES_BRANCH || 'unknown') + ' commit=' + (process.env.CF_PAGES_COMMIT_SHA || 'unknown'));
 
-console.log(`Songa 4.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
+console.log(`Songa 5.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
