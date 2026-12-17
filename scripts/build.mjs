@@ -156,8 +156,8 @@ const appContainer = appOpen >= 0 && scriptAt > appOpen ? builtIndex.slice(appOp
 const smokeErrors = [];
 if (!appContainer.includes('class="seo-fallback"') || !appContainer.trimEnd().endsWith('</div>')) smokeErrors.push('Root #app fallback container is missing or incomplete.');
 if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.push('Homepage JavaScript or CSS asset reference is missing.');
-if (!builtApp.includes('function songaHomeFeedPage()') || !builtApp.includes('function showSongaVideoFeed()') || !builtApp.includes('data-form="home-unified-search"')) smokeErrors.push('Minimal landing page, unified search or full-width video feed is missing.');
-if (!builtCss.includes('.songa-landing-hero{') || !builtCss.includes('.songa-unified-search{') || !builtCss.includes('.songa-feed-video{')) smokeErrors.push('Minimal landing page or full-width video styles are missing.');
+if (!builtApp.includes('function songaHomeFeedPage()') || !builtApp.includes('function songaV4FeedMarkup(') || !builtApp.includes('function showSongaVideoFeed()') || !builtApp.includes('data-form="v4-unified-search"')) smokeErrors.push('Songa 4.0 home, unified search or full-width media feed is missing.');
+if (!builtCss.includes('.songa-v4-hero{') || !builtCss.includes('.songa-v4-search{') || !builtCss.includes('.songa-v4-media-card{') || !builtCss.includes('.songa-v4-media-info{')) smokeErrors.push('Songa 4.0 cinematic media feed or responsive card styles are missing.');
 if (builtApp.includes('Shuffle videos') || builtApp.includes('data-action="video-next"')) smokeErrors.push('A video shuffle/next-scene control remains in the homepage source.');
 if (!Array.isArray(builtVideos) || builtVideos.length === 0) smokeErrors.push('No video assets were catalogued from public/.');
 const missingVideos = [];
