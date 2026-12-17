@@ -5,7 +5,7 @@ foreach ($file in @('.env.sandbox', '.env.live')) {
   $content = Get-Content $file -Raw
   if ($content -match 'YOUR_SANDBOX|YOUR_LIVE|YOUR_.*KEY|YOUR_.*REF') { throw "$file still contains placeholder values." }
   if ($content -notmatch '(?m)^VITE_SUPABASE_URL=https://[^\s]+') { throw "$file is missing VITE_SUPABASE_URL." }
-  if ($content -notmatch '(?m)^VITE_SUPABASE_ANON_KEY=\S+') { throw "$file is missing VITE_SUPABASE_ANON_KEY." }
+  if ($content -notmatch '(?m)^VITE_SUPABASE_(PUBLISHABLE_KEY|ANON_KEY)=\S+') { throw "$file is missing VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY)." }
 }
 
 npm.cmd ci --no-audit --no-fund
