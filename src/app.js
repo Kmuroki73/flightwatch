@@ -537,8 +537,13 @@ async function handleSongaV4Search(form) {
  const codeMatch=query.toUpperCase().match(/\b(NBO|MBA|DXB|LHR|JFK|CDG|FRA|AMS|DOH|IST|KGL|EBB|DAR|HKG|SIN|BKK|AUH|MIA|ORD|LAX|SFO|YYZ|SYD|MEL)\b/);
  const alias=Object.entries(aliases).find(([city])=>query.toLowerCase().includes(city.toLowerCase()));
  const airport=(airportMatch?.[1]||codeMatch?.[1]||alias?.[1]||'').toUpperCase();
- const flightIntent=/flight|airport|departure|arrival|from|at|route|airline|gate|terminal/i.test(query);
- if(airport&&(flightIntent||airportMatch||codeMatch)){await searchAirportInline(airport,/arriv|incoming/i.test(query)?'arrivals':'departures',String(fd.get('travelDate')||TODAY));return;}
+ const flightIntent=/\b(flight|flights|airport|departure|departures|arrival|arrivals|airline|gate|terminal|runway|from|at|route)\b/i.test(query);
+ // A bare city name on the Discover search belongs to SongaHomes, not the flight board.
+ // Airport aliases should only resolve to AeroAPI when the traveller clearly asks about flights.
+ if(airport&&(scope==='flight'||flightIntent||airportMatch||codeMatch)){
+   const direction=/arriv|incoming|\bto\b/i.test(query)?'arrivals':'departures';
+   await searchAirportInline(airport,direction,String(fd.get('travelDate')||TODAY));return;
+ }
  if(scope==='flight'||/flight|airport|departure|arrival|delay|cancel|divert|gate|terminal|plane/i.test(query)){routeTo('/ai');await handleJourneyMessage(query);return;}
  const parsed=parseStayBrief(query);state.homeFilters={...state.homeFilters,...parsed,q:parsed.q||query};rememberStaySearch(state.homeFilters);routeTo('/homes');
 }
