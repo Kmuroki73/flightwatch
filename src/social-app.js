@@ -676,7 +676,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
   }
   function activateVideos(){
-    const vids=$('.sg-video');
+    const vids=Array.from(document.querySelectorAll('.sg-video'));
     if(state.mediaObserver)state.mediaObserver.disconnect();
     if(!vids.length)return;
     // Start the first clip muted immediately; browsers permit muted autoplay on page load.
