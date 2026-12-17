@@ -416,14 +416,16 @@
   }
   async function searchFlight(number){
     if(!READY){notify('Flight search needs the existing Songa Supabase connection.',true);return}
-    state.loading=true;render();
+    state.page='flights';state.route='/flights';state.searchFlights=[];state.flightSearchError='';
+    history.pushState({},'','/flights');state.loading=true;render();
     try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:number,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';history.pushState({},'','/flights');notify(state.searchFlights.length?'Flight details loaded from FlightAware AeroAPI.':'No provider flights matched '+number+'.');}
     catch(e){state.searchFlights=[];notify(e.message,true)}
     finally{state.loading=false;render()}
   }
   async function searchAirport(code,direction){
     if(!READY){notify('Airport search needs the existing Songa Supabase connection.',true);return}
-    state.loading=true;render();
+    state.page='flights';state.route='/flights';state.searchFlights=[];state.flightSearchError='';
+    history.pushState({},'','/flights');state.loading=true;render();
     try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:code,direction:direction,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';history.pushState({},'','/flights');notify(state.searchFlights.length?state.searchFlights.length+' airport records loaded.':'No matching airport records were returned.')}
     catch(e){state.searchFlights=[];notify(e.message,true)}
     finally{state.loading=false;render()}
@@ -689,6 +691,8 @@
   async function repostMedia(key){
     if(!state.user){loginModal();notify('Sign in to repost a moment.');return}
     const source=mediaSourceForKey(key);if(!source)throw new Error('Reposts are available for traveller videos and posts.');
+    const prior=await rest('songa_social_reposts','select=media_key&media_key=eq.'+encodeURIComponent(key)+'&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
+    if(prior.length){notify('You have already reposted this moment.');return}
     const mediaUrl=new URL(source.url,location.origin).href;
     await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:'Reposted by '+accountName()+'.',post_type:source.post_type||'travel',moment_type:'repost',media_type:source.media_type||'video',media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
     await rest('songa_social_reposts','',{method:'POST',body:{media_key:key,user_id:state.user.id}});
