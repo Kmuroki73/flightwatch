@@ -39,7 +39,16 @@ declare
   v_media_url text;
   v_media_type text;
 begin
-  if new.status <> 'published' or (tg_op = 'UPDATE' and old.status = 'published') then
+  if new.status <> 'published' then
+    if tg_op = 'UPDATE' and old.status = 'published' then
+      update public.songa_social_posts
+      set status = 'removed', visibility = 'unlisted', updated_at = now()
+      where property_id = new.id;
+    end if;
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' and old.status = 'published' then
     return new;
   end if;
 
