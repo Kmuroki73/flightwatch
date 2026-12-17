@@ -78,7 +78,7 @@ if (!videoItems.length) {
   videoItems = await Promise.all(videoNames.map(async name => {
     const size = (await stat(path.join(publicDir,name))).size;
     const lower = name.toLowerCase();
-    const category = /^(flight|airport)[-_]/.test(lower) ? 'flight' : /^(home|stay|camp)[-_]/.test(lower) ? 'home' : 'travel';
+    const category = /^(songa[-_ ]?(ad|promo)|promo|ad)[-_ ]?/.test(lower) ? 'promo' : /^(flight|airport)[-_]/.test(lower) ? 'flight' : /^(home|stay|camp)[-_]/.test(lower) ? 'home' : 'travel';
     return {name,url:'/'+encodeURIComponent(name),size, duration:0, category,
       title:category==='flight'?'A flight moment':category==='home'?'A place to stay':'Travel in motion'};
   }));
