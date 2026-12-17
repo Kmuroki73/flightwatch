@@ -112,3 +112,24 @@ end;
 $$;
 revoke all on function public.songa_record_jetlag_activity(text,text,text) from public;
 grant execute on function public.songa_record_jetlag_activity(text,text,text) to authenticated;
+
+
+-- Public Live stream: deliver new community moments and newly published stays
+-- to connected Songa clients through Supabase Realtime.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname='supabase_realtime') then
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public' and tablename='songa_social_posts'
+    ) then
+      alter publication supabase_realtime add table public.songa_social_posts;
+    end if;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public' and tablename='songa_homes'
+    ) then
+      alter publication supabase_realtime add table public.songa_homes;
+    end if;
+  end if;
+end $$;
