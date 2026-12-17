@@ -770,7 +770,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
             vids.forEach(other=>{if(other!==v)other.pause();});
             attachSource(v);
             v.muted=!state.soundEnabled;
-            const p=v.play();if(p&&p.catch)p.catch(()=>{if(status)status.textContent=state.soundEnabled?'Tap the sound control to play audio.':'Tap to play this video.';});
+            const p=v.play();if(p&&p.catch)p.catch(()=>{if(status)status.textContent=state.soundEnabled?'Tap the sound control to play audio.':'Tap the video to resume playback.';});
           }else v.pause();
         });
       },{threshold:[0,.25,.48,.7]});
