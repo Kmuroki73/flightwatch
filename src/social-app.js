@@ -741,7 +741,8 @@
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
     render();
     if(state.page==='live'||state.page==='flights')loadLive();
-    if(state.user){await loadEngagement();whatsappStatus();}
+    await loadEngagement();
+    if(state.user)whatsappStatus();
   }
   document.addEventListener('click',handleClick);
   document.addEventListener('submit',handleSubmit);
