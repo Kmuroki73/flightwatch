@@ -384,12 +384,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       return out;
     }
     if(page==='live'){
-      posts.forEach(p=>out.push({type:'post',v:p}));
       videos.forEach((v,i)=>{
         out.push({type:'video',v:v});
         if(i%4===2&&homes.length)out.push({type:'home',v:homes[(i/4|0)%homes.length]});
         if(i%5===3&&flights.length)out.push({type:'flight',v:flights[(i/5|0)%flights.length],i:i});
+        // Keep the first three shuffled clips at the top of a fresh visit.
+        if(i===2)posts.forEach(p=>out.push({type:'post',v:p}));
       });
+      if(!videos.length)posts.forEach(p=>out.push({type:'post',v:p}));
       if(state.liveError)out.unshift({type:'notice',text:'Live flight board unavailable: '+state.liveError,action:'retry-live'});
       if(!out.length)out.push({type:'notice',text:'The Songa travel feed is ready for its first moments.'});
       return out;
