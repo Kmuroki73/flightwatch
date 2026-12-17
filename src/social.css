@@ -288,3 +288,59 @@
   .sg-stage{height:auto !important;min-height:0 !important;max-height:none !important}
   .sg-video,.sg-image{width:100% !important;height:auto !important;max-height:none !important}
 }
+
+
+/* Songa Host Studio: dedicated host acquisition and listing workflow. */
+.sg-host-hero{
+ display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:24px;align-items:center;
+ min-height:430px;margin:22px clamp(12px,3vw,42px) 30px;padding:clamp(24px,5vw,64px);
+ border:1px solid rgba(255,255,255,.08);border-radius:24px;overflow:hidden;
+ background:radial-gradient(ellipse at 90% 12%,rgba(244,123,32,.22),transparent 38%),linear-gradient(130deg,#101e2d,#070d15 72%);
+}
+.sg-host-kicker{color:#f3a870;font:600 10px 'DM Mono',monospace;letter-spacing:1.7px}
+.sg-host-hero h1,.sg-host-welcome h1{max-width:740px;margin:12px 0;font:800 clamp(34px,5.4vw,64px)/1.02 var(--display);letter-spacing:-2px;color:#fff}
+.sg-host-hero p,.sg-host-welcome p{max-width:640px;color:#aab8c6;font-size:13px;line-height:1.8}
+.sg-host-benefits{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 24px}
+.sg-host-benefits span{padding:8px 11px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:#ffffff08;color:#d9e2eb;font-size:10px}
+.sg-host-hero .sg-primary{padding:14px 19px;font-size:11px}
+.sg-host-hero .sg-link-button{display:block;padding:12px 0}
+.sg-host-hero-art{min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #ffffff14;border-radius:22px;background:radial-gradient(circle at 50% 42%,#f47b2030,transparent 52%),linear-gradient(145deg,#172b3d,#080e17)}
+.sg-host-hero-art span{font-size:110px;color:#f47b20;line-height:1}
+.sg-host-hero-art b{margin-top:12px;color:#fff;font:800 22px var(--display);letter-spacing:2px}
+.sg-host-hero-art small{margin-top:7px;color:#f4a66b;font:500 9px 'DM Mono',monospace;letter-spacing:2px}
+.sg-host-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:22px clamp(12px,3vw,42px);padding:22px 26px;border:1px solid #ffffff10;border-radius:18px;background:linear-gradient(110deg,#142336,#0a111b)}
+.sg-host-welcome h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1px;margin:7px 0}
+.sg-host-welcome p{margin:0}
+.sg-host-status{flex:none;padding:9px 12px;border:1px solid #f47b2050;border-radius:999px;color:#ffc18f;font:700 9px 'DM Mono',monospace}
+.sg-host-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.sg-host-layout>.sg-panel{padding:clamp(16px,2.5vw,26px)}
+.sg-host-layout>.sg-host-listings{grid-column:1/-1}
+.sg-host-layout .sg-panel-head h2{font-size:23px}
+.sg-host-layout .sg-form{gap:13px}
+.sg-host-layout .sg-form label{font-size:10px}
+.sg-host-layout .sg-form input,.sg-host-layout .sg-form textarea,.sg-host-layout .sg-form select{padding:12px 13px;font-size:12px}
+.sg-host-layout .sg-form textarea{min-height:120px}
+.sg-host-layout .sg-host-mini{align-items:center;padding:14px 0}
+.sg-host-mini>div{display:grid;gap:5px}
+.sg-host-mini small{color:#9ba9b8;font-size:9px}
+.sg-host-mini>span{flex:none;color:#ffc18f;font-size:9px}
+.sg-host-hero .sg-primary:focus-visible,.sg-host-layout .sg-primary:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sg-homes-search-intro{padding:14px clamp(12px,3vw,42px) 8px}
+.sg-homes-search-intro h1{margin:5px 0;font:800 clamp(26px,4vw,42px) var(--display);letter-spacing:-1px}
+.sg-homes-search-intro p{margin:0;color:#95a5b5;font-size:11px;line-height:1.6}
+.sg-homes-search-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px clamp(12px,3vw,42px) 12px;color:#9aabba;font-size:10px}
+@media(max-width:900px){
+ .sg-host-hero{grid-template-columns:1fr;min-height:0;margin:14px 10px 22px;padding:24px 19px}
+ .sg-host-hero-art{min-height:180px}
+ .sg-host-hero-art span{font-size:72px}
+ .sg-host-layout{grid-template-columns:1fr}
+ .sg-host-layout>.sg-host-listings{grid-column:auto}
+ .sg-host-welcome{margin:12px 10px;padding:18px;align-items:flex-start;flex-direction:column}
+}
+@media(max-width:600px){
+ .sg-host-hero h1{font-size:36px;letter-spacing:-1.2px}
+ .sg-host-benefits{gap:6px}
+ .sg-host-benefits span{font-size:9px}
+ .sg-host-layout .sg-form-grid{grid-template-columns:1fr}
+ .sg-host-layout>.sg-panel{padding:16px}
+}
