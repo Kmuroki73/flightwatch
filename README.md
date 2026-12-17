@@ -50,7 +50,7 @@ The build output is `dist/`. The Cloudflare Pages `functions/` directory sits at
 Copy `.env.example` to your local environment or configure the same public variables in Cloudflare Pages build settings. Only browser-safe values belong in `VITE_*` variables:
 
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY` (or Supabase publishable key)
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (recommended modern key; `VITE_SUPABASE_ANON_KEY` remains supported for legacy projects)
 - `VITE_PLANB_HOMES_URL`
 - `VITE_AIRHELP_URL`
 - `VITE_BOOKING_AFFILIATE_URL`
