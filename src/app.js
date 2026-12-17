@@ -104,8 +104,46 @@ async function authRequest(path, body) {
   if (!READY) throw new Error('Account services are not configured in this deployment.');
   const r=await fetch(`${BASE}/auth/v1/${path}`,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data=await r.json().catch(()=>null); if (!r.ok) throw new Error(data?.msg||data?.message||data?.error_description||'Authentication could not be completed.');
-  if (data?.access_token) { state.session=data; state.user=data.user||null; localStorage.setItem(SESSION_KEY,JSON.stringify(data)); }
+  if (data?.access_token) { data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600); state.session=data; state.user=data.user||null; localStorage.setItem(SESSION_KEY,JSON.stringify(data)); }
   return data;
+}
+const GOOGLE_PKCE_KEY='songa-google-pkce-verifier';
+function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}
+function cleanOAuthCallbackUrl(){
+  const url=new URL(location.href);
+  ['code','error','error_description','error_code','state'].forEach(k=>url.searchParams.delete(k));
+  history.replaceState({},'',url.pathname+url.search+url.hash);
+}
+async function startGoogleOAuth(){
+  if(!READY)throw new Error('Google sign-in is unavailable because the Songa Supabase URL or public key is missing.');
+  if(!crypto?.subtle)throw new Error('Secure Google sign-in requires a modern browser on HTTPS.');
+  const verifier=base64Url(crypto.getRandomValues(new Uint8Array(64)));
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+  const challenge=base64Url(digest);
+  sessionStorage.setItem(GOOGLE_PKCE_KEY,verifier);
+  const redirectTo=location.origin+location.pathname+location.search;
+  const url=new URL(`${BASE}/auth/v1/authorize`);
+  url.searchParams.set('provider','google');
+  url.searchParams.set('redirect_to',redirectTo);
+  url.searchParams.set('code_challenge',challenge);
+  url.searchParams.set('code_challenge_method','s256');
+  location.assign(url.toString());
+}
+async function completeGoogleOAuth(){
+  const url=new URL(location.href);
+  const code=url.searchParams.get('code');
+  const authError=url.searchParams.get('error_description')||url.searchParams.get('error');
+  if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(decodeURIComponent(authError.replace(/\\+/g,' ')));}
+  if(!code)return false;
+  const verifier=sessionStorage.getItem(GOOGLE_PKCE_KEY);
+  if(!verifier){cleanOAuthCallbackUrl();throw new Error('Google sign-in expired. Please start again.');}
+  const r=await fetch(`${BASE}/auth/v1/token?grant_type=pkce`,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})});
+  const data=await r.json().catch(()=>null);
+  sessionStorage.removeItem(GOOGLE_PKCE_KEY);cleanOAuthCallbackUrl();
+  if(!r.ok||!data?.access_token)throw new Error(data?.msg||data?.message||data?.error_description||'Google sign-in could not be completed.');
+  data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600);
+  state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data));
+  return true;
 }
 async function track(eventType, source='songa', placement='', metadata={}) {
   if (state.analyticsConsent !== 'accepted') return;
@@ -1225,7 +1263,7 @@ async function routeAction(action,el) {
     else if(action==='analytics-reset'){state.analyticsConsent='';localStorage.removeItem('songa-analytics-consent');if(typeof window.gtag==='function')window.gtag('consent','update',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});render();}
     else if(action==='show-flight-search'){document.querySelector('.flight-search-form input[name=flightNumber]')?.focus();}
     else if(action==='auth-mode'){const form=document.getElementById('auth-form');if(form){form.dataset.mode=el.dataset.mode;const btn=form.querySelector('button[type=submit]');if(btn)btn.textContent=el.dataset.mode==='signup'?'Create account ↗':'Sign in ↗';form.querySelector('input[name=password]').autocomplete=el.dataset.mode==='signup'?'new-password':'current-password';}document.querySelectorAll('.account-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.mode===el.dataset.mode));}
-    else if(action==='google-auth'){if(!READY)throw new Error('Supabase is not configured.');location.href=`${BASE}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin+location.pathname)}&apikey=${encodeURIComponent(ANON)}`;}
+    else if(action==='google-auth'){await startGoogleOAuth();}
     else if(action==='forgot-password'){const email=document.querySelector('#auth-form input[name=email]')?.value;if(!email)throw new Error('Enter your email address first.');const r=await fetch(`${BASE}/auth/v1/recover`,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({email,redirect_to:location.origin+'/account'})});if(!r.ok)throw new Error('Password reset request could not be sent.');notice('Password reset instructions have been requested. Check your email.');}
     else if(action==='sign-out'){if(READY&&state.session)await fetch(`${BASE}/auth/v1/logout`,{method:'POST',headers:authHeaders()});state.user=null;state.session=null;localStorage.removeItem(SESSION_KEY);state.watchlist=[];routeTo('/');}
     else if(action==='watch-flight'){const id=el.dataset.id;const f=[...(state.flightResults||[]),...(state.journeyDiscoveryFlights||[]),...(state.homeFlightResults||[]),state.selectedFlight].find(x=>x&&x.id===id);if(!f)throw new Error('Flight details are no longer available. Search again.');await addWatch(f);notice(`${f.flightNumber} has been added to My Flights.`);render();}
@@ -1334,6 +1372,6 @@ function init() {
   state.session=getSession();state.theme=localStorage.getItem('songa-theme')||'dark';
   if(state.route==='/homes'){const initialQuery=new URLSearchParams(location.search).get('q');if(initialQuery)state.homeFilters.q=initialQuery.slice(0,100);}
   if(state.route.startsWith('/flights/')){try{state.selectedFlight=JSON.parse(sessionStorage.getItem('songa-selected-flight')||'null');}catch{state.selectedFlight=null;}}
-  loadCurrentUser().then(()=>onRoute());
+  (async()=>{try{await completeGoogleOAuth();}catch(e){state.notice=e.message||'Google sign-in could not be completed.';state.error=true;}await loadCurrentUser();await onRoute();})();
 }
 init();
