@@ -196,6 +196,8 @@ for (const marker of [
   "function discoveryRail()",
   "function shuffleVideosLightweightFirst(items)",
   "songa-last-lead-video-v1",
+  "if(i===2)posts.forEach(p=>out.push({type:'post',v:p}));",
+  "if(videos.length<3)posts.forEach(p=>out.push({type:'post',v:p}));",
   "'quick-flight','flight','Search flight'",
   "'quick-stay','stay','Next Stay'",
   "'quick-planb','rental','Plan B Rentals'",
