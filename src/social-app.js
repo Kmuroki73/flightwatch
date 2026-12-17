@@ -360,12 +360,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const textOnly=p.media_type==='text'||!p.media_url;
     const media=textOnly?'<div class="sg-text-stage sg-full-width"><span>SONGA COMMUNITY</span><p>'+esc(p.caption||'')+'</p></div>':
       '<div class="sg-stage sg-full-width">'+player(p.media_url,i<3)+'</div>';
-    return '<article class="sg-card sg-post-card">'+media+'<span class="sg-source-pill">'+momentLabel+'</span>'+ 
-      '<div class="sg-overlay sg-card-caption"><div class="sg-overlay-top"><span class="sg-creator">'+esc(p.owner_id===state.user?.id?accountName():'SONGA COMMUNITY')+'</span><span>'+esc(textOnly?'TEXT UPDATE':p.media_type||'media')+'</span></div>'+ 
-      '<h3>'+esc(p.title||'A traveller moment')+'</h3>'+
-      (textOnly?'':'<p>'+esc(p.caption||'Shared with the Songa community.')+'</p>')+
-      (p.destination?'<p class="sg-review-summary">DESTINATION · '+esc(p.destination)+'</p>':'')+(p.location_label?'<p class="sg-post-location-label">⌖ '+esc(p.location_label)+'</p>':'')+
-      (p.property_id?'<a href="/homes" data-route="/homes">Explore stays ↗</a>':'')+'</div>'+engagementRail(key)+'</article>';
+    return '<article class="sg-card sg-post-card sg-x-post"><header class="sg-x-post-head"><span class="sg-post-avatar">'+esc((p.owner_id===state.user?.id?accountName():'Songa traveller').slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.owner_id===state.user?.id?accountName():'Songa traveller')+'</b><small>'+esc(momentLabel)+' · '+esc(p.created_at?new Date(p.created_at).toLocaleDateString(): 'Just now')+'</small></div></header>'+
+      '<div class="sg-x-post-copy">'+(textOnly?'<p>'+esc(p.caption||'')+'</p>':'<p>'+esc(p.caption||p.title||'A traveller moment')+'</p>')+
+      (p.destination?'<span class="sg-post-meta">✈ '+esc(p.destination)+'</span>':'')+(p.location_label?'<span class="sg-post-meta">⌖ '+esc(p.location_label)+'</span>':'')+'</div>'+
+      (textOnly?'':'<div class="sg-x-post-media">'+media+'</div>')+
+      (p.property_id?'<a class="sg-x-post-link" href="/homes" data-route="/homes">Explore this stay ↗</a>':'')+engagementRail(key)+'</article>';
   }
   function feedItems(page){
     const videos=state.videos,homes=filteredHomes(),posts=state.posts;
@@ -444,7 +443,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<label class="sg-attach-label">＋ Photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
       '<button class="sg-primary" type="submit">Post to community</button></div><small>Text updates are welcome. A photo or video is optional.</small></form>':
       '<div class="sg-community-signin"><p>Have a flight update, travel story or question for the community?</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
-    return '<section class="sg-community-composer"><div><span>SONGA COMMUNITY</span><h2>What’s happening on your journey?</h2></div>'+prompt+'</section>';
+    return '<section class="sg-community-composer"><div><span>JETLAG · SONGA TRAVEL COMMUNITY</span><h2>What’s happening on your journey?</h2></div>'+prompt+'</section>';
   }
   function renderFeed(){
     const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
