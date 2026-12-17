@@ -744,7 +744,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     app.innerHTML=shell();
     syncScrollChrome();
     $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
-    const main=$('#sg-main');if(main)main.innerHTML=currentBody();
+    const main=$('#sg-main');if(main){main.innerHTML=currentBody();main.classList.toggle('sg-main-immersive',Boolean(main.querySelector('.sg-immersive-feed')));}
     activateVideos();
     if(state.page==='host'&&state.user)loadHostHomes();
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
