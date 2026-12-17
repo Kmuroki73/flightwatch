@@ -451,3 +451,35 @@
 .sg-boot>b{font:700 20px 'Space Grotesk',sans-serif;letter-spacing:-1px}
 .sg-boot>b span{color:#f47b20}
 .sg-boot>i{color:#a9bbcc;font:500 9px 'DM Mono',monospace;letter-spacing:1.8px;text-transform:uppercase}
+
+
+/* SONGA CHRISTMAS SEASON — lightweight festive treatment across every route. */
+:root{--xmas-red:#c94e52;--xmas-green:#168263;--xmas-gold:#f3d18a}
+.sg-app{position:relative;isolation:isolate;background:radial-gradient(ellipse at 4% 0%,rgba(22,130,99,.16),transparent 28%),radial-gradient(ellipse at 96% 8%,rgba(201,78,82,.13),transparent 26%),radial-gradient(ellipse at 50% -35%,rgba(244,123,32,.09),transparent 50%),var(--bg)}
+.sg-christmas-lights{position:fixed;z-index:39;pointer-events:none;top:0;left:0;right:0;height:7px;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.08) 18px 20px,transparent 20px 38px);filter:drop-shadow(0 2px 7px rgba(243,209,138,.22))}
+.sg-christmas-lights:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 8px 4px,#e66a62 0 3px,transparent 4px),radial-gradient(circle at 28px 4px,#f3d18a 0 3px,transparent 4px),radial-gradient(circle at 48px 4px,#4fc49b 0 3px,transparent 4px);background-size:60px 8px;animation:songaLights 3.5s ease-in-out infinite alternate}
+.sg-snow-layer{position:fixed;z-index:70;inset:0;pointer-events:none;opacity:.36;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1px,transparent 1.7px),radial-gradient(circle,rgba(220,241,255,.75) 0 1px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,.6) 0 1.5px,transparent 2px);background-size:93px 93px,147px 147px,211px 211px;background-position:0 -110px,48px -190px,90px -240px;animation:songaSnowfall 24s linear infinite}
+.sg-intel-ticker{position:relative;z-index:25;display:flex;align-items:center;gap:12px;min-height:58px;margin:9px clamp(10px,2.4vw,30px);padding:9px 12px;border:1px solid rgba(243,209,138,.25);border-radius:15px;background:linear-gradient(105deg,rgba(14,48,40,.94),rgba(13,21,32,.96) 55%,rgba(74,29,34,.8));box-shadow:0 8px 28px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.06)}
+.sg-intel-live{display:flex;align-items:center;gap:7px;flex:none;color:#b8f0d9;font:700 8px 'DM Mono',monospace;letter-spacing:1px}
+.sg-intel-live i{width:7px;height:7px;border-radius:50%;background:#4fe0a5;box-shadow:0 0 0 4px rgba(79,224,165,.12);animation:songaPulse 1.8s ease-out infinite}
+.sg-intel-copy{display:grid;gap:3px;min-width:0;flex:1}
+.sg-intel-copy b{overflow:hidden;color:#fff;font:700 11px var(--display);text-overflow:ellipsis;white-space:nowrap}
+.sg-intel-copy small{overflow:hidden;color:#c1d1ce;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.sg-intel-ticker>button{flex:none;border:1px solid rgba(243,209,138,.35);border-radius:999px;padding:8px 11px;background:rgba(243,209,138,.12);color:#ffe0a6;font-size:8px;font-weight:900}
+.sg-holiday-pick{position:absolute;z-index:6;top:48px;left:12px;padding:6px 9px;border:1px solid rgba(243,209,138,.45);border-radius:999px;background:rgba(13,74,56,.86);color:#ffe0a6;font:700 8px 'DM Mono',monospace;letter-spacing:.8px;backdrop-filter:blur(10px)}
+.sg-source-pill{border-color:rgba(243,209,138,.2)}
+.sg-context{color:#e5c88b}
+@keyframes songaSnowfall{from{background-position:0 -110px,48px -190px,90px -240px}to{background-position:35px 900px,120px 1050px,20px 1200px}}
+@keyframes songaLights{from{opacity:.6}to{opacity:1}}
+@keyframes songaPulse{0%{box-shadow:0 0 0 0 rgba(79,224,165,.28)}100%{box-shadow:0 0 0 7px rgba(79,224,165,0)}}
+@media(max-width:640px){
+ .sg-intel-ticker{gap:8px;min-height:54px;margin:7px 8px;padding:8px 9px;border-radius:12px}
+ .sg-intel-live{font-size:7px;letter-spacing:.5px}
+ .sg-intel-copy b{font-size:10px}
+ .sg-intel-copy small{font-size:8px}
+ .sg-intel-ticker>button{padding:7px 8px;font-size:7px}
+ .sg-snow-layer{opacity:.24}
+}
+@media(prefers-reduced-motion:reduce){
+ .sg-snow-layer,.sg-christmas-lights:after,.sg-intel-live i{animation:none}
+}
