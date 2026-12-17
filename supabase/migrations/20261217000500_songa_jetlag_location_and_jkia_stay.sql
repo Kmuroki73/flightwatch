@@ -39,3 +39,71 @@ begin
       available=true,status='published',is_featured=true,price_note=excluded.price_note;
   end if;
 end $$;
+
+-- Jetlag: private activity inbox for the owner of a Songa community post.
+create table if not exists public.songa_jetlag_activity (
+  id uuid primary key default gen_random_uuid(),
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  actor_id uuid not null references auth.users(id) on delete cascade,
+  actor_name text not null default 'A traveller',
+  media_key text not null,
+  activity_type text not null check (activity_type in ('like','comment','repost')),
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists songa_jetlag_recipient_feed_idx
+  on public.songa_jetlag_activity(recipient_id,created_at desc);
+alter table public.songa_jetlag_activity enable row level security;
+drop policy if exists songa_jetlag_read_own on public.songa_jetlag_activity;
+create policy songa_jetlag_read_own on public.songa_jetlag_activity
+  for select to authenticated using (auth.uid()=recipient_id);
+drop policy if exists songa_jetlag_mark_own_read on public.songa_jetlag_activity;
+create policy songa_jetlag_mark_own_read on public.songa_jetlag_activity
+  for update to authenticated using (auth.uid()=recipient_id)
+  with check (auth.uid()=recipient_id);
+grant select on public.songa_jetlag_activity to authenticated;
+grant update (read_at) on public.songa_jetlag_activity to authenticated;
+revoke all on public.songa_jetlag_activity from anon;
+
+create or replace function public.songa_record_jetlag_activity(
+  p_media_key text,
+  p_activity_type text,
+  p_actor_name text
+) returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_owner uuid;
+  v_post_id uuid;
+begin
+  if v_actor is null then
+    raise exception 'Sign in required';
+  end if;
+  if p_activity_type not in ('like','comment','repost') then
+    raise exception 'Unsupported activity';
+  end if;
+  if p_media_key not like 'post:%' then
+    return;
+  end if;
+  begin
+    v_post_id := substring(p_media_key from 6)::uuid;
+  exception when others then
+    return;
+  end;
+  select owner_id into v_owner
+  from public.songa_social_posts
+  where id=v_post_id and status='published';
+  if v_owner is null or v_owner=v_actor then
+    return;
+  end if;
+  insert into public.songa_jetlag_activity
+    (recipient_id,actor_id,actor_name,media_key,activity_type)
+  values
+    (v_owner,v_actor,left(coalesce(nullif(trim(p_actor_name),''),'A traveller'),80),p_media_key,p_activity_type);
+end;
+$$;
+revoke all on function public.songa_record_jetlag_activity(text,text,text) from public;
+grant execute on function public.songa_record_jetlag_activity(text,text,text) to authenticated;
