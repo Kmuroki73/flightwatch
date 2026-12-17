@@ -756,6 +756,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!vids.length)return;
     vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;v.preload='none';});
     const attachSource=v=>{
+      if(v.error&&v.dataset.src){v.pause();v.removeAttribute('src');v.load();}
       if(!v.src&&v.dataset.src){v.src=v.dataset.src;v.load();}
     };
     if('IntersectionObserver'in window){
