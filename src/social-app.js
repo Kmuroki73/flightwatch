@@ -17,7 +17,7 @@
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
     videos:[], homes:[], posts:[], hostHomes:[], watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
-    loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:false,
+    loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:false, flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
     homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
@@ -148,6 +148,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const box=$('#sg-toast');if(box){box.textContent=state.notice;box.classList.toggle('error',state.error);box.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>box.classList.remove('show'),3600)}
   }
   function navigate(page,path){
+    state.flightSearchOpen=false;
     state.page=page;state.route=path||({live:'/',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
@@ -323,7 +324,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function feedItems(page){
     const videos=state.videos,homes=filteredHomes(),posts=state.posts;
-    const flights=state.searchFlights.length?state.searchFlights:state.liveFlights;
+    const flights=page==='flights'&&state.searchFlights.length?state.searchFlights:state.liveFlights;
     const out=[];
     if(page==='flights'){
       flights.forEach((f,i)=>out.push({type:'flight',v:f,i:i}));
@@ -383,8 +384,36 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const ai=state.page==='live'?aiResponsePanel():'';
     return shortcut+ai+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
   }
+  function flightIsWatched(f){
+    const id=String(f.providerFlightId||f.id||'');
+    return !!id&&state.watches.some(w=>String(w.providerFlightId||w.id||'')===id);
+  }
+  function flightResultCard(f,i){
+    const dep=Number(f.departureDelayMinutes||0),arr=Number(f.arrivalDelayMinutes||0);
+    const date=f.date||String(f.scheduledDeparture||f.origin.scheduledTime||'').slice(0,10)||'—';
+    const delay=[dep>0?'Departure +'+dep+' min':null,arr>0?'Arrival +'+arr+' min':null].filter(Boolean).join(' · ')||'No reported delay';
+    const gate=[f.gate,f.terminal].filter(Boolean).join(' · ')||'Not supplied';
+    const aircraft=[f.aircraft,f.aircraftRegistration].filter(Boolean).join(' · ')||'Not supplied';
+    const alert=disrupted(f)?'<div class="sg-disruption-notice"><b>Disruption update</b><span>'+esc(niceStatus(f.status))+(dep>0?' · departure +'+dep+' min':arr>0?' · arrival +'+arr+' min':'')+'. Check with your airline for operational instructions.</span></div>':'';
+    const watch=flightIsWatched(f)?'<button class="sg-watch-saved" type="button" disabled>✓ Added to Flight Watch</button>':'<button class="sg-watch-result" type="button" data-action="watch-search-flight" data-index="'+i+'">＋ Add to Flight Watch</button>';
+    return '<article class="sg-flight-result"><div class="sg-flight-result-top"><span>'+esc(f.airline||'Flight intelligence')+'</span><span class="sg-status '+(disrupted(f)?'is-alert':'')+'">'+esc(niceStatus(f.status))+'</span></div>'+
+      '<h3>'+esc(f.flightNumber||'Flight')+' <span>·</span> '+routeLine(f)+'</h3>'+
+      '<p class="sg-flight-result-cities">'+esc((f.origin&&f.origin.city||'')+' → '+(f.destination&&f.destination.city||''))+'</p>'+alert+
+      '<div class="sg-flight-result-facts"><span>Departure <b>'+esc(flightTimeSummary(f,'departure'))+'</b></span><span>Arrival <b>'+esc(flightTimeSummary(f,'arrival'))+'</b></span><span>Date <b>'+esc(date)+'</b></span><span>Delay <b>'+esc(delay)+'</b></span><span>Gate · terminal <b>'+esc(gate)+'</b></span><span>Aircraft · duration <b>'+esc(aircraft+' · '+(f.duration||'—'))+'</b></span><span>Updated <b>'+esc(when(f.lastUpdatedAt))+'</b></span></div>'+
+      '<div class="sg-flight-result-actions">'+watch+'</div></article>';
+  }
+  function flightSearchOverlay(){
+    if(!state.flightSearchOpen)return '';
+    const body=state.loading?'<div class="sg-flight-search-state"><span class="sg-loading-dot"></span><b>Checking live flight information…</b><p>Songa is requesting the latest available provider data.</p></div>':
+      state.flightSearchError?'<div class="sg-flight-search-state"><b>Flight search unavailable</b><p>'+esc(state.flightSearchError)+'</p></div>':
+      state.searchFlights.length?'<div class="sg-flight-results-list">'+state.searchFlights.map((f,i)=>flightResultCard(f,i)).join('')+'</div>':
+      '<div class="sg-flight-search-state"><b>No matching flight records</b><p>Try checking the flight number or airport code. Provider coverage varies by airline and route.</p></div>';
+    return '<div class="sg-flight-search-backdrop"><section class="sg-flight-search-dialog" role="dialog" aria-modal="true" aria-labelledby="sg-flight-search-title">'+
+      '<div class="sg-flight-search-heading"><div><span>SONGA · FLIGHT INTELLIGENCE</span><h2 id="sg-flight-search-title">'+(state.flightQuery?'Results for '+esc(state.flightQuery):'Flight search')+'</h2><p>Provider-supplied status and timings · '+esc(TODAY)+'</p></div><button type="button" data-action="close-flight-results" aria-label="Close flight results">×</button></div>'+
+      body+'<div class="sg-flight-search-footer"><span>Flight data can change. Confirm operational instructions with your airline.</span><button type="button" data-action="close-flight-results">Back to videos</button></div></section></div>';
+  }
   function flightSearchForm(){
-    return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="" autocomplete="off" placeholder="Ask Songa, search a flight or find a stay" aria-label="Ask Songa or search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
+    return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(state.flightQuery||'')+'" autocomplete="off" placeholder="Ask Songa, search a flight or find a stay" aria-label="Ask Songa or search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
   }
   function pageTitle(){
     return ({live:'LIVE',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
@@ -408,7 +437,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
       mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
-      '<div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
+      '<div id="sg-flight-results">'+flightSearchOverlay()+'</div><div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
     if(!state.user)return '<section class="sg-panel sg-login-required"><h2>Become a Songa host</h2><p>Sign in to list a home, apartment, camp or short stay. Add photos and videos to make your property stand out.</p><button class="sg-primary" data-action="login">Sign in / Create account</button></section>';
@@ -476,12 +505,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function handleSearch(query){
     query=String(query||'').trim();if(!query)return;
+    const flight=query.toUpperCase().match(/\b[A-Z]{2,3}\s?\d{1,4}[A-Z]?\b/);
+    if(flight){state.flightQuery=flight[0].replace(/\s+/g,'');await searchFlight(state.flightQuery);return}
+    const airport=query.match(/\b(?:from|at|airport)\s+([A-Z]{3,4})\b/i);
+    if(airport){state.flightQuery=airport[1].toUpperCase();await searchAirport(state.flightQuery,/arriv/i.test(query)?'arrivals':'departures');return}
     const aiIntent=/\b(what|how|why|when|can|should|explain|compare|plan|help|tell me|baggage|luggage|status|delay|delayed|cancelled|canceled|diverted|refund|compensation|fare|fares|price|prices|ticket|tickets|connection|transit|visa|weather|airport transfer|layover)\b/i.test(query);
     if(aiIntent){await askSongaAI(query);return}
-    const flight=query.toUpperCase().match(/\b[A-Z]{2,3}\s?\d{1,4}[A-Z]?\b/);
-    if(flight){state.flightQuery=flight[0].replace(/\s+/g,'');state.searchFlights=[];render();await searchFlight(state.flightQuery);return}
-    const airport=query.match(/\b(?:from|at|airport)\s+([A-Z]{3,4})\b/i);
-    if(airport){state.flightQuery=airport[1].toUpperCase();render();await searchAirport(state.flightQuery,/arriv/i.test(query)?'arrivals':'departures');return}
     const parsed=parseHomeSearch(query);state.homeQuery=parsed.q;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
     state.page='homes';state.route='/homes';history.pushState({},'','/homes?q='+encodeURIComponent(query));await loadHomes();render();
   }
@@ -502,20 +531,34 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     finally{state.aiBusy=false;render();}
   }
   async function searchFlight(number){
-    if(!READY){notify('Flight search needs the existing Songa Supabase connection.',true);return}
-    state.page='flights';state.route='/flights';state.searchFlights=[];state.flightSearchError='';
-    history.pushState({},'','/flights');state.loading=true;render();
-    try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:number,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';notify(state.searchFlights.length?'Flight details loaded from FlightAware AeroAPI.':'No provider flights matched '+number+'.');}
-    catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Flight search failed.';notify('Flight search failed: '+state.flightSearchError,true)}
-    finally{state.loading=false;render()}
+    state.flightQuery=String(number||'').trim().toUpperCase();
+    state.flightSearchOpen=true;state.searchFlights=[];state.flightSearchError='';state.loading=true;render();
+    try{
+      if(!READY)throw new Error('Flight search needs the existing Songa Supabase connection.');
+      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:state.flightQuery,travelDate:TODAY});
+      state.searchFlights=(data.flights||[]).map(normalizeFlight);
+    }catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Flight search failed.';}
+    finally{
+      state.loading=false;render();
+      if(state.flightSearchError)notify('Flight search failed: '+state.flightSearchError,true);
+      else if(state.searchFlights.length)notify('Flight details loaded from FlightAware AeroAPI.');
+      else notify('No provider flights matched '+state.flightQuery+'.');
+    }
   }
   async function searchAirport(code,direction){
-    if(!READY){notify('Airport search needs the existing Songa Supabase connection.',true);return}
-    state.page='flights';state.route='/flights';state.searchFlights=[];state.flightSearchError='';
-    history.pushState({},'','/flights');state.loading=true;render();
-    try{const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:code,direction:direction,travelDate:TODAY});state.searchFlights=(data.flights||[]).map(normalizeFlight);state.page='flights';state.route='/flights';notify(state.searchFlights.length?state.searchFlights.length+' airport records loaded.':'No matching airport records were returned.')}
-    catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Airport board request failed.';notify('Airport search failed: '+state.flightSearchError,true)}
-    finally{state.loading=false;render()}
+    state.flightQuery=String(code||'').trim().toUpperCase();
+    state.flightSearchOpen=true;state.searchFlights=[];state.flightSearchError='';state.loading=true;render();
+    try{
+      if(!READY)throw new Error('Airport search needs the existing Songa Supabase connection.');
+      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:state.flightQuery,direction:direction,travelDate:TODAY});
+      state.searchFlights=(data.flights||[]).map(normalizeFlight);
+    }catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Airport board request failed.';}
+    finally{
+      state.loading=false;render();
+      if(state.flightSearchError)notify('Airport search failed: '+state.flightSearchError,true);
+      else if(state.searchFlights.length)notify(state.searchFlights.length+' airport records loaded from FlightAware AeroAPI.');
+      else notify('No matching airport records were returned.');
+    }
   }
   async function addWatch(f){
     if(!state.user){loginModal();notify('Sign in to add this flight to My Flights.');return}
@@ -684,6 +727,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await whatsappStatus();notify(state.whatsappMessage||'WhatsApp updated.');render();
   }
   async function handleClick(e){
+    if(e.target.classList?.contains('sg-flight-search-backdrop')){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
     const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
@@ -704,6 +748,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='profile')navigate('profile','/profile');
       else if(kind==='post')postModal();
       else if(kind==='close-modal')$('#sg-modal').innerHTML='';
+      else if(kind==='close-flight-results'){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';}
+      else if(kind==='watch-search-flight'){
+        const f=state.searchFlights[Number(action.dataset.index)];
+        if(!f)throw new Error('This flight result is no longer available. Search again.');
+        if(!state.user){loginModal();notify('Sign in to add this flight to Flight Watch.');return;}
+        await addWatch(f);render();
+      }
       else if(kind==='toggle-auth'){state.loginMode=state.loginMode==='signin'?'signup':'signin';modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>'+(state.loginMode==='signup'?'Create your account.':'Welcome back.')+'</h2><form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="6" required></label><button class="sg-primary">'+(state.loginMode==='signup'?'Create account':'Sign in')+'</button><p id="sg-auth-message"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" data-action="toggle-auth">'+(state.loginMode==='signup'?'Already have an account? Sign in':'Create an account instead')+'</button>')}
       else if(kind==='logout'){if(READY&&state.session)await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY);navigate('live','/');notify('Signed out.')}
       else if(kind==='watch'){const f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(action.dataset.id));if(f)await addWatch(f)}
@@ -717,7 +768,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const id=action.dataset.flightId,f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(id));
         if(f)await addWatch(f);else{navigate('my-flights','/my-flights');notify('Search a flight number first, then add it to My Flights.')}
       }
-      else if(kind==='flight-search'){if(state.page!=='flights')navigate('flights','/flights');const input=$('#sg-search-input');if(input){input.focus();input.placeholder='Try KQ100 or departures from LHR'}}
+      else if(kind==='flight-search'){const input=$('#sg-search-input');if(input){input.focus();input.placeholder='Try KQ100 or departures from LHR'}}
       else if(kind==='retry-live')await loadLive(true);
       else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
