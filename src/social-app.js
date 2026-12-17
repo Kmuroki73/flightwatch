@@ -4,7 +4,7 @@
   const $ = (q, root=document) => root.querySelector(q);
   const $$ = (q, root=document) => [...root.querySelectorAll(q)];
   const CONFIG = Object.assign({
-    supabaseUrl:'', supabaseAnonKey:'', flightSearchFunction:'flight-search',
+    supabaseUrl:'', supabaseAnonKey:'', flightSearchFunction:'flight-search', flightAlertFunction:'flight-alert-register',
     whatsappLinkFunction:'whatsapp-link', aiFunction:'songa-ai-assistant',
     planBHomesUrl:'', airhelpUrl:'', supportWhatsApp:'', ga4MeasurementId:''
   }, window.SONGA_CONFIG || {});
@@ -283,6 +283,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           if(row.status==='published'&&row.available===true)upsertPublicHome(row,true);
           else state.homes=state.homes.filter(h=>String(h.id)!==String(row.id));
         })
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'songa_live_announcements'},payload=>{
+          const row=payload.new||{};
+          announce({type:'flight',flightNumber:row.flight_ident||'',title:row.title||'Flight update',detail:row.message||'FlightAware reported a new event.',cta:'Flight details'});
+        })
         .subscribe(status=>{
           if(status==='SUBSCRIBED'){
             if(realtimeFallbackTimer){clearInterval(realtimeFallbackTimer);realtimeFallbackTimer=null;}
@@ -299,6 +303,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(ms<60000)return 'Just now';if(ms<3600000)return Math.floor(ms/60000)+'m ago';
     if(ms<86400000)return Math.floor(ms/3600000)+'h ago';
     return new Date(value).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+  async function loadAnnouncements(){
+    if(!READY)return;
+    try{
+      const rows=await rest('songa_live_announcements','select=id,event_type,title,message,flight_ident,created_at&order=created_at.desc&limit=10');
+      state.announcements=rows.map(row=>({type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,created_at:row.created_at,cta:'Flight details'}));
+      renderAnnouncementTicker();
+    }catch(error){console.info('Shared FlightAware ticker is not enabled yet:',error.message||error);}
   }
   async function loadPosts(force){
     if(state.postsLoaded&&!force)return;state.postsLoaded=true;
@@ -761,8 +773,18 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }
     if(!flightId)throw new Error('The flight could not be saved.');
     const dupe=await rest('flight_watches','select=id&user_id=eq.'+encodeURIComponent(state.user.id)+'&flight_id=eq.'+encodeURIComponent(flightId)+'&active=eq.true&limit=1');
-    if(!dupe.length)await rest('flight_watches','',{method:'POST',body:{user_id:state.user.id,flight_id:flightId,whatsapp_contact_id:null,email_enabled:true,whatsapp_enabled:false,alert_on_delay:true,alert_on_cancellation:true,alert_on_diversion:true,alert_on_schedule_change:true,active:true,watched_at:new Date().toISOString(),stopped_at:null}});
-    await loadWatches();notify('Flight added to My Flights.');
+    let watchId=dupe[0]&&dupe[0].id;
+    if(!watchId){const createdWatch=await rest('flight_watches','',{method:'POST',body:{user_id:state.user.id,flight_id:flightId,whatsapp_contact_id:null,email_enabled:true,whatsapp_enabled:false,alert_on_delay:true,alert_on_cancellation:true,alert_on_diversion:true,alert_on_schedule_change:true,active:true,watched_at:new Date().toISOString(),stopped_at:null}});watchId=createdWatch[0]&&createdWatch[0].id;}
+    await loadWatches();
+    try{
+      if(watchId){
+        const alert=await fn(CONFIG.flightAlertFunction||'flight-alert-register',{watchId:watchId,flightNumber:f.flightNumber,origin:f.origin.code,destination:f.destination.code,travelDate:f.date||TODAY});
+        notify(alert&&alert.ok?'Flight saved · instant FlightAware alerts are active.':'Flight saved · instant FlightAware alerts could not be confirmed.',!(alert&&alert.ok));
+      }else notify('Flight added to My Flights.');
+    }catch(error){
+      console.warn('FlightAware push alert registration is unavailable:',error.message||error);
+      notify('Flight saved. Instant FlightAware alerts are not active yet.',true);
+    }
   }
   async function loadHostHomes(){
     state.hostHomes=[];state.hostEnquiries=[];state.pendingHomes=[];state.isHomesAdmin=false;state.hostHomesError='';
@@ -1249,6 +1271,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.page=pageFromPath(location.pathname);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
     render();
+    await loadAnnouncements();
     startRealtime();
     if(!flightPollTimer)flightPollTimer=setInterval(()=>{if(!document.hidden&&state.homeAirport)loadLive(true);},240000);
     if(oauthNotice)notify(oauthNotice,true);
