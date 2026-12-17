@@ -610,7 +610,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const airport=query.match(/\b(?:from|at|airport)\s+([A-Z]{3,4})\b/i);
     if(airport){state.flightQuery=airport[1].toUpperCase();await searchAirport(state.flightQuery,/arriv/i.test(query)?'arrivals':'departures');return}
     const aiIntent=/\b(what|how|why|when|can|should|explain|compare|plan|help|tell me|baggage|luggage|status|delay|delayed|cancelled|canceled|diverted|refund|compensation|fare|fares|price|prices|ticket|tickets|connection|transit|visa|weather|airport transfer|layover)\b/i.test(query);
-    if(aiIntent){await askSongaAI(query);return}
+    if(aiIntent&&state.page!=='homes'){await askSongaAI(query);return}
     const parsed=parseHomeSearch(query);state.homeQuery=query;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
     state.page='homes';state.route='/homes';history.pushState({},'','/homes?q='+encodeURIComponent(query));await loadHomes();render();
   }
