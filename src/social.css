@@ -55,3 +55,5 @@
 
 .sg-action-rail button svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sg-action-rail button i.is-liked svg path{fill:currentColor}
+
+.sg-sound-toggle{position:absolute;z-index:8;top:12px;right:12px;border:1px solid #ffffff45;border-radius:999px;padding:8px 11px;background:rgba(5,11,18,.78);color:#fff;font-size:9px;font-weight:900;backdrop-filter:blur(12px)}.sg-sound-toggle[aria-pressed=true]{border-color:rgba(244,123,32,.8);background:rgba(244,123,32,.88);color:#111}.sg-auth-divider{display:flex;align-items:center;gap:10px;margin:14px 0;color:#8190a0;font:500 8px 'DM Mono',monospace}.sg-auth-divider:before,.sg-auth-divider:after{content:'';height:1px;flex:1;background:var(--line)}.sg-google-button{width:100%;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:12px;background:#f6f7f8;color:#17202a;font-size:10px;font-weight:900}.sg-google-button:hover{background:#fff}
