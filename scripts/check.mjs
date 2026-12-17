@@ -11,11 +11,11 @@ for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manife
   if(r.status!==0)errors.push('JavaScript syntax check failed: '+file+'\n'+(r.stderr||r.stdout));
 }
 const app=await readFile(path.join(ROOT,'src/social-app.js'),'utf8');
-for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media',"['live','Live','/']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
+for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media','toggle-sound','sg-sound-toggle','google-auth','code_challenge','completeGoogleOAuth','askSongaAI','songa-ai-assistant',"['live','Live','/']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
   if(!app.includes(marker))errors.push('Missing Songa 5.0 integration marker: '+marker);
 }
 const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
-for(const marker of ['grid-template-columns:repeat(2,minmax(0,1fr))','scroll-snap-type:y mandatory','height:calc(100svh - 130px)','backdrop-filter:blur','.sg-action-rail','.sg-post-tab']){
+for(const marker of ['grid-template-columns:repeat(2,minmax(0,1fr))','scroll-snap-type:y mandatory','height:calc(100svh - 130px)','backdrop-filter:blur','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-ai-response','.sg-google-button']){
   if(!css.includes(marker))errors.push('Missing Songa 5.0 responsive style: '+marker);
 }
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
