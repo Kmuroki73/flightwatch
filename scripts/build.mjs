@@ -186,7 +186,7 @@ const clickHandlers = new Set([...builtApp.matchAll(/kind==='([^']+)'/g)].map(ma
 for (const action of visibleActions) if (!clickHandlers.has(action)) smokeErrors.push('Visible button has no click handler: ' + action);
 if (builtApp.includes('onclick=') || builtApp.includes('event.stopPropagation()')) smokeErrors.push('Inline event handling may block delegated modal controls.');
 if (builtApp.includes('sg-play-retry') || builtApp.includes('Tap to play')) smokeErrors.push('Obsolete Tap to play overlay remains.');
-for (const marker of ['Array.from(document.querySelectorAll(\'.sg-video\'))','function authConfigNotice()','contains(\'sg-modal-backdrop\')','const APP_REDIRECT_URL = \'https://songa.co.ke/\'','url.searchParams.set(\'redirect_to\',APP_REDIRECT_URL)','encodeURIComponent(APP_REDIRECT_URL)']) {
+for (const marker of ['Array.from(document.querySelectorAll(\\'.sg-video\\'))','function authConfigNotice()','contains(\\'sg-modal-backdrop\\')','const APP_REDIRECT_URL = \\'https://songa.co.ke/\\'','url.searchParams.set(\\'redirect_to\\',APP_REDIRECT_URL)','encodeURIComponent(APP_REDIRECT_URL)','function discoveryRail()','data-action=\\"quick-flight\\"','data-action=\\"quick-stay\\"','data-action=\\"quick-planb\\"','data-action=\\"quick-compensation\\"']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Songa 5.0 interaction safeguard missing: ' + marker);
 }
 
