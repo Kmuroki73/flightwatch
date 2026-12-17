@@ -428,3 +428,11 @@
  .sg-x-post-media{border-radius:12px}
  .sg-x-post-media .sg-stage{aspect-ratio:4/5;max-height:72svh}
 }
+
+.sg-jetlag-button{display:inline-flex;align-items:center;gap:6px;margin-right:8px;border:1px solid rgba(244,123,32,.38);border-radius:999px;padding:8px 12px;background:rgba(244,123,32,.12);color:#ffc18f;font-size:10px;font-weight:900}
+.sg-jetlag-button b{display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#f47b20;color:#111;font-size:9px}
+.sg-jetlag-list{display:grid;gap:10px;max-height:55svh;overflow:auto}
+.sg-jetlag-item{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:13px;background:#111c29;color:#dce5ee;font-size:12px}
+.sg-jetlag-glyph{color:#ffad68;font-size:18px}
+.sg-jetlag-item small{display:block;margin-top:5px;color:#8293a5;font-size:9px}
+@media(max-width:640px){.sg-jetlag-button{padding:7px 9px;margin-right:4px;font-size:9px}.sg-header-user{gap:4px}}
