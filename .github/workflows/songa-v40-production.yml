@@ -10,8 +10,9 @@ on:
       - ".github/workflows/songa-v40-production.yml"
   workflow_dispatch:
 
-permissions:
-  contents: write
+concurrency:
+  group: songa-v40-production-build
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -68,18 +69,8 @@ jobs:
             [[ -z "$audio_codec" || "$audio_codec" == "aac" ]] || { echo "Unsupported output audio encoding: $file"; exit 1; }
           done < <(find public -type f -iname '*.mp4' -print0)
           if [[ "$changed" == "0" ]]; then echo "No MP4 assets found under public/"; fi
-      - name: Commit normalized source videos
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public
-          if git diff --cached --quiet; then
-            echo "Video assets did not need source changes."
-          else
-            git commit -m "Normalize Songa travel videos for browser playback [skip ci]"
-            git push
-          fi
+      - name: Keep normalized media build-local
+        run: echo "Browser-compatible MP4 files are included in this build output; original uploads remain unchanged in Git."
       - name: Run source and integration checks
         run: npm run check
       - name: Build Cloudflare Pages output
