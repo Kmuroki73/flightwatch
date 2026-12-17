@@ -114,6 +114,42 @@ revoke all on function public.songa_record_jetlag_activity(text,text,text) from 
 grant execute on function public.songa_record_jetlag_activity(text,text,text) to authenticated;
 
 
+
+-- Shared public flight-alert stream. Only the server-side webhook may write;
+-- visitors can read provider-sourced announcements in the Live ticker.
+create table if not exists public.songa_live_announcements (
+  id uuid primary key default gen_random_uuid(),
+  event_type text not null check (event_type in ('flight')),
+  title text not null,
+  message text not null,
+  flight_ident text,
+  source text not null default 'FlightAware AeroAPI',
+  source_timestamp timestamptz,
+  unique_key text not null unique,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists songa_live_announcements_feed_idx
+  on public.songa_live_announcements(created_at desc);
+alter table public.songa_live_announcements enable row level security;
+drop policy if exists songa_live_announcements_public_read on public.songa_live_announcements;
+create policy songa_live_announcements_public_read
+  on public.songa_live_announcements for select to anon, authenticated using (true);
+grant select on public.songa_live_announcements to anon, authenticated;
+
+-- Deduplicate FlightAware alert registration across users watching the same
+-- flight/date/route. This table is writable only by trusted Edge Functions.
+create table if not exists public.songa_aeroapi_alert_registrations (
+  flight_key text primary key,
+  alert_id text not null unique,
+  flight_ident text not null,
+  origin_code text not null,
+  destination_code text not null,
+  travel_date date not null,
+  created_at timestamptz not null default now()
+);
+alter table public.songa_aeroapi_alert_registrations enable row level security;
+
 -- Public Live stream: deliver new community moments and newly published stays
 -- to connected Songa clients through Supabase Realtime.
 do $$
@@ -130,6 +166,12 @@ begin
       where pubname='supabase_realtime' and schemaname='public' and tablename='songa_homes'
     ) then
       alter publication supabase_realtime add table public.songa_homes;
+    end if;
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public' and tablename='songa_live_announcements'
+    ) then
+      alter publication supabase_realtime add table public.songa_live_announcements;
     end if;
   end if;
 end $$;
