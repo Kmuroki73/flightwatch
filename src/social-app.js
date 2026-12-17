@@ -87,7 +87,11 @@
       if(state.session.expires_at&&state.session.expires_at*1000<Date.now()+60000)await refreshSession();
       if(!state.session)return;
       const r=await fetch(BASE+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});
-      if(r.ok)state.user=await r.json();else{state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY)}
+      if(r.ok){
+        state.user=await r.json();
+        state.homeAirport=String(state.user.user_metadata?.home_airport||state.homeAirport||'').toUpperCase();
+        if(state.homeAirport)localStorage.setItem('songa-home-airport',state.homeAirport);
+      }else{state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY)}
     }catch{state.user=null}
   }
   function notify(message,isError){
@@ -98,6 +102,7 @@
     state.page=page;state.route=path||({live:'/',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
+    if(page==='flights'||page==='live')loadLive();
     if(page==='homes')loadHomes();
     if(page==='host')loadHostHomes();
   }
@@ -559,8 +564,13 @@
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
     const mode=state.loginMode;
     const data=await auth(mode==='signup'?'signup?redirect_to='+encodeURIComponent(location.origin+'/'): 'token?grant_type=password',{email:email,password:password});
-    if(!data.access_token){$('#sg-auth-message').textContent='Account created. Check your email to confirm, then sign in.';return}
-    state.user=data.user||null;await loadWatches();await loadHomes(true);$('#sg-modal').innerHTML='';notify('Welcome to Songa.');render();
+    if(!data.access_token){const m=$('#sg-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in.';return}
+    state.user=data.user||state.session?.user||null;
+    if(!state.user)await loadUser();
+    state.homeAirport=String(state.user?.user_metadata?.home_airport||state.homeAirport||'').toUpperCase();
+    if(state.homeAirport)localStorage.setItem('songa-home-airport',state.homeAirport);
+    await Promise.all([loadWatches(),loadHomes(true),loadHostHomes(),loadEngagement()]);
+    $('#sg-modal').innerHTML='';notify('Welcome to Songa, '+accountName()+'.');render();
   }
   async function submitWhatsApp(form){
     const fd=new FormData(form);
@@ -594,6 +604,16 @@
       else if(kind==='contact-home')await contactHome(action.dataset.id);
       else if(kind==='back-homes')navigate('homes','/homes');
       else if(kind==='share'){const text=action.dataset.title||'Songa travel moment';if(navigator.share)await navigator.share({title:'Songa',text:text,url:location.href});else{await navigator.clipboard.writeText(location.href);notify('Link copied.')}}
+      else if(kind==='like')await toggleLike(action.dataset.mediaKey);
+      else if(kind==='comment')await openComments(action.dataset.mediaKey);
+      else if(kind==='repost')await repostMedia(action.dataset.mediaKey);
+      else if(kind==='flight-watch'){
+        const id=action.dataset.flightId,f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(id));
+        if(f)await addWatch(f);else{navigate('my-flights','/my-flights');notify('Search a flight number first, then add it to My Flights.')}
+      }
+      else if(kind==='flight-search'){if(state.page!=='flights')navigate('flights','/flights');const input=$('#sg-search-input');if(input){input.focus();input.placeholder='Try KQ100 or departures from LHR'}}
+      else if(kind==='retry-live')await loadLive(true);
+      else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
     }catch(err){notify(err.message,true)}
   }
@@ -602,6 +622,8 @@
     try{
       if(f.id==='sg-search-form'){e.preventDefault();await handleSearch(new FormData(f).get('query'))}
       else if(f.id==='sg-auth-form'){e.preventDefault();await submitAuth(f)}
+      else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
+      else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
       else if(f.id==='sg-host-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await submitHost(f)}
       else if(f.id==='sg-post-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await createSocialPost(f);$('#sg-modal').innerHTML=''}
       else if(f.id==='sg-wa-start'||f.id==='sg-wa-verify'||f.id==='sg-wa-prefs'){e.preventDefault();await submitWhatsApp(f)}
@@ -613,7 +635,66 @@
     }catch(err){notify(err.message||'That action could not be completed.',true);const m=$('#sg-auth-message')||$('#sg-post-message')||$('#sg-host-msg');if(m)m.textContent=err.message}
     finally{const b=f.querySelector('button[type=submit]');if(b)b.disabled=false}
   }
-  function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='my-flights')loadWatches();render()}
+  async function savePreferences(form){
+    if(!state.user||!state.session?.access_token)throw new Error('Sign in to save your travel preferences.');
+    const airport=String(new FormData(form).get('home_airport')||'').trim().toUpperCase();
+    if(airport&&!/^[A-Z]{3,4}$/.test(airport))throw new Error('Enter a valid 3- or 4-letter airport code.');
+    const meta=Object.assign({},state.user.user_metadata||{});
+    if(airport)meta.home_airport=airport;else delete meta.home_airport;
+    const r=await fetch(BASE+'/auth/v1/user',{method:'PUT',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({data:meta})});
+    const data=await r.json().catch(()=>null);
+    if(!r.ok)throw new Error(data&&(data.msg||data.message)||'Travel preferences could not be saved.');
+    state.user=data;state.homeAirport=airport;
+    if(airport)localStorage.setItem('songa-home-airport',airport);else localStorage.removeItem('songa-home-airport');
+    await loadLive(true);notify(airport?'Your live feed is now tuned to '+airport+'.':'Home airport preference cleared.');render();
+  }
+  function mediaSourceForKey(key){
+    if(key.startsWith('video:')){
+      const token=key.slice(6),v=state.videos.find(x=>String(x.name||x.url)===token||x.url===token);
+      return v?{title:friendlyMediaTitle(v),url:v.url,media_type:'video',post_type:v.category==='home'?'stay':'travel'}:null;
+    }
+    if(key.startsWith('post:')){
+      const id=key.slice(5),p=state.posts.find(x=>String(x.id)===id);
+      return p?{title:p.title,url:p.media_url,media_type:p.media_type,post_type:p.post_type}:null;
+    }
+    return null;
+  }
+  async function toggleLike(key){
+    if(!state.user){loginModal();notify('Sign in to like a moment.');return}
+    const liked=state.likedKeys.includes(key),current=engagementFor(key);
+    if(liked){
+      await rest('songa_social_likes','media_key=eq.'+encodeURIComponent(key),{method:'DELETE',prefer:'return=minimal'});
+      state.likedKeys=state.likedKeys.filter(x=>x!==key);
+      state.engagement[key]=Object.assign({},current,{likes:Math.max(0,current.likes-1)});
+    }else{
+      await rest('songa_social_likes','',{method:'POST',body:{media_key:key,user_id:state.user.id}});
+      state.likedKeys.push(key);
+      state.engagement[key]=Object.assign({},current,{likes:current.likes+1});
+    }
+    render();
+  }
+  async function openComments(key){
+    const rows=await rest('songa_social_comments_public','select=id,author_name,body,created_at&media_key=eq.'+encodeURIComponent(key)+'&order=created_at.desc&limit=40');
+    const list=rows.length?rows.map(c=>'<article class="sg-comment"><b>'+esc(c.author_name||'Traveller')+'</b><p>'+esc(c.body)+'</p><time>'+esc(when(c.created_at))+'</time></article>').join(''):'<p class="sg-muted">No comments yet. Start the conversation.</p>';
+    const form=state.user?'<form id="sg-comment-form" class="sg-form" data-media-key="'+esc(key)+'"><label>Add a comment<textarea name="body" required maxlength="800" placeholder="Share a helpful reply…"></textarea></label><button class="sg-primary">Comment</button></form>':'<button class="sg-primary" data-action="login">Sign in to comment</button>';
+    modal('<div class="sg-modal-kicker">TRAVELLER CONVERSATION</div><h2>Comments</h2><div class="sg-comment-list">'+list+'</div>'+form);
+  }
+  async function submitComment(form){
+    if(!state.user)throw new Error('Sign in to comment.');
+    const body=String(new FormData(form).get('body')||'').trim();
+    if(!body)throw new Error('Write a comment first.');
+    await rest('songa_social_comments','',{method:'POST',body:{media_key:form.dataset.mediaKey,user_id:state.user.id,author_name:accountName(),body:body,status:'published'}});
+    await loadEngagement();await openComments(form.dataset.mediaKey);notify('Comment posted.');
+  }
+  async function repostMedia(key){
+    if(!state.user){loginModal();notify('Sign in to repost a moment.');return}
+    const source=mediaSourceForKey(key);if(!source)throw new Error('Reposts are available for traveller videos and posts.');
+    const mediaUrl=new URL(source.url,location.origin).href;
+    await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:'Reposted by '+accountName()+'.',post_type:source.post_type||'travel',moment_type:'repost',media_type:source.media_type||'video',media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
+    await rest('songa_social_reposts','',{method:'POST',body:{media_key:key,user_id:state.user.id}});
+    await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
+  }
+  function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
   async function init(){
     if(!app)return;
     app.innerHTML='<div class="sg-boot"><b>Songa<span>.</span></b><i>Getting your feed ready…</i></div>';
@@ -623,8 +704,8 @@
     state.page=pageFromPath(location.pathname);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
     render();
-    if(state.page==='live')loadLive();
-    if(state.user)whatsappStatus();
+    if(state.page==='live'||state.page==='flights')loadLive();
+    if(state.user){await loadEngagement();whatsappStatus();}
   }
   document.addEventListener('click',handleClick);
   document.addEventListener('submit',handleSubmit);
