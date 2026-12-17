@@ -4,7 +4,7 @@ const xmlEscape = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
 
 export async function onRequest(context) {
   const base = String(context.env.SUPABASE_URL || context.env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
-  const key = context.env.SUPABASE_ANON_KEY || context.env.VITE_SUPABASE_ANON_KEY || '';
+  const key = context.env.SUPABASE_PUBLISHABLE_KEY || context.env.VITE_SUPABASE_PUBLISHABLE_KEY || context.env.SUPABASE_ANON_KEY || context.env.VITE_SUPABASE_ANON_KEY || '';
   const fallback = await context.next();
   if (!base || !key) return fallback;
 
@@ -18,7 +18,7 @@ export async function onRequest(context) {
       limit: '1000'
     });
     const response = await fetch(`${base}/rest/v1/songa_homes?${query}`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` }
+      headers: key.startsWith('sb_publishable_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` }
     });
     if (!response.ok) return fallback;
     const homes = await response.json();
