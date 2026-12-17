@@ -352,7 +352,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<span class="sg-price">'+esc(price)+'</span></div><h3>'+esc(title)+'</h3><p>'+esc([h.neighborhood,h.city,h.country].filter(Boolean).join(' · '))+'</p>'+
       '<div class="sg-facts"><span>'+Number(h.bedrooms||0)+' beds</span><span>'+Number(h.bathrooms||0)+' baths</span><span>Up to '+Number(h.max_guests||0)+' guests</span></div><p class="sg-review-summary">'+esc(rating)+'</p>'+
       (amenities?'<p class="sg-amenities">'+esc(amenities)+'</p>':'')+
-      '<div class="sg-actions"><a href="'+path+'" data-route="'+path+'">View stay</a><button data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></div></div>'+engagementRail(key)+'</article>';
+      '<div class="sg-actions"><a href="'+path+'" data-route="'+path+'">View stay</a><button data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button>'+(h.partner_listing_url?'<a href="'+esc(safeUrl(h.partner_listing_url))+'" target="_blank" rel="noopener sponsored nofollow">Official site ↗</a>':'')+'</div></div>'+engagementRail(key)+'</article>';
   }
   function postCard(p,i){
     const key=p.repost_of_media_key||keyFor('post',p.id);
