@@ -416,7 +416,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function filteredHomes(){
     let list=state.homes.slice();
     const q=String(state.homeQuery||'').trim().toLowerCase();
-    if(q){const stop=new Set(['in','to','near','around','with','for','find','me','a','an','the','and','or','stay','stays','home','homes','airbnb','property','properties','place','places','under','budget','per','night','nightly','please','looking','book','search']);const terms=q.split(/[\s,;]+/).map(x=>x.replace(/[^a-z0-9-]/g,'')).filter(x=>x&&!stop.has(x)&&!/^\d+$/.test(x));list=list.filter(h=>{
+    if(q){const stop=new Set(['in','to','near','around','with','for','find','me','a','an','the','and','or','stay','stays','home','homes','airbnb','property','properties','place','places','under','budget','per','night','nightly','please','looking','book','search','kes','usd','eur','gbp']);const terms=q.split(/[\s,;]+/).map(x=>x.replace(/[^a-z0-9-]/g,'')).filter(x=>x&&!stop.has(x)&&!/^\d+$/.test(x));list=list.filter(h=>{
       const hay=[h.title,h.description,h.city,h.country,h.county,h.neighborhood,h.property_type,h.host_display_name,h.address,...(Array.isArray(h.amenities)?h.amenities:[])].join(' ').toLowerCase();
       return !terms.length||terms.every(term=>hay.includes(term));
     });}
@@ -449,7 +449,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
     const ai=state.page==='live'?aiResponsePanel():'';
     const composer=(state.page==='live'||state.page==='community')?communityComposer():'';
-    return shortcut+ai+composer+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
+    const homeIntro=state.page==='homes'?'<section class="sg-homes-search-intro"><span class="sg-host-kicker">SONGA HOMES · STAY DISCOVERY</span><h1>Find a stay that feels right.</h1><p>Search by property name, destination, neighbourhood, amenities, experience or host. Try “villa in Diani with pool”, “safari camp Maasai Mara” or “apartment Nairobi Wi-Fi”.</p></section><div class="sg-homes-search-meta"><span>'+filteredHomes().length+' matching published stays</span><button class="sg-link-button" data-page="host" data-path="/host">Become a host ↗</button></div>':'';
+    return shortcut+ai+composer+homeIntro+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
   }
   function flightIsWatched(f){
     const id=String(f.providerFlightId||f.id||'');
