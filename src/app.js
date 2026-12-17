@@ -75,7 +75,7 @@ function slugify(value='') { return String(value).toLowerCase().normalize('NFKD'
 function money(value, currency='KES') { try { return new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:0}).format(Number(value||0)); } catch { return `${currency} ${Number(value||0).toLocaleString()}`; } }
 function notice(message, type='success') { state.notice = message; state.error = type==='error' ? message : ''; render(); window.scrollTo({top:0,behavior:'smooth'}); }
 function getSession() { try { const s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null'); return s && s.access_token ? s : null; } catch { return null; } }
-function authHeaders(extra={}) { return Object.assign({'apikey':ANON,'Authorization':`Bearer ${state.session?.access_token || ANON}`,'Content-Type':'application/json'},extra); }
+function authHeaders(extra={}) { const headers=Object.assign({'apikey':ANON,'Content-Type':'application/json'},extra); if(state.session?.access_token) headers.Authorization=`Bearer ${state.session.access_token}`; else if(!ANON.startsWith('sb_publishable_')) headers.Authorization=`Bearer ${ANON}`; return headers; }
 async function refreshSession() {
   if (!state.session?.refresh_token || !READY) return null;
   try {
