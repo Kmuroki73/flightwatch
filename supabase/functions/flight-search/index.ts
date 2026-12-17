@@ -225,7 +225,7 @@ function mapAeroFlight(f: Record<string, unknown>) {
     actualArrival: (f.actual_in ?? f.actual_arrival) as string | undefined,
     departureDelayMinutes: toDelayMinutes(f.departure_delay),
     arrivalDelayMinutes: toDelayMinutes(f.arrival_delay),
-    lastUpdatedAt: (f.last_position?._ts ?? f.updated ?? new Date().toISOString()) as string,
+    lastUpdatedAt: (typeof f.updated === "string" ? f.updated : typeof (f.last_position as Record<string, unknown> | undefined)?._ts === "number" ? new Date(Number((f.last_position as Record<string, unknown>)._ts) * 1000).toISOString() : new Date().toISOString()),
   };
 }
 
