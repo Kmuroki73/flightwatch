@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const required=['src/index.html','src/social-app.js','src/social.css','scripts/build.mjs','scripts/media-manifest.mjs','supabase/functions/flight-search/index.ts','supabase/functions/whatsapp-link/index.ts','supabase/migrations/20261217000200_songa_v50_social_media.sql'];
+const required=['src/index.html','src/social-app.js','src/social.css','scripts/build.mjs','scripts/media-manifest.mjs','supabase/functions/flight-search/index.ts','supabase/functions/whatsapp-link/index.ts','supabase/migrations/20261217000200_songa_v50_social_media.sql','supabase/migrations/20261217000300_songa_social_engagement.sql'];
 const errors=[];
 for(const file of required){try{await stat(path.join(ROOT,file))}catch{errors.push('Missing required file: '+file)}}
 for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manifest.mjs','scripts/dev.mjs','scripts/preview.mjs','functions/homes/[slug].js','functions/sitemap.xml.js']){
@@ -11,11 +11,11 @@ for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manife
   if(r.status!==0)errors.push('JavaScript syntax check failed: '+file+'\n'+(r.stderr||r.stdout));
 }
 const app=await readFile(path.join(ROOT,'src/social-app.js'),'utf8');
-for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','loadHomeReviews','review-summary','whatsapp-link','songa-homes','songa-social-media',"['live','Live','/']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
+for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','capture=\"environment\"','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media',\"['live','Live','/']\",\"['flights','Flights','/flights']\",\"['my-flights','My flights','/my-flights']\",\"['homes','Homes','/homes']\",\"['host','Host','/host']\",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
   if(!app.includes(marker))errors.push('Missing Songa 5.0 integration marker: '+marker);
 }
 const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
-for(const marker of ['grid-template-columns:repeat(3,minmax(0,1fr))','scroll-snap-type:y mandatory','height:calc(100svh - 130px)','backdrop-filter:blur']){
+for(const marker of ['grid-template-columns:repeat(2,minmax(0,1fr))','scroll-snap-type:y mandatory','height:calc(100svh - 130px)','backdrop-filter:blur','.sg-action-rail','.sg-post-tab']){
   if(!css.includes(marker))errors.push('Missing Songa 5.0 responsive style: '+marker);
 }
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
@@ -26,6 +26,15 @@ const sql=await readFile(path.join(ROOT,'supabase/migrations/20261217000200_song
 if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(sql))errors.push('Songa 5.0 media migration must remain additive.');
 for(const marker of ['songa_social_posts','enable row level security','songa-social-media','auth.uid()']){
   if(!sql.includes(marker))errors.push('Missing media security control: '+marker);
+}
+const engagementSql=await readFile(path.join(ROOT,'supabase/migrations/20261217000300_songa_social_engagement.sql'),'utf8');
+if(/\\b(drop\\s+table|truncate\\s+table|delete\\s+from)\\b/i.test(engagementSql))errors.push('Songa engagement migration must remain additive.');
+for(const marker of ['songa_social_likes','songa_social_comments','songa_social_reposts','songa_social_engagement_counts','security_invoker = true','enable row level security','auth.uid()']){
+  if(!engagementSql.includes(marker))errors.push('Missing engagement security control: '+marker);
+}
+const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
+for(const marker of ['scheduled_departures','scheduled_arrivals','/flights/','return response.error']){
+  if(!flightSearch.includes(marker))errors.push('Missing AeroAPI airport board fix: '+marker);
 }
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.0 checks passed: video-first shell, five social tabs, preserved flight/home/WhatsApp APIs, secure social media schema and responsive feed.');
