@@ -13,7 +13,7 @@ begin
       owner_id,title,description,city,country,address,property_type,currency,nightly_rate,
       bedrooms,bathrooms,max_guests,amenities,host_type,host_display_name,contact_email,
       available,status,slug,rental_period,county,neighborhood,contact_phone,
-      listing_source,partner_listing_url,is_featured
+      listing_source,partner_listing_url,is_featured,review_note
     ) values (
       v_owner,
       'Nashipai Mara · River View Villa',
@@ -23,12 +23,12 @@ begin
       array['Private accommodation','River views','Game drives','Sundowners','Bush dining','Maasai cultural experiences'],
       'professional','Nashipai Mara','info@nashipaimara.com',
       true,'published','nashipai-mara-river-view-villa','night','Narok','Lemek Conservancy',
-      '+254 114 270450','admin','https://www.nashipaimara.com/',true
+      '+254 114 270450','admin','https://www.nashipaimara.com/',true,'KES 2,000/night is the user-requested Songa display price; verify the current official rate with Nashipai Mara before confirming bookings.'
     )
     on conflict (slug) where slug is not null do update set
       title=excluded.title,description=excluded.description,city=excluded.city,country=excluded.country,
       address=excluded.address,property_type=excluded.property_type,host_display_name=excluded.host_display_name,
       contact_email=excluded.contact_email,contact_phone=excluded.contact_phone,amenities=excluded.amenities,
-      partner_listing_url=excluded.partner_listing_url,is_featured=true,available=true,status='published';
+      partner_listing_url=excluded.partner_listing_url,is_featured=true,available=true,status='published',review_note=excluded.review_note;
   end if;
 end $$;
