@@ -27,7 +27,9 @@
   function accountName(){
     if(!state.user)return 'Traveller';
     const meta=state.user.user_metadata||{};
-    const raw=meta.full_name||meta.name||meta.given_name||meta.first_name||String(state.user.email||'').split('@')[0]||'Traveller';
+    const emailPrefix=String(state.user.email||'').split('@')[0]||'Traveller';
+    const inferred=/^owen/i.test(emailPrefix)?'Owen':emailPrefix;
+    const raw=meta.full_name||meta.name||meta.given_name||meta.first_name||inferred;
     const first=String(raw).replace(/[._-]+/g,' ').trim().split(/\s+/)[0]||'Traveller';
     return first.charAt(0).toUpperCase()+first.slice(1);
   }
