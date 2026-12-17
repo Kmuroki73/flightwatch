@@ -17,7 +17,7 @@
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
     videos:[], homes:[], posts:[], hostHomes:[], watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
-    loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin',
+    loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:false,
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
     homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
   };
@@ -92,6 +92,42 @@
     if(!r.ok)throw new Error(data&&(data.msg||data.message||data.error_description)||'Authentication failed.');
     if(data&&data.access_token){state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data))}
     return data;
+  }
+  const GOOGLE_PKCE_KEY='songa-google-pkce-verifier';
+  function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}
+  function cleanOAuthCallbackUrl(){
+    const url=new URL(location.href);
+    ['code','error','error_description','error_code','state'].forEach(k=>url.searchParams.delete(k));
+    history.replaceState({},'',url.pathname+url.search+url.hash);
+  }
+  async function startGoogleOAuth(){
+    if(!READY)throw new Error('Google sign-in is unavailable because the Songa Supabase URL or public key is missing.');
+    if(!crypto?.subtle)throw new Error('Secure Google sign-in requires a modern browser on HTTPS.');
+    const verifier=base64Url(crypto.getRandomValues(new Uint8Array(64)));
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+    const challenge=base64Url(digest);
+    sessionStorage.setItem(GOOGLE_PKCE_KEY,verifier);
+    const url=new URL(BASE+'/auth/v1/authorize');
+    url.searchParams.set('provider','google');
+    url.searchParams.set('redirect_to',location.origin+location.pathname+location.search);
+    url.searchParams.set('code_challenge',challenge);
+    url.searchParams.set('code_challenge_method','s256');
+    location.assign(url.toString());
+  }
+  async function completeGoogleOAuth(){
+    const url=new URL(location.href),code=url.searchParams.get('code');
+    const authError=url.searchParams.get('error_description')||url.searchParams.get('error');
+    if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(decodeURIComponent(authError.replace(/\\+/g,' ')));}
+    if(!code)return false;
+    const verifier=sessionStorage.getItem(GOOGLE_PKCE_KEY);
+    if(!verifier){cleanOAuthCallbackUrl();throw new Error('Google sign-in expired. Please start again.');}
+    const r=await fetch(BASE+'/auth/v1/token?grant_type=pkce',{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:verifier})});
+    const data=await r.json().catch(()=>null);
+    sessionStorage.removeItem(GOOGLE_PKCE_KEY);cleanOAuthCallbackUrl();
+    if(!r.ok||!data||!data.access_token)throw new Error(data&&(data.msg||data.message||data.error_description)||'Google sign-in could not be completed.');
+    data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600);
+    state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data));
+    return true;
   }
   async function loadUser(){
     if(!state.session||!READY)return;
@@ -213,7 +249,7 @@
   function player(url,priority,poster){
     if(!url)return '<div class="sg-media-fallback"><span>✦</span></div>';
     const src=esc(safeUrl(url));
-    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'none')+'" disablepictureinpicture></video><button class="sg-play-retry" type="button" hidden>Tap to play</button>';
+    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'none')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button><button class="sg-play-retry" type="button" hidden>Tap to play</button>';
     return '<img class="sg-image" src="'+src+'" alt="" loading="'+(priority?'eager':'lazy')+'" decoding="async">';
   }
   function mediaForHome(h){
@@ -399,7 +435,7 @@
   function modal(content){const m=$('#sg-modal');if(m)m.innerHTML='<div class="sg-modal-backdrop" data-action="close-modal"><div class="sg-modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">'+content+'<button class="sg-modal-close" type="button" data-action="close-modal">×</button></div></div>'}
   function loginModal(){
     state.loginMode='signin';
-    modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>Welcome back.</h2><p>Use the same Songa account you already have.</p><form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="sg-primary" id="sg-auth-submit">Sign in</button><p id="sg-auth-message" class="sg-form-message"></p></form><button class="sg-link-button" data-action="toggle-auth">Create an account instead</button>');
+    modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>Welcome back.</h2><p>Use the same Songa account you already have.</p><form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="6"></label><button class="sg-primary" id="sg-auth-submit">Sign in</button><p id="sg-auth-message" class="sg-form-message"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" data-action="toggle-auth">Create an account instead</button>');
   }
   function postModal(){
     if(!state.user){loginModal();notify('Sign in to share a Songa moment.');return}
@@ -578,7 +614,7 @@
           const v=entry.target,card=v.closest('.sg-card'),retry=card&&$('.sg-play-retry',card);
           if(entry.isIntersecting&&entry.intersectionRatio>=.42){
             vids.forEach(other=>{if(other!==v)other.pause()});
-            v.muted=true;const p=v.play();
+            v.muted=!state.soundEnabled;const p=v.play();
             if(p&&p.catch)p.catch(()=>{if(retry)retry.hidden=false});
           }else v.pause();
         });
@@ -628,10 +664,20 @@
     const kind=action.dataset.action;
     try{
       if(kind==='login')loginModal();
+      else if(kind==='google-auth')await startGoogleOAuth();
+      else if(kind==='toggle-sound'){
+        state.soundEnabled=!state.soundEnabled;
+        $('.sg-video').forEach(v=>{v.muted=!state.soundEnabled;});
+        $('.sg-sound-toggle').forEach(b=>{b.textContent=state.soundEnabled?'◖ Sound on':'◖ Sound off';b.setAttribute('aria-pressed',String(state.soundEnabled));b.setAttribute('aria-label',state.soundEnabled?'Mute video sound':'Enable video sound');});
+        if(state.soundEnabled){
+          const active=$('.sg-video').find(v=>{const r=v.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0;});
+          if(active){active.muted=false;const p=active.play();if(p&&p.catch)p.catch(()=>notify('Tap the video again to enable its audio.',true));}
+        }
+      }
       else if(kind==='profile')navigate('profile','/profile');
       else if(kind==='post')postModal();
       else if(kind==='close-modal')$('#sg-modal').innerHTML='';
-      else if(kind==='toggle-auth'){state.loginMode=state.loginMode==='signin'?'signup':'signin';modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>'+(state.loginMode==='signup'?'Create your account.':'Welcome back.')+'</h2><form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="6" required></label><button class="sg-primary">'+(state.loginMode==='signup'?'Create account':'Sign in')+'</button><p id="sg-auth-message"></p></form><button class="sg-link-button" data-action="toggle-auth">'+(state.loginMode==='signup'?'Already have an account? Sign in':'Create an account instead')+'</button>')}
+      else if(kind==='toggle-auth'){state.loginMode=state.loginMode==='signin'?'signup':'signin';modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>'+(state.loginMode==='signup'?'Create your account.':'Welcome back.')+'</h2><form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" minlength="6" required></label><button class="sg-primary">'+(state.loginMode==='signup'?'Create account':'Sign in')+'</button><p id="sg-auth-message"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" data-action="toggle-auth">'+(state.loginMode==='signup'?'Already have an account? Sign in':'Create an account instead')+'</button>')}
       else if(kind==='logout'){if(READY&&state.session)await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY);navigate('live','/');notify('Signed out.')}
       else if(kind==='watch'){const f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(action.dataset.id));if(f)await addWatch(f)}
       else if(kind==='contact-home')await contactHome(action.dataset.id);
@@ -736,12 +782,15 @@
   async function init(){
     if(!app)return;
     app.innerHTML='<div class="sg-boot"><b>Songa<span>.</span></b><i>Getting your feed ready…</i></div>';
+    let oauthNotice='';
+    try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
     await Promise.all([loadVideos(),loadHomes(),loadPosts()]);
     await loadUser();
     if(state.user)await Promise.all([loadWatches(),loadHostHomes()]);
     state.page=pageFromPath(location.pathname);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
     render();
+    if(oauthNotice)notify(oauthNotice,true);
     if(state.page==='live'||state.page==='flights')loadLive();
     await loadEngagement();
     if(state.user)whatsappStatus();
