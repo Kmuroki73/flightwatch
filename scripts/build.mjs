@@ -201,6 +201,7 @@ for (const marker of [
   "contains('sg-modal-backdrop')",
   "const APP_REDIRECT_URL = 'https://songa.co.ke/'",
   "url.searchParams.set('redirect_to',APP_REDIRECT_URL)",
+  "ANON.startsWith('sb_publishable_')",
   "encodeURIComponent(APP_REDIRECT_URL)",
   "function discoveryRail()",
   "function shuffleVideosLightweightFirst(items)",
