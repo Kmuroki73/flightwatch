@@ -526,7 +526,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div id="sg-flight-results">'+flightSearchOverlay()+'</div><div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
-    if(!state.user)return '<section class="sg-host-hero"><div class="sg-host-hero-copy"><span class="sg-host-kicker">SONGA HOSTS · YOUR PLACE, MORE VISIBILITY</span><h1>Turn your space into someone’s next great journey.</h1><p>List your Airbnb, holiday home, villa, apartment, guest house or safari stay. Reach travellers discovering flights, destinations and places to stay on Songa.</p><div class="sg-host-benefits"><span>✓ Free host listing</span><span>✓ Photos and full-width videos</span><span>✓ Direct guest enquiries</span><span>✓ Manage multiple properties</span></div><button class="sg-primary" data-action="host-signup">Create your host account ↗</button><button class="sg-link-button" data-action="login">Already have a Songa account? Sign in</button></div><div class="sg-host-hero-art"><span>⌂</span><b>YOUR STAY.</b><small>DISCOVERED ON SONGA.</small></div></section>';
+    if(!state.user){state.loginMode='signup';return '<section class="sg-host-hero"><div class="sg-host-hero-copy"><span class="sg-host-kicker">SONGA HOSTS · YOUR PLACE, MORE VISIBILITY</span><h1>Turn your space into someone’s next great journey.</h1><p>List your Airbnb, holiday home, villa, apartment, guest house or safari stay. Reach travellers discovering flights, destinations and places to stay on Songa.</p><div class="sg-host-benefits"><span>✓ Free host listing</span><span>✓ Photos and full-width videos</span><span>✓ Direct guest enquiries</span><span>✓ Manage multiple properties</span></div></div><div class="sg-host-signup-panel"><span class="sg-host-kicker">STEP 1 · CREATE YOUR ACCOUNT</span><h2>Start hosting on Songa.</h2>'+authConfigNotice()+'<form id="sg-host-auth-form" class="sg-form"><label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Create password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="sg-primary" type="submit">Create host account ↗</button><p id="sg-host-auth-message" class="sg-form-message" aria-live="polite"></p></form><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><p class="sg-host-signin">Already have a Songa account? <button class="sg-link-button" data-action="login">Sign in</button></p></div></section>';}
     const meta=state.user.user_metadata||{};
     return '<section class="sg-host-welcome"><div><span class="sg-host-kicker">HOST STUDIO</span><h1>Welcome, '+esc(accountName())+'.</h1><p>Complete your host details, then add your first property. You can manage multiple stays here.</p></div><span class="sg-host-status">HOST ACCOUNT</span></section>'+
       '<section class="sg-host-layout"><div class="sg-panel"><div class="sg-panel-head"><span>STEP 1 · HOST PROFILE</span><h2>Your host details</h2><p>Guests will use these details to recognise and contact you.</p></div>'+
@@ -834,7 +834,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
     const mode=state.loginMode;
     const data=await auth(mode==='signup'?'signup?redirect_to='+encodeURIComponent(APP_REDIRECT_URL): 'token?grant_type=password',{email:email,password:password});
-    if(!data.access_token){const m=$('#sg-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in.';return}
+    if(!data.access_token){const m=$('#sg-auth-message')||$('#sg-host-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in to continue your host setup.';return}
     state.user=data.user||state.session?.user||null;
     if(!state.user)await loadUser();
     if(!state.user)throw new Error('Your sign-in completed, but Songa could not load your account profile. Please refresh and try again.');
@@ -944,7 +944,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const f=e.target;
     try{
       if(f.id==='sg-search-form'){e.preventDefault();await handleSearch(new FormData(f).get('query'))}
-      else if(f.id==='sg-auth-form'){e.preventDefault();await submitAuth(f)}
+      else if(f.id==='sg-auth-form'||f.id==='sg-host-auth-form'){e.preventDefault();await submitAuth(f)}
       else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
       else if(f.id==='sg-host-profile-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await saveHostProfile(f)}
