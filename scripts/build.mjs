@@ -184,10 +184,10 @@ const appContainer = appOpen >= 0 && scriptAt > appOpen ? builtIndex.slice(appOp
 const smokeErrors = [];
 if (!appContainer.includes('class="seo-fallback"') || !appContainer.trimEnd().endsWith('</div>')) smokeErrors.push('Root app fallback container is missing or incomplete.');
 if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.push('Application JavaScript or CSS reference is missing.');
-for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','flightSearchOverlay','watch-search-flight','songa_homes','songa_social_posts','whatsapp-link','IntersectionObserver']) {
+for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','flightSearchOverlay','watch-search-flight','songa_homes','songa_social_posts','sg-host-auth-form','saveHostProfile','pending_review','sg-homes-search-intro','whatsapp-link','IntersectionObserver']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
 }
-for (const marker of ['.sg-feed{','display:flex;flex-direction:column','width:100%','object-fit:contain','sg-full-width','sg-community-composer','sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{','.sg-discovery-rail{','.sg-discovery-item{']) {
+for (const marker of ['.sg-feed{','display:flex;flex-direction:column','width:100%','object-fit:contain','sg-full-width','sg-community-composer','sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{','.sg-discovery-rail{','.sg-discovery-item{','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro']) {
   if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
 }
 const visibleActions = new Set([...builtApp.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]).filter(action => /^[a-z][a-z0-9-]*$/.test(action)));
@@ -245,7 +245,7 @@ if (smokeErrors.length) {
   console.error('Songa 5.0 release checks failed:\n' + smokeErrors.join('\n'));
   process.exit(1);
 }
-console.log('Songa 5.1 build checks passed: full-width uncut video stages, community text/media feed, separate action controls, in-place flight search results and ' + builtVideos.length + ' media assets in smallest-first order.');
+console.log('Songa 5.2 build checks passed: dedicated host onboarding, moderated multi-property publishing, keyword-searchable SongaHomes, full-width uncut video stages and community text/media feed. ' + builtVideos.length + ' media assets in smallest-first order.');
 console.log('Cloudflare Pages release identity: branch=' + (process.env.CF_PAGES_BRANCH || 'unknown') + ' commit=' + (process.env.CF_PAGES_COMMIT_SHA || 'unknown'));
 
 console.log(`Songa 5.0 built: ${pages.length} page routes (${sitemapPages.length} indexable sitemap routes), assets, runtime config, sitemap and security headers.`);
