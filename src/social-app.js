@@ -18,6 +18,7 @@
     videos:[], homes:[], posts:[], hostHomes:[], watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:false,
+    aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
     homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
   };
@@ -370,13 +371,20 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<article class="sg-card sg-empty-card"><div class="sg-empty"><span>✦</span><p>'+esc(text)+'</p>'+
       (action?'<button class="sg-secondary" data-action="'+esc(action)+'">Try again</button>':'')+'</div></article>';
   }
+  function aiResponsePanel(){
+    if(!state.aiQuery)return '';
+    const content=state.aiBusy?'Songa is checking the connected travel intelligence services…':state.aiAnswer||state.aiError||'No response was returned.';
+    return '<section class="sg-ai-response" aria-live="polite"><div class="sg-ai-response-head"><span>SONGA AI · JOURNEY INTELLIGENCE</span><button type="button" data-action="clear-ai" aria-label="Dismiss AI response">×</button></div><h2>'+esc(state.aiQuery)+'</h2><p>'+esc(content)+'</p>'+
+      (state.aiProvider?'<small>Answered by '+esc(state.aiProvider.toUpperCase())+' · '+esc(state.aiModel||'')+(state.aiFallback?' · fallback used':'')+'</small>':'')+'</section>';
+  }
   function renderFeed(){
     const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
     const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
-    return shortcut+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
+    const ai=state.page==='live'?aiResponsePanel():'';
+    return shortcut+ai+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
   }
   function flightSearchForm(){
-    return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="" autocomplete="off" placeholder="Flight number, airport or describe your stay" aria-label="Search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
+    return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="" autocomplete="off" placeholder="Ask Songa, search a flight or find a stay" aria-label="Ask Songa or search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
   }
   function pageTitle(){
     return ({live:'LIVE',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
@@ -468,12 +476,30 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function handleSearch(query){
     query=String(query||'').trim();if(!query)return;
+    const aiIntent=/\b(what|how|why|when|can|should|explain|compare|plan|help|tell me|baggage|luggage|status|delay|delayed|cancelled|canceled|diverted|refund|compensation|fare|fares|price|prices|ticket|tickets|connection|transit|visa|weather|airport transfer|layover)\b/i.test(query);
+    if(aiIntent){await askSongaAI(query);return}
     const flight=query.toUpperCase().match(/\b[A-Z]{2,3}\s?\d{1,4}[A-Z]?\b/);
     if(flight){state.flightQuery=flight[0].replace(/\s+/g,'');state.searchFlights=[];render();await searchFlight(state.flightQuery);return}
     const airport=query.match(/\b(?:from|at|airport)\s+([A-Z]{3,4})\b/i);
     if(airport){state.flightQuery=airport[1].toUpperCase();render();await searchAirport(state.flightQuery,/arriv/i.test(query)?'arrivals':'departures');return}
     const parsed=parseHomeSearch(query);state.homeQuery=parsed.q;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
     state.page='homes';state.route='/homes';history.pushState({},'','/homes?q='+encodeURIComponent(query));await loadHomes();render();
+  }
+  async function askSongaAI(query){
+    if(!READY)throw new Error('Songa AI is not connected. Check the existing Supabase project URL and public key.');
+    state.aiQuery=query;state.aiAnswer='';state.aiProvider='';state.aiModel='';state.aiFallback=false;state.aiError='';state.aiBusy=true;
+    state.page='live';state.route='/';history.pushState({},'','/?ask='+encodeURIComponent(query));render();
+    try{
+      const messages=[...state.aiMessages,{role:'user',content:query}].slice(-10);
+      const data=await fn(CONFIG.aiFunction||'songa-ai-assistant',{messages,premium:false,flight:null});
+      if(data&&data.error)throw new Error(data.message||data.error);
+      state.aiAnswer=String(data&&data.reply||'Songa AI returned an empty response.');
+      state.aiProvider=String(data&&data.provider||'');
+      state.aiModel=String(data&&data.model||'');
+      state.aiFallback=Boolean(data&&data.fallbackUsed);
+      state.aiMessages=[...messages,{role:'assistant',content:state.aiAnswer}].slice(-10);
+    }catch(e){state.aiError=e.message||'Songa AI could not complete that request.';notify('Songa AI request failed: '+state.aiError,true);}
+    finally{state.aiBusy=false;render();}
   }
   async function searchFlight(number){
     if(!READY){notify('Flight search needs the existing Songa Supabase connection.',true);return}
@@ -674,6 +700,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           if(active){active.muted=false;const p=active.play();if(p&&p.catch)p.catch(()=>notify('Tap the video again to enable its audio.',true));}
         }
       }
+      else if(kind==='clear-ai'){state.aiQuery='';state.aiAnswer='';state.aiError='';state.aiProvider='';state.aiModel='';render();}
       else if(kind==='profile')navigate('profile','/profile');
       else if(kind==='post')postModal();
       else if(kind==='close-modal')$('#sg-modal').innerHTML='';
