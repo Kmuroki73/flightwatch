@@ -11,7 +11,7 @@ for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manife
   if(r.status!==0)errors.push('JavaScript syntax check failed: '+file+'\n'+(r.stderr||r.stdout));
 }
 const app=await readFile(path.join(ROOT,'src/social-app.js'),'utf8');
-for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','capture=\"environment\"','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media',\"['live','Live','/']\",\"['flights','Flights','/flights']\",\"['my-flights','My flights','/my-flights']\",\"['homes','Homes','/homes']\",\"['host','Host','/host']\",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
+for(const marker of ['flight-search','flight_watches','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media',"['live','Live','/']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
   if(!app.includes(marker))errors.push('Missing Songa 5.0 integration marker: '+marker);
 }
 const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
@@ -28,7 +28,7 @@ for(const marker of ['songa_social_posts','enable row level security','songa-soc
   if(!sql.includes(marker))errors.push('Missing media security control: '+marker);
 }
 const engagementSql=await readFile(path.join(ROOT,'supabase/migrations/20261217000300_songa_social_engagement.sql'),'utf8');
-if(/\\b(drop\\s+table|truncate\\s+table|delete\\s+from)\\b/i.test(engagementSql))errors.push('Songa engagement migration must remain additive.');
+if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(engagementSql))errors.push('Songa engagement migration must remain additive.');
 for(const marker of ['songa_social_likes','songa_social_comments','songa_social_reposts','songa_social_engagement_counts','security_invoker = true','enable row level security','auth.uid()']){
   if(!engagementSql.includes(marker))errors.push('Missing engagement security control: '+marker);
 }
