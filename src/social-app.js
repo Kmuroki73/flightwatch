@@ -55,8 +55,6 @@
     return '<nav class="sg-action-rail sg-post-actions" aria-label="Moment actions">'+
       '<button type="button" data-action="like" data-media-key="'+esc(key)+'" aria-pressed="'+liked+'" title="Like"><i class="'+(liked?'is-liked':'')+'">'+railIcon('like')+'</i><b>'+Number(e.likes||0)+'</b><span>Like</span></button>'+
       '<button type="button" data-action="comment" data-media-key="'+esc(key)+'" title="Comments"><i>'+railIcon('comment')+'</i><b>'+Number(e.comments||0)+'</b><span>Comments</span></button>'+
-      '<button type="button" data-action="flight-watch" '+(flightId?'data-flight-id="'+esc(flightId)+'"':'')+' title="Flight Watch"><i>'+railIcon('plane')+'</i><span>Watch</span></button>'+
-      '<button type="button" data-action="flight-search" title="Search flights"><i>'+railIcon('search')+'</i><span>Search</span></button>'+
       '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>'+railIcon('repost')+'</i><b>'+Number(e.reposts||0)+'</b><span>Repost</span></button>'+
     '</nav>';
   }
@@ -891,7 +889,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!data.access_token){const m=$('#sg-auth-message')||$('#sg-host-auth-message');if(m)m.textContent='Account created. Check your email to confirm, then sign in to continue your host setup.';return}
     state.user=data.user||state.session?.user||null;
     if(!state.user)await loadUser();
-    if(!state.user)throw new Error('Your sign-in completed, but Songa could not load your account profile. Please refresh and try again.');
+    if(!state.user&&state.session?.user)state.user=state.session.user;
+    if(!state.user&&state.session?.access_token){
+      const recoveredResponse=await fetch(BASE+'/auth/v1/user',{headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});
+      const recovered=await recoveredResponse.json().catch(()=>null);
+      if(recoveredResponse.ok&&recovered?.id)state.user=recovered;
+    }
+    if(!state.user)throw new Error('Sign-in was not confirmed. Please try again.');
     state.homeAirport=String(state.user.user_metadata?.home_airport||state.homeAirport||'').toUpperCase();
     if(state.homeAirport)localStorage.setItem('songa-home-airport',state.homeAirport);
     // Update the header immediately after authentication; profile and feed requests must not
