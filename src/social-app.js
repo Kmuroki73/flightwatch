@@ -22,7 +22,7 @@
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
-    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:'', jetlagUnread:0, announcements:[]
+    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:'', postsError:'', jetlagUnread:0, announcements:[]
   };
   let realtimeClient=null,realtimeFallbackTimer=null,flightPollTimer=null;
   const announcedPostIds=new Set();
@@ -63,7 +63,7 @@
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
-  function pageFromPath(p){if(p==='/community')return 'community';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
+  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function today(){return new Date().toISOString().slice(0,10)}
   function authHeaders(extra){const headers=Object.assign({'apikey':ANON,'Content-Type':'application/json'},extra||{});if(state.session&&state.session.access_token)headers.Authorization='Bearer '+state.session.access_token;else if(!ANON.startsWith('sb_publishable_'))headers.Authorization='Bearer '+ANON;return headers}
   async function refreshSession(){
@@ -156,7 +156,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function navigate(page,path){
     state.flightSearchOpen=false;
-    state.page=page;state.route=path||({live:'/',community:'/community',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
+    state.page=page;state.route=path||({live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
     if(page==='flights'||page==='live')loadLive();
@@ -317,10 +317,22 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }catch(error){console.info('Shared FlightAware ticker is not enabled yet:',error.message||error);}
   }
   async function loadPosts(force){
-    if(state.postsLoaded&&!force)return;state.postsLoaded=true;
-    if(!READY)return;
-    try{state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,location_label,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80')}
-    catch{state.posts=[]}
+    if(state.postsLoaded&&!force)return;
+    if(!READY){state.postsError='Songa community is not connected to its database.';return;}
+    state.postsError='';
+    try{
+      state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+      state.postsLoaded=true;
+    }catch(firstError){
+      try{
+        state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,created_at&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+        state.postsLoaded=true;
+        state.postsError='Some newer Jetlag details are still syncing. Basic posts are available.';
+      }catch(secondError){
+        state.posts=[];state.postsLoaded=false;
+        state.postsError='Jetlag posts could not load: '+(secondError.message||firstError.message||'Check the Songa social-post table and access policies.');
+      }
+    }
   }
   async function loadEngagement(){
     state.engagement={};state.likedKeys=[];state.engagementError='';
@@ -497,7 +509,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       posts.forEach(p=>out.push({type:'post',v:p}));
       videos.forEach(v=>out.push({type:'video',v:v}));
       homes.forEach(h=>out.push({type:'home',v:h}));
-      if(!out.length)out.push({type:'notice',text:'The community is ready. Share a flight update, travel story or stay.'});
+      if(state.postsError)out.unshift({type:'notice',text:state.postsError,action:'retry-jetlag'});
+      if(!out.length)out.push({type:'notice',text:'Jetlag is ready. Share a flight update, travel story or stay.'});
       return out;
     }
     if(page==='live'){
@@ -508,6 +521,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         if(i%4===2&&homes.length)out.push({type:'home',v:homes[(i/4|0)%homes.length]});
         if(i%5===3&&flights.length)out.push({type:'flight',v:flights[(i/5|0)%flights.length],i:i});
       });
+      if(state.postsError)out.unshift({type:'notice',text:state.postsError,action:'retry-jetlag'});
       if(state.liveError)out.unshift({type:'notice',text:'Live flight board unavailable: '+state.liveError,action:'retry-live'});
       if(!out.length)out.push({type:'notice',text:'The Songa travel feed is ready for its first moments.'});
       return out;
@@ -538,15 +552,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       (state.aiProvider?'<small>Answered by '+esc(state.aiProvider.toUpperCase())+' · '+esc(state.aiModel||'')+(state.aiFallback?' · fallback used':'')+'</small>':'')+'</section>';
   }
   function communityComposer(){
+    const avatar=esc((state.user?accountName():'S').slice(0,1).toUpperCase());
     const prompt=state.user?
-      '<form id="sg-community-form" class="sg-community-form"><input type="hidden" name="title" value="Community update">'+
-      '<textarea name="caption" maxlength="2000" placeholder="What’s happening on your journey?"></textarea>'+
-      '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Use my location</button></div>'+ 
-      '<div class="sg-community-form-tools"><select name="moment_type" aria-label="Post category"><option value="travel">Travel update</option><option value="flight-help">Flight help</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story</option></select>'+
-      '<label class="sg-attach-label">＋ Photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
-      '<button class="sg-primary" type="submit">Post to community</button></div><small>Text updates are welcome. A photo or video is optional.</small></form>':
-      '<div class="sg-community-signin"><p>Have a flight update, travel story or question for the community?</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
-    return '<section class="sg-community-composer"><div><span>JETLAG · SONGA TRAVEL COMMUNITY</span><h2>What’s happening on your journey?</h2></div>'+prompt+'</section>';
+      '<form id="sg-community-form" class="sg-community-form sg-jetlag-composer"><div class="sg-composer-main"><span class="sg-composer-avatar">'+avatar+'</span><div class="sg-composer-editor"><textarea name="caption" maxlength="2000" required placeholder="What’s your jetlag? Flight delay, airport moment, travel tip, connection or destination story…" aria-label="Write your Jetlag post"></textarea><div class="sg-composer-preview" id="sg-composer-preview" hidden></div><div class="sg-composer-count"><span>Share a moment with travellers everywhere</span><b id="sg-composer-count">0 / 2,000</b></div></div></div>'+
+      '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Add location</button></div>'+
+      '<div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
+      '<div class="sg-community-signin"><p>Share a flight delay, airport moment, travel tip or journey story.</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
+    return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h2>Every journey has a story.</h2><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
   }
   function renderFeed(){
     const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
@@ -589,7 +601,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(isHomes?state.homeQuery:state.flightQuery||'')+'" autocomplete="off" placeholder="'+(isHomes?'Search stays by name, location, amenities, view or experience':'Ask Songa, search a flight or find a stay')+'" aria-label="'+(isHomes?'Search all Songa homes by keywords':'Ask Songa or search flights and stays')+'"><button type="submit" aria-label="Search">↗</button></form>';
   }
   function pageTitle(){
-    return ({live:'LIVE',community:'COMMUNITY',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
+    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
   }
   function pageContent(){
     if(state.page==='host')return hostPage();
@@ -616,8 +628,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     ).join('')+'</nav>';
   }
   function shell(){
-    const tabs=[['live','Live','/'],['community','Community','/community'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
-    const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['community','Community','/community'],['homes','Homes','/homes'],['host','Host','/host']];
+    const tabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
+    const mobileTabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
     return '<div class="sg-app"><div class="sg-christmas-lights" aria-hidden="true"></div><div class="sg-snow-layer" aria-hidden="true"></div><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
       '<div class="sg-header-user">'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
@@ -915,11 +927,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       mediaType=file.type.startsWith('video/')?'video':'image';
     }
     const momentType=String(fd.get('moment_type')||'travel'),postType=momentType==='stay-request'?'stay':'travel';
-    const title=String(fd.get('title')||'').trim()||(file?'A traveller moment':'Community update');
-    const inserted=await rest('songa_social_posts','',{method:'POST',body:{
-      owner_id:state.user.id,title:title,caption:caption,post_type:postType,moment_type:momentType,
-      destination:String(fd.get('destination')||'').trim()||null,location_label:String(fd.get('location_label')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'
-    }});
+    const title='Jetlag update';
+    const postBody={owner_id:state.user.id,title,caption,post_type:postType,moment_type:momentType,destination:String(fd.get('destination')||'').trim()||null,location_label:String(fd.get('location_label')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
+    let inserted;
+    try{inserted=await rest('songa_social_posts','',{method:'POST',body:postBody});}
+    catch(error){
+      if(/location_label|column .* does not exist|42703/i.test(error.message||'')){
+        const {location_label,...compatibleBody}=postBody;
+        inserted=await rest('songa_social_posts','',{method:'POST',body:compatibleBody});
+      }else throw error;
+    }
     if(inserted&&inserted[0]){announcedPostIds.add(String(inserted[0].id));upsertPublicPost(inserted[0],false);}
     await loadEngagement();render();announce({type:'post',id:inserted&&inserted[0]&&inserted[0].id,title:'Your post is live on Songa',detail:'Everyone in the public Live stream can see it now.',cta:'View community'});
   }
@@ -1133,6 +1150,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       }
       else if(kind==='flight-search'){const input=$('#sg-search-input');if(input){input.focus();input.placeholder='Try KQ100 or departures from LHR'}}
       else if(kind==='retry-live')await loadLive(true);
+      else if(kind==='retry-jetlag'){await loadPosts(true);render();}
       else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
     }catch(err){const message=$('#sg-auth-message');if(message)message.textContent=err.message||'Sign-in could not be completed.';notify(err.message||'That action could not be completed.',true)}
@@ -1284,6 +1302,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.user)whatsappStatus();
   }
   document.addEventListener('click',handleClick);
+  document.addEventListener('input',e=>{if(e.target.matches('#sg-community-form textarea[name=caption]')){const count=$('#sg-composer-count');if(count)count.textContent=e.target.value.length.toLocaleString()+' / 2,000';}});
+  document.addEventListener('change',e=>{if(e.target.matches('#sg-community-form input[name=media]')){const file=e.target.files&&e.target.files[0],preview=$('#sg-composer-preview');if(preview){preview.hidden=!file;preview.textContent=file?file.name+' · '+(file.size/1024/1024).toFixed(1)+' MB':'';}}});
   document.addEventListener('submit',handleSubmit);
   window.addEventListener('popstate',handlePop);
   init();
