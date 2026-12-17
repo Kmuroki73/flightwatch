@@ -59,7 +59,7 @@ function propertyHtml(home, image) {
 }
 
 async function getHome(env, slug) {
-  const base = String(env.SUPABASE_URL || '').replace(/\/$/, '');
+  const base = String(env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
   const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '';
   if (!base || !key) return null;
   const query = new URLSearchParams({
