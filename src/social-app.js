@@ -817,8 +817,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const raw=String(CONFIG.airhelpUrl||'').trim(),partner=raw?safeUrl(raw):'#';
         if(partner!=='#')window.open(partner,'_blank','noopener,noreferrer');
         else{
-          const input=$('#sg-search-input');if(input){input.placeholder='Enter your delayed flight, e.g. KQ100';input.focus();}
-          notify('Search the delayed flight above to review its disruption status and available support.');
+          if(READY)await askSongaAI('What compensation, refunds or practical assistance may be available for a delayed or cancelled flight, and what flight and journey details do you need to assess the situation?');
+          else{const input=$('#sg-search-input');if(input){input.placeholder='Enter your delayed flight, e.g. KQ100';input.focus();}notify('Enter your delayed flight above to review its disruption status.');}
         }
       }
       else if(kind==='post')postModal();
