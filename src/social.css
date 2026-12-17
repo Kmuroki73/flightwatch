@@ -377,3 +377,21 @@
 .sg-host-layout{grid-template-columns:minmax(0,1fr)}
 .sg-host-layout>.sg-host-listings{grid-column:auto}
 .sg-host-layout>.sg-panel{padding:clamp(15px,2vw,22px)}
+
+/* Songa Jetlag, lightweight social signals and optional post location */
+.sg-post-location{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sg-post-location input{flex:1;min-width:160px;padding:10px 12px;border:0;border-radius:12px;background:#111d2a;color:#fff;font-size:11px}
+.sg-post-location button{border:0;border-radius:999px;padding:10px 13px;background:rgba(244,123,32,.14);color:#ffc18f;font-size:10px;font-weight:800}
+.sg-post-location-label{color:#ffbf8c!important;font-size:10px!important}
+.sg-host-quick{gap:13px}
+.sg-host-media-pick{padding:12px;border:1px dashed #ffffff2c;border-radius:13px;background:#101a26}
+.sg-host-media-pick span{color:#8797a8;font-weight:500}
+.sg-host-media-pick input{margin-top:6px}
+.sg-mark{overflow:hidden;background:transparent!important}
+.sg-mark img{width:100%;height:100%;object-fit:contain}
+.boot-screen{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 38%,#142b43 0%,#09121e 42%,#05080d 78%);color:#fff}
+.boot-mark{width:104px;height:104px;display:grid;place-items:center;border-radius:30px;background:linear-gradient(145deg,#182f48,#09121c);box-shadow:0 24px 80px #0009,0 0 55px #f47b2033;animation:jetlagFloat 3.8s ease-in-out infinite}
+.boot-mark img{width:78px;height:78px;object-fit:contain}
+.boot-mark b{display:none}
+.boot-screen p{color:#a9bbcc;font:500 10px 'DM Mono',monospace;letter-spacing:2px;text-transform:uppercase}
+@keyframes jetlagFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(2deg)}}
