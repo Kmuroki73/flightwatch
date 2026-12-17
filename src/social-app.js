@@ -90,11 +90,11 @@
     const r=await fetch(BASE+'/auth/v1/'+path,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json().catch(()=>null);
     if(!r.ok)throw new Error(data&&(data.msg||data.message||data.error_description)||'Authentication failed.');
-    if(data&&data.access_token){state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data))}
+    if(data&&data.access_token){data.expires_at=data.expires_at||Math.floor(Date.now()/1000)+Number(data.expires_in||3600);state.session=data;state.user=data.user||null;localStorage.setItem(SESSION_KEY,JSON.stringify(data))}
     return data;
   }
   const GOOGLE_PKCE_KEY='songa-google-pkce-verifier';
-  function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}
+function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');}
   function cleanOAuthCallbackUrl(){
     const url=new URL(location.href);
     ['code','error','error_description','error_code','state'].forEach(k=>url.searchParams.delete(k));
@@ -117,7 +117,7 @@
   async function completeGoogleOAuth(){
     const url=new URL(location.href),code=url.searchParams.get('code');
     const authError=url.searchParams.get('error_description')||url.searchParams.get('error');
-    if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(decodeURIComponent(authError.replace(/\\+/g,' ')));}
+    if(authError){cleanOAuthCallbackUrl();sessionStorage.removeItem(GOOGLE_PKCE_KEY);throw new Error(authError);}
     if(!code)return false;
     const verifier=sessionStorage.getItem(GOOGLE_PKCE_KEY);
     if(!verifier){cleanOAuthCallbackUrl();throw new Error('Google sign-in expired. Please start again.');}
