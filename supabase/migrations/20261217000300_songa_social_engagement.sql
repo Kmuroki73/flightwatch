@@ -6,6 +6,19 @@ alter table public.songa_social_posts
   add column if not exists destination text,
   add column if not exists repost_of_media_key text;
 
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'songa_social_posts_moment_type_check'
+      and conrelid = 'public.songa_social_posts'::regclass
+  ) then
+    alter table public.songa_social_posts
+      add constraint songa_social_posts_moment_type_check
+      check (moment_type in ('travel','flight-help','stay-request','trip-update','repost'));
+  end if;
+end $;
+
 create index if not exists songa_social_posts_repost_idx
   on public.songa_social_posts(repost_of_media_key)
   where repost_of_media_key is not null;
@@ -52,7 +65,7 @@ create policy songa_social_comments_public_read on public.songa_social_comments
 drop policy if exists songa_social_comments_insert_own on public.songa_social_comments;
 create policy songa_social_comments_insert_own on public.songa_social_comments
   for insert to authenticated with check (auth.uid() = user_id and status = 'published');
-grant select (id, media_key, author_name, body, created_at) on public.songa_social_comments to anon, authenticated;
+grant select (id, media_key, author_name, body, created_at, status) on public.songa_social_comments to anon, authenticated;
 grant insert (media_key, user_id, author_name, body, status) on public.songa_social_comments to authenticated;
 
 create or replace view public.songa_social_comments_public
