@@ -344,3 +344,11 @@
  .sg-host-layout .sg-form-grid{grid-template-columns:1fr}
  .sg-host-layout>.sg-panel{padding:16px}
 }
+
+.sg-host-signup-panel{width:100%;max-width:460px;justify-self:end;padding:26px;border:1px solid rgba(255,255,255,.10);border-radius:20px;background:rgba(5,12,20,.88);box-shadow:0 20px 60px #0005}
+.sg-host-signup-panel h2{margin:8px 0 12px;color:#fff;font:800 27px var(--display)}
+.sg-host-signup-panel .sg-form{margin-top:18px}
+.sg-host-signup-panel .sg-google-button{width:100%;margin-top:10px}
+.sg-host-signin{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:15px;color:#aebbc8;font-size:10px}
+.sg-host-signin .sg-link-button{padding:5px;color:#ffc18f}
+@media(max-width:900px){.sg-host-signup-panel{max-width:none;justify-self:stretch}}
