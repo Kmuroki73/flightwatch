@@ -227,21 +227,33 @@
       '<h3>'+esc(title)+'</h3><p>Discover the journey. Search a flight or find a stay.</p>'+
       '<div class="sg-actions"><button data-action="share" data-title="'+esc(title)+'">Share</button><button data-action="post" class="sg-soft-action">Post a moment</button></div></div>'+engagementRail(key)+'</article>';
   }
-  function flightTime(f,side){
-    const actual=side==='departure'?f.actualDeparture:f.actualArrival;
-    const estimated=side==='departure'?f.estimatedDeparture:f.estimatedArrival;
-    const scheduled=side==='departure'?(f.scheduledDeparture||f.origin.scheduledTime):(f.scheduledArrival||f.destination.scheduledTime);
-    return {value:actual||estimated||scheduled,label:actual?'Actual':estimated?'Estimated':'Scheduled'};
+  function flightTimeValue(f,side,kind){
+    const nested=side==='departure'?f.origin:f.destination;
+    const top=side==='departure'?{scheduled:f.scheduledDeparture,estimated:f.estimatedDeparture,actual:f.actualDeparture}:{scheduled:f.scheduledArrival,estimated:f.estimatedArrival,actual:f.actualArrival};
+    const nestedValue={scheduled:nested&&nested.scheduledTime,estimated:nested&&nested.estimatedTime,actual:nested&&nested.actualTime};
+    return top[kind]||nestedValue[kind]||null;
+  }
+  function flightTimeSummary(f,side){
+    const scheduled=flightTimeValue(f,side,'scheduled'),estimated=flightTimeValue(f,side,'estimated'),actual=flightTimeValue(f,side,'actual');
+    const parts=[];
+    if(scheduled)parts.push('Sched '+when(scheduled));
+    if(estimated)parts.push('Est '+when(estimated));
+    if(actual)parts.push('Actual '+when(actual));
+    return parts.join(' · ')||'Time unavailable';
   }
   function flightCard(f,i){
     const v=state.videos.length?state.videos[i%state.videos.length]:null;
-    const dep=flightTime(f,'departure'),arr=flightTime(f,'arrival'),delay=f.departureDelayMinutes==null?null:Number(f.departureDelayMinutes);
+    const depDelay=f.departureDelayMinutes==null?null:Number(f.departureDelayMinutes),arrDelay=f.arrivalDelayMinutes==null?null:Number(f.arrivalDelayMinutes);
+    const date=f.date||String(f.scheduledDeparture||f.origin.scheduledTime||'').slice(0,10);
+    const delayLabel='Dep '+(depDelay==null?'—':depDelay>0?'+'+depDelay+' min':'On time')+' · Arr '+(arrDelay==null?'—':arrDelay>0?'+'+arrDelay+' min':'On time');
+    const aircraft=[f.aircraft,f.aircraftRegistration].filter(Boolean).join(' · ')||'—';
     const facts='<div class="sg-facts">'+
-      '<span>'+dep.label+' departure <b>'+esc(when(dep.value))+'</b></span>'+
-      '<span>'+arr.label+' arrival <b>'+esc(when(arr.value))+'</b></span>'+
-      '<span>Delay <b>'+(delay==null?'—':(delay>0?delay+' min':'On schedule'))+'</b></span>'+
+      '<span>Departure <b>'+esc(flightTimeSummary(f,'departure'))+'</b></span>'+
+      '<span>Arrival <b>'+esc(flightTimeSummary(f,'arrival'))+'</b></span>'+
+      '<span>Flight date <b>'+esc(date||'—')+'</b></span>'+
+      '<span>Delay <b>'+esc(delayLabel)+'</b></span>'+
       '<span>Gate / terminal <b>'+esc([f.gate,f.terminal].filter(Boolean).join(' / ')||'—')+'</b></span>'+
-      '<span>Aircraft <b>'+esc(f.aircraft||f.aircraftRegistration||'—')+'</b></span>'+
+      '<span>Aircraft · duration <b>'+esc(aircraft+' · '+(f.duration||'—'))+'</b></span>'+
       '<span>Updated <b>'+esc(when(f.lastUpdatedAt))+'</b></span></div>';
     const aid=disrupted(f)&&CONFIG.airhelpUrl?'<a class="sg-airhelp" href="'+esc(safeUrl(CONFIG.airhelpUrl))+'" target="_blank" rel="noopener sponsored nofollow" data-partner="airhelp">Disruption support ↗</a>':'';
     const key=keyFor('flight',f.id||f.flightNumber);
