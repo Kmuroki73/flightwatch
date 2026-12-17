@@ -11,7 +11,7 @@ for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manife
   if(r.status!==0)errors.push('JavaScript syntax check failed: '+file+'\n'+(r.stderr||r.stdout));
 }
 const app=await readFile(path.join(ROOT,'src/social-app.js'),'utf8');
-for(const marker of ['flight-search','flight_watches','flightSearchOverlay','flightResultCard','flightSearchOpen','sg-flight-search-backdrop','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','sg-community-form','communityComposer','sg-profile-posts','sg-host-auth-form','sg-host-profile-form','saveHostProfile','sg-host-form','pending_review','sg-homes-search-intro','filteredHomes',"mediaType='text'",'mediaUrl','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media','toggle-sound','sg-sound-toggle','google-auth','code_challenge','completeGoogleOAuth','askSongaAI','songa-ai-assistant',"['live','Live','/']","['community','Community','/community']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
+for(const marker of ['flight-search','flight_watches','flightSearchOverlay','flightResultCard','flightSearchOpen','sg-flight-search-backdrop','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','sg-community-form','communityComposer','sg-profile-posts','sg-host-auth-form','sg-host-profile-form','saveHostProfile','sg-host-form','sg-edit-home-form','openEditHome','updateHostHome','approveHome','songa_home_enquiries','data-enquiry-status','songa_homes_admins','pending_review','sg-homes-search-intro','filteredHomes',"mediaType='text'",'mediaUrl','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media','toggle-sound','sg-sound-toggle','google-auth','code_challenge','completeGoogleOAuth','askSongaAI','songa-ai-assistant',"['live','Live','/']","['community','Community','/community']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
   if(!app.includes(marker))errors.push('Missing Songa 5.0 integration marker: '+marker);
 }
 const declaredActions=new Set([...app.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>/^[a-z][a-z0-9-]*$/.test(action)));
@@ -26,7 +26,7 @@ for(const formId of declaredFormIds){if(!handledFormIds.has(formId))errors.push(
 if(/onclick\\s*=/.test(app))errors.push('Inline click handler found; delegated controls may be blocked.');
 if(app.includes('sg-play-retry')||app.includes('Tap to play'))errors.push('Obsolete Tap to play control remains in the video player.');
 const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
-for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contain','sg-full-width','sg-post-actions','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-community-composer','.sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-ai-response','.sg-google-button','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro']){
+for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contain','sg-full-width','sg-post-actions','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-community-composer','.sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-ai-response','.sg-google-button','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro','.sg-host-inbox','.sg-host-enquiry','.sg-host-row-actions']){
   if(!css.includes(marker))errors.push('Missing Songa 5.0 responsive style: '+marker);
 }
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
@@ -43,6 +43,11 @@ if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(engagementSql))erro
 for(const marker of ['songa_social_likes','songa_social_comments','songa_social_reposts','songa_social_engagement_counts','security_invoker = true','enable row level security','auth.uid()']){
   if(!engagementSql.includes(marker))errors.push('Missing engagement security control: '+marker);
 }
+const hostWorkflowSql=await readFile(path.join(ROOT,'supabase/migrations/20261217000400_songa_host_social_autopublish.sql'),'utf8');
+for(const marker of ['songa_publish_home_to_social_feed','songa_home_publish_to_social_feed','songa_social_posts_property_id_fkey','alter column media_url drop not null',"check (media_type in ('image','video','text'))','songa_home_enquiries']) {
+  if(!hostWorkflowSql.includes(marker))errors.push('Missing host workflow integration: '+marker);
+}
+if(/\\b(drop\\s+table|truncate\\s+table|delete\\s+from)\\b/i.test(hostWorkflowSql))errors.push('Songa host workflow migration must remain additive.');
 const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
 for(const marker of ['scheduled_departures','scheduled_arrivals','/flights/','return response.error']){
   if(!flightSearch.includes(marker))errors.push('Missing AeroAPI airport board fix: '+marker);
