@@ -19,7 +19,7 @@
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
     videos:[], homes:[], posts:[], hostHomes:[], watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
-    loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:false, flightSearchOpen:false,
+    loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
     homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:''
@@ -52,18 +52,18 @@
   }
   function engagementRail(key,flightId){
     const e=engagementFor(key),liked=state.likedKeys.includes(key);
-    return '<aside class="sg-action-rail" aria-label="Moment actions">'+
-      '<button type="button" data-action="like" data-media-key="'+esc(key)+'" aria-pressed="'+liked+'" title="Like"><i class="'+(liked?'is-liked':'')+'">'+railIcon('like')+'</i><b>'+Number(e.likes||0)+'</b></button>'+
-      '<button type="button" data-action="comment" data-media-key="'+esc(key)+'" title="Comments"><i>'+railIcon('comment')+'</i><b>'+Number(e.comments||0)+'</b></button>'+
-      '<button type="button" data-action="flight-watch" '+(flightId?'data-flight-id="'+esc(flightId)+'"':'')+' title="Flight Watch"><i>'+railIcon('plane')+'</i><b>Watch</b></button>'+
-      '<button type="button" data-action="flight-search" title="Search flights"><i>'+railIcon('search')+'</i><b>Search</b></button>'+
-      '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>'+railIcon('repost')+'</i><b>'+Number(e.reposts||0)+'</b></button>'+
-    '</aside>';
+    return '<nav class="sg-action-rail sg-post-actions" aria-label="Moment actions">'+
+      '<button type="button" data-action="like" data-media-key="'+esc(key)+'" aria-pressed="'+liked+'" title="Like"><i class="'+(liked?'is-liked':'')+'">'+railIcon('like')+'</i><b>'+Number(e.likes||0)+'</b><span>Like</span></button>'+
+      '<button type="button" data-action="comment" data-media-key="'+esc(key)+'" title="Comments"><i>'+railIcon('comment')+'</i><b>'+Number(e.comments||0)+'</b><span>Comments</span></button>'+
+      '<button type="button" data-action="flight-watch" '+(flightId?'data-flight-id="'+esc(flightId)+'"':'')+' title="Flight Watch"><i>'+railIcon('plane')+'</i><span>Watch</span></button>'+
+      '<button type="button" data-action="flight-search" title="Search flights"><i>'+railIcon('search')+'</i><span>Search</span></button>'+
+      '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>'+railIcon('repost')+'</i><b>'+Number(e.reposts||0)+'</b><span>Repost</span></button>'+
+    '</nav>';
   }
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
-  function pageFromPath(p){if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
+  function pageFromPath(p){if(p==='/community')return 'community';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function today(){return new Date().toISOString().slice(0,10)}
   function authHeaders(extra){const headers=Object.assign({'apikey':ANON,'Content-Type':'application/json'},extra||{});if(state.session&&state.session.access_token)headers.Authorization='Bearer '+state.session.access_token;else if(!ANON.startsWith('sb_publishable_'))headers.Authorization='Bearer '+ANON;return headers}
   async function refreshSession(){
@@ -153,12 +153,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function navigate(page,path){
     state.flightSearchOpen=false;
-    state.page=page;state.route=path||({live:'/',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
+    state.page=page;state.route=path||({live:'/',community:'/community',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
     if(page==='flights'||page==='live')loadLive();
     if(page==='homes')loadHomes();
     if(page==='host')loadHostHomes();
+    if(page==='live'||page==='community')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());
   }
   const LAST_LEAD_VIDEO_KEY='songa-last-lead-video-v1';
   function randomIndex(max){
@@ -290,7 +291,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function player(url,priority,poster){
     if(!url)return '<div class="sg-media-fallback"><span>✦</span></div>';
     const src=esc(safeUrl(url));
-    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+'muted autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'metadata')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="false" aria-label="Enable video sound">◖ Sound off</button>';
+    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+(state.soundEnabled?'':'muted ')+'autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'metadata')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="'+state.soundEnabled+'" aria-label="'+(state.soundEnabled?'Mute video sound':'Enable video sound')+'">'+(state.soundEnabled?'♫ Sound on':'♫ Tap for sound')+'</button>';
     return '<img class="sg-image" src="'+src+'" alt="" loading="'+(priority?'eager':'lazy')+'" decoding="async">';
   }
   function mediaForHome(h){
@@ -300,9 +301,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function videoCategory(v){return v.category||'travel'}
   function videoCard(v,i){
     const kind=videoCategory(v),title=friendlyMediaTitle(v),key=keyFor('video',v.name||v.url);
-    return '<article class="sg-card sg-video-card" data-video-card="'+i+'"><div class="sg-stage">'+player(v.url,i<3)+'</div>'+
-      '<span class="sg-source-pill">'+(kind==='flight'?'FLIGHTS':kind==='home'?'SONGAHOMES':'TRAVEL')+'</span>'+
-      '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">SONGA · TRAVEL FEED</span><span>'+(i+1)+'</span></div>'+
+    return '<article class="sg-card sg-video-card" data-video-card="'+i+'"><div class="sg-stage sg-full-width">'+player(v.url,i<3)+
+      '<span class="sg-source-pill">'+(kind==='flight'?'FLIGHTS':kind==='home'?'SONGAHOMES':'TRAVEL')+'</span></div>'+
+      '<div class="sg-overlay sg-card-caption"><div class="sg-overlay-top"><span class="sg-creator">SONGA · TRAVEL FEED</span><span>'+(i+1)+'</span></div>'+
       '<h3>'+esc(title)+'</h3><p>Discover the journey. Search a flight or find a stay.</p>'+
       '<div class="sg-actions"><button data-action="share" data-title="'+esc(title)+'">Share</button><button data-action="post" class="sg-soft-action">Post a moment</button></div></div>'+engagementRail(key)+'</article>';
   }
@@ -355,9 +356,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function postCard(p,i){
     const key=p.repost_of_media_key||keyFor('post',p.id);
     const momentLabel=({'flight-help':'FLIGHT HELP','stay-request':'LOOKING FOR A STAY','trip-update':'TRAVEL UPDATE','repost':'REPOST'}[p.moment_type])||(p.post_type==='stay'?'STAY STORY':'TRAVELLER POST');
-    return '<article class="sg-card sg-post-card"><div class="sg-stage">'+player(p.media_url,i<3)+'</div><span class="sg-source-pill">'+momentLabel+'</span>'+
-      '<div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">'+esc(p.owner_id===state.user?.id?accountName():'SONGA COMMUNITY')+'</span><span>'+esc(p.media_type||'media')+'</span></div>'+
-      '<h3>'+esc(p.title||'A traveller moment')+'</h3><p>'+esc(p.caption||'Shared with the Songa community.')+'</p>'+
+    const textOnly=p.media_type==='text'||!p.media_url;
+    const media=textOnly?'<div class="sg-text-stage sg-full-width"><span>SONGA COMMUNITY</span><p>'+esc(p.caption||'')+'</p></div>':
+      '<div class="sg-stage sg-full-width">'+player(p.media_url,i<3)+'</div>';
+    return '<article class="sg-card sg-post-card">'+media+'<span class="sg-source-pill">'+momentLabel+'</span>'+
+      '<div class="sg-overlay sg-card-caption"><div class="sg-overlay-top"><span class="sg-creator">'+esc(p.owner_id===state.user?.id?accountName():'SONGA COMMUNITY')+'</span><span>'+esc(textOnly?'TEXT UPDATE':p.media_type||'media')+'</span></div>'+
+      '<h3>'+esc(p.title||'A traveller moment')+'</h3>'+
+      (textOnly?'':'<p>'+esc(p.caption||'Shared with the Songa community.')+'</p>')+
       (p.destination?'<p class="sg-review-summary">DESTINATION · '+esc(p.destination)+'</p>':'')+
       (p.property_id?'<a href="/homes" data-route="/homes">Explore stays ↗</a>':'')+'</div>'+engagementRail(key)+'</article>';
   }
@@ -382,6 +387,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(page==='my-flights'){
       state.watches.forEach(f=>out.push({type:'flight',v:f}));
       if(!state.watches.length)out.push({type:'notice',text:state.user?'No saved flights yet. Search a flight and add it to My Flights.':'Sign in to see the flights you follow.'});
+      return out;
+    }
+    if(page==='community'){
+      posts.forEach(p=>out.push({type:'post',v:p}));
+      videos.forEach(v=>out.push({type:'video',v:v}));
+      homes.forEach(h=>out.push({type:'home',v:h}));
+      if(!out.length)out.push({type:'notice',text:'The community is ready. Share a flight update, travel story or stay.'});
       return out;
     }
     if(page==='live'){
@@ -419,11 +431,22 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<section class="sg-ai-response" aria-live="polite"><div class="sg-ai-response-head"><span>SONGA AI · JOURNEY INTELLIGENCE</span><button type="button" data-action="clear-ai" aria-label="Dismiss AI response">×</button></div><h2>'+esc(state.aiQuery)+'</h2><p>'+esc(content)+'</p>'+
       (state.aiProvider?'<small>Answered by '+esc(state.aiProvider.toUpperCase())+' · '+esc(state.aiModel||'')+(state.aiFallback?' · fallback used':'')+'</small>':'')+'</section>';
   }
+  function communityComposer(){
+    const prompt=state.user?
+      '<form id="sg-community-form" class="sg-community-form"><input type="hidden" name="title" value="Community update">'+
+      '<textarea name="caption" required maxlength="2000" placeholder="Share a travel update, ask for help, or tell us what happened…"></textarea>'+
+      '<div class="sg-community-form-tools"><select name="moment_type" aria-label="Post category"><option value="travel">Travel update</option><option value="flight-help">Flight help</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story</option></select>'+
+      '<label class="sg-attach-label">＋ Photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
+      '<button class="sg-primary" type="submit">Post to community</button></div><small>Text updates are welcome. A photo or video is optional.</small></form>':
+      '<div class="sg-community-signin"><p>Have a flight update, travel story or question for the community?</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
+    return '<section class="sg-community-composer"><div><span>SONGA COMMUNITY</span><h2>What’s happening on your journey?</h2></div>'+prompt+'</section>';
+  }
   function renderFeed(){
     const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
     const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
     const ai=state.page==='live'?aiResponsePanel():'';
-    return shortcut+ai+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
+    const composer=(state.page==='live'||state.page==='community')?communityComposer():'';
+    return shortcut+ai+composer+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
   }
   function flightIsWatched(f){
     const id=String(f.providerFlightId||f.id||'');
@@ -457,7 +480,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(state.flightQuery||'')+'" autocomplete="off" placeholder="Ask Songa, search a flight or find a stay" aria-label="Ask Songa or search flights and stays"><button type="submit" aria-label="Search">↗</button></form>';
   }
   function pageTitle(){
-    return ({live:'LIVE',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
+    return ({live:'LIVE',community:'COMMUNITY',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',host:'HOST',profile:'PROFILE'}[state.page]||'LIVE');
   }
   function pageContent(){
     if(state.page==='host')return hostPage();
@@ -484,8 +507,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     ).join('')+'</nav>';
   }
   function shell(){
-    const tabs=[['live','Live','/'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
-    const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['homes','Homes','/homes'],['host','Host','/host']];
+    const tabs=[['live','Live','/'],['community','Community','/community'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
+    const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['community','Community','/community'],['homes','Homes','/homes'],['host','Host','/host']];
     return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark">S</span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
       '<div class="sg-header-user">'+(state.user?'<button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
@@ -493,9 +516,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       discoveryRail()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main">'+pageContent()+'</main>'+
-      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
+      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
-      mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
+      mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
       '<div id="sg-flight-results">'+flightSearchOverlay()+'</div><div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
@@ -516,9 +539,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function hostMini(h){return '<article class="sg-host-mini"><b>'+esc(h.title)+'</b><span>'+esc(h.city||'')+' · '+esc(h.status||'draft')+'</span></article>'}
   function profilePage(){
     if(!state.user)return '<section class="sg-panel sg-login-required"><h2>Your Songa profile</h2><p>Sign in to keep your flights, stays and travel posts together.</p><button class="sg-primary" data-action="login">Sign in</button></section>';
+    const mine=state.posts.filter(p=>p.owner_id===state.user.id);
     return '<section class="sg-panel sg-profile-panel"><span>YOUR JOURNEY PROFILE</span><h2>'+esc(greeting())+'</h2><p>'+esc(state.user.email||'')+'</p>'+
       '<form id="sg-preferences-form" class="sg-form"><label>Home airport (IATA / ICAO code)<input name="home_airport" maxlength="4" minlength="3" pattern="[A-Za-z]{3,4}" value="'+esc(state.homeAirport)+'" placeholder="e.g. NBO, LHR, DXB"></label><small class="sg-upload-note">Songa uses this to personalise your live departures feed. You can change it any time.</small><button class="sg-primary">Save travel preferences</button></form>'+
-      '<button class="sg-secondary" data-action="logout">Sign out</button></section>';
+      '<button class="sg-secondary" data-action="post">＋ Share a moment</button> <button class="sg-secondary" data-action="logout">Sign out</button></section>'+
+      '<section class="sg-profile-posts"><div class="sg-profile-posts-head"><span>YOUR COMMUNITY PAGE</span><h2>Your published moments</h2></div>'+
+      (mine.length?mine.map((p,i)=>postCard(p,i)).join(''):'<p class="sg-muted">Your travel stories and updates will appear here after you publish them.</p>')+'</section>';
   }
   function homeDetail(){
     const h=state.selectedHome||state.homes.find(x=>String(x.id)===decodeURIComponent(state.route.split('/').pop())||String(x.slug)===decodeURIComponent(state.route.split('/').pop()));
@@ -536,14 +562,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function postModal(){
     if(!state.user){loginModal();notify('Sign in to share a Songa moment.');return}
-    modal('<div class="sg-modal-kicker">SONGA COMMUNITY</div><h2>What is happening?</h2><p>Record a clip on your phone or upload a photo/video. Ask for help, share a first flight, or find a stay with other travellers.</p>'+
-      '<form id="sg-post-form" class="sg-form"><label>Moment title<input name="title" required maxlength="120" placeholder="My flight is delayed by four hours — can anyone help?"></label>'+
-      '<label>Your story<textarea name="caption" maxlength="800" placeholder="Tell the community what is happening…"></textarea></label>'+
-      '<label>Moment type<select name="moment_type"><option value="travel">Travel moment</option><option value="flight-help">Flight help / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">First flight / trip update</option></select></label>'+
+    modal('<div class="sg-modal-kicker">SONGA COMMUNITY</div><h2>What is happening?</h2><p>Write a quick text update, ask for help, or add a photo/video from your journey.</p>'+
+      '<form id="sg-post-form" class="sg-form"><label>Headline (optional)<input name="title" maxlength="120" placeholder="Community update"></label>'+
+      '<label>Your update<textarea name="caption" maxlength="2000" required placeholder="Shoot, my flight got delayed… tell the community what happened."></textarea></label>'+
+      '<label>Moment type<select name="moment_type"><option value="travel">Travel update</option><option value="flight-help">Flight help / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story</option></select></label>'+
       '<label>Destination (optional)<input name="destination" maxlength="100" placeholder="Kuala Lumpur, Malaysia"></label>'+
-      '<label>Record or upload a photo/video<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment" required></label>'+
-      '<small class="sg-upload-note">On supported phones, choose camera to record a new clip. Videos must be MP4 or WebM and up to 50 MB.</small>'+
-      '<button class="sg-primary">Publish moment</button><p id="sg-post-message" class="sg-form-message"></p></form>');
+      '<label>Add a photo/video (optional)<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
+      '<small class="sg-upload-note">Text-only posts are supported. Photos and videos are optional, up to 50 MB.</small>'+
+      '<button class="sg-primary">Publish to community</button><p id="sg-post-message" class="sg-form-message"></p></form>');
   }
   function filteredBySearch(){
     const q=String(state.homeQuery||'').trim().toLowerCase();
@@ -678,23 +704,28 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function createSocialPost(form){
     if(!state.user)throw new Error('Sign in to post.');
-    const fd=new FormData(form),file=form.querySelector('[name=media]').files[0];
-    if(!file)throw new Error('Choose a photo or video.');
-    if(file.size>50*1024*1024)throw new Error('Media must be 50 MB or smaller.');
-    if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(file.type))throw new Error('Use JPEG, PNG, WebP, MP4 or WebM.');
-    const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':file.type==='image/webp'?'webp':file.type==='video/webm'?'webm':'mp4';
-    const path=state.user.id+'/'+Date.now()+'.'+ext;
-    const up=await fetch(BASE+'/storage/v1/object/songa-social-media/'+path,{method:'POST',headers:authHeaders({'x-upsert':'false','Content-Type':file.type}),body:file});
-    if(!up.ok)throw new Error('Community media upload failed. Apply the Songa social-media migration and try again.');
-    const url=BASE+'/storage/v1/object/public/songa-social-media/'+path;
-    const momentType=String(fd.get('moment_type')||'travel');
-    const postType=momentType==='stay-request'?'stay':'travel';
+    const fd=new FormData(form),mediaField=form.querySelector('[name=media]'),file=mediaField&&mediaField.files?mediaField.files[0]:null;
+    const caption=String(fd.get('caption')||'').trim();
+    if(!caption&&!file)throw new Error('Write an update or attach a photo/video.');
+    if(caption.length>2000)throw new Error('Community updates must be 2,000 characters or fewer.');
+    let mediaUrl=null,mediaType='text';
+    if(file){
+      if(file.size>50*1024*1024)throw new Error('Media must be 50 MB or smaller.');
+      if(!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(file.type))throw new Error('Use JPEG, PNG, WebP, MP4 or WebM.');
+      const ext=file.type==='image/jpeg'?'jpg':file.type==='image/png'?'png':file.type==='image/webp'?'webp':file.type==='video/webm'?'webm':'mp4';
+      const objectPath=state.user.id+'/'+Date.now()+'.'+ext;
+      const up=await fetch(BASE+'/storage/v1/object/songa-social-media/'+objectPath,{method:'POST',headers:authHeaders({'x-upsert':'false','Content-Type':file.type}),body:file});
+      if(!up.ok)throw new Error('Community media upload failed. Check the Songa social-media bucket and try again.');
+      mediaUrl=BASE+'/storage/v1/object/public/songa-social-media/'+objectPath;
+      mediaType=file.type.startsWith('video/')?'video':'image';
+    }
+    const momentType=String(fd.get('moment_type')||'travel'),postType=momentType==='stay-request'?'stay':'travel';
+    const title=String(fd.get('title')||'').trim()||(file?'A traveller moment':'Community update');
     await rest('songa_social_posts','',{method:'POST',body:{
-      owner_id:state.user.id,title:String(fd.get('title')||'').trim(),caption:String(fd.get('caption')||'').trim(),
-      post_type:postType,moment_type:momentType,destination:String(fd.get('destination')||'').trim()||null,
-      media_type:file.type.startsWith('video/')?'video':'image',media_url:url,status:'published',visibility:'public'
+      owner_id:state.user.id,title:title,caption:caption,post_type:postType,moment_type:momentType,
+      destination:String(fd.get('destination')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'
     }});
-    await loadPosts(true);await loadEngagement();notify('Your moment is now in the Songa feed.');render();
+    await loadPosts(true);await loadEngagement();notify('Your moment is now in the Songa community.');render();
   }
   async function contactHome(id){
     const h=state.homes.find(x=>String(x.id)===String(id));if(!h){notify('This stay is no longer available.',true);return}
@@ -733,25 +764,42 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='host'&&state.user)loadHostHomes();
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
   }
+  function updateSoundButtons(){
+    Array.from(document.querySelectorAll('.sg-sound-toggle')).forEach(b=>{
+      b.textContent=state.soundEnabled?'♫ Sound on':'♫ Tap for sound';
+      b.setAttribute('aria-pressed',String(state.soundEnabled));
+      b.setAttribute('aria-label',state.soundEnabled?'Mute video sound':'Enable video sound');
+    });
+  }
+  function fallBackToMuted(vids){
+    state.soundEnabled=false;
+    try{localStorage.setItem('songa-sound-enabled','false')}catch{}
+    vids.forEach(v=>{v.muted=true});
+    updateSoundButtons();
+  }
   function activateVideos(){
     const vids=Array.from(document.querySelectorAll('.sg-video'));
     if(state.mediaObserver)state.mediaObserver.disconnect();
     if(!vids.length)return;
-    // Start the first clip muted immediately; browsers permit muted autoplay on page load.
     vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;});
-    const first=vids[0];if(first){const firstPlay=first.play();if(firstPlay&&firstPlay.catch)firstPlay.catch(()=>{});}
+    const attemptPlay=v=>{
+      const p=v.play();
+      if(p&&p.catch)p.catch(()=>{if(state.soundEnabled)fallBackToMuted(vids);});
+    };
+    const first=vids[0];if(first)attemptPlay(first);
     if('IntersectionObserver'in window){
       state.mediaObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
           const v=entry.target;
           if(entry.isIntersecting&&entry.intersectionRatio>=.35){
             vids.forEach(other=>{if(other!==v)other.pause()});
-            v.muted=!state.soundEnabled;const p=v.play();if(p&&p.catch)p.catch(()=>{});
+            v.muted=!state.soundEnabled;attemptPlay(v);
           }else v.pause();
         });
       },{threshold:[0,.35,.6]});
       vids.forEach(v=>state.mediaObserver.observe(v));
-    }else{vids.slice(0,1).forEach(v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{});});}
+    }else if(first)attemptPlay(first);
+    updateSoundButtons();
   }
   async function submitAuth(form){
     const fd=new FormData(form),email=String(fd.get('email')||'').trim(),password=String(fd.get('password')||'');
@@ -792,7 +840,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
     if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
-    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
+    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/community')navigate('community',path);else if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
     const kind=action.dataset.action;
     try{
@@ -800,12 +848,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='google-auth')await startGoogleOAuth();
       else if(kind==='toggle-sound'){
         state.soundEnabled=!state.soundEnabled;
-        Array.from(document.querySelectorAll('.sg-video')).forEach(v=>{v.muted=!state.soundEnabled;if(state.soundEnabled)v.volume=1;});
-        Array.from(document.querySelectorAll('.sg-sound-toggle')).forEach(b=>{b.textContent=state.soundEnabled?'◖ Sound on':'◖ Sound off';b.setAttribute('aria-pressed',String(state.soundEnabled));b.setAttribute('aria-label',state.soundEnabled?'Mute video sound':'Enable video sound');});
-        if(state.soundEnabled){
-          const active=Array.from(document.querySelectorAll('.sg-video')).find(v=>{const r=v.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0;});
-          if(active){active.muted=false;const p=active.play();if(p&&p.catch)p.catch(()=>notify('Tap the video again to enable its audio.',true));}
-        }
+        try{localStorage.setItem('songa-sound-enabled',String(state.soundEnabled))}catch{}
+        const vids=Array.from(document.querySelectorAll('.sg-video'));
+        vids.forEach(v=>{v.muted=!state.soundEnabled;if(state.soundEnabled)v.volume=1;});
+        updateSoundButtons();
+        const active=vids.find(v=>{const r=v.getBoundingClientRect();return r.top<window.innerHeight&&r.bottom>0;});
+        if(active&&state.soundEnabled){
+          active.muted=false;
+          const p=active.play();
+          if(p&&p.catch)p.catch(()=>{fallBackToMuted(vids);notify('Your browser blocked automatic sound. Tap the sound control again after the video is visible.',true);});
+        }else if(active){active.pause();active.play().catch(()=>{});}
       }
       else if(kind==='clear-ai'){state.aiQuery='';state.aiAnswer='';state.aiError='';state.aiProvider='';state.aiModel='';render();}
       else if(kind==='profile')navigate('profile','/profile');
@@ -866,7 +918,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
       else if(f.id==='sg-host-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await submitHost(f)}
-      else if(f.id==='sg-post-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await createSocialPost(f);$('#sg-modal').innerHTML=''}
+      else if((f.id==='sg-post-form'||f.id==='sg-community-form')){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await createSocialPost(f);if(f.id==='sg-post-form')$('#sg-modal').innerHTML=''}
       else if(f.id==='sg-wa-start'||f.id==='sg-wa-verify'||f.id==='sg-wa-prefs'){e.preventDefault();await submitWhatsApp(f)}
       else if(f.id==='sg-enquiry-form'){
         e.preventDefault();if(!state.user)throw new Error('Sign in to contact this host.');
@@ -896,7 +948,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }
     if(key.startsWith('post:')){
       const id=key.slice(5),p=state.posts.find(x=>String(x.id)===id);
-      return p?{title:p.title,url:p.media_url,media_type:p.media_type,post_type:p.post_type}:null;
+      return p?{title:p.title,url:p.media_url,caption:p.caption,media_type:p.media_type,post_type:p.post_type}:null;
+    }
+    if(key.startsWith('home:')){
+      const id=key.slice(5),h=state.homes.find(x=>String(x.id)===id),url=h&&mediaForHome(h);
+      return h?{title:h.title||'SongaHomes stay',url:url||null,caption:[h.title,h.city,h.description].filter(Boolean).join(' · '),media_type:url?mediaType(url):'text',post_type:'stay'}:null;
     }
     if(key.startsWith('flight:')){
       const id=key.slice(7),f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===id);
@@ -934,13 +990,15 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function repostMedia(key){
     if(!state.user){loginModal();notify('Sign in to repost a moment.');return}
-    const source=mediaSourceForKey(key);if(!source)throw new Error('Reposts are available for traveller videos and posts.');
-    const mediaUrl=new URL(source.url,location.origin).href;
-    await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:'Reposted by '+accountName()+'.',post_type:source.post_type||'travel',moment_type:'repost',media_type:source.media_type||'video',media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
+    const source=mediaSourceForKey(key);if(!source)throw new Error('This moment is not available to repost.');
+    const textOnly=source.media_type==='text'||!source.url;
+    const mediaUrl=textOnly?null:new URL(source.url,location.origin).href;
+    const caption=textOnly?'Reposted by '+accountName()+': '+String(source.caption||source.title||'Travel update'):'Reposted by '+accountName()+'.';
+    await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:caption.slice(0,2000),post_type:source.post_type||'travel',moment_type:'repost',media_type:textOnly?'text':(source.media_type||'video'),media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
     await rest('songa_social_reposts','on_conflict=media_key,user_id',{method:'POST',body:{media_key:key,user_id:state.user.id},prefer:'resolution=ignore-duplicates,return=minimal'});
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
+  function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
   async function init(){
     if(!app)return;
     app.innerHTML='<div class="sg-boot"><b>Songa<span>.</span></b><i>Getting your feed ready…</i></div>';

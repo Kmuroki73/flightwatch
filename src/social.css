@@ -164,3 +164,103 @@
 @media(prefers-reduced-motion:reduce){
   .sg-discovery-item{transition:none}
 }
+
+
+/* SONGA 5.1 — full-width, uncropped media and community-first publishing. */
+.sg-app{width:100%;overflow-x:hidden}
+#sg-main{width:100%;max-width:none;margin:0}
+.sg-feed{display:flex;flex-direction:column;align-items:stretch;gap:26px;width:100%;max-width:none;margin:0;padding:10px 0 44px;scroll-snap-type:none}
+.sg-feed .sg-card,.sg-detail .sg-card,.sg-card{
+ display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:none;
+ height:auto;min-height:0;max-height:none;aspect-ratio:auto;flex:none;margin:0;
+ overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none
+}
+.sg-stage{
+ position:relative;inset:auto;display:grid;place-items:center;width:100%;
+ height:min(78svh,900px);min-height:280px;max-height:900px;overflow:hidden;
+ border-radius:0;background:#020407
+}
+.sg-video{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;background:#020407}
+.sg-image{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;background:#020407}
+.sg-source-pill{top:14px;left:clamp(12px,2vw,28px);z-index:6}
+.sg-sound-toggle{position:absolute;z-index:9;top:12px;right:clamp(12px,2vw,28px);border:1px solid #ffffff55;border-radius:999px;padding:10px 14px;background:rgba(4,10,17,.84);color:#fff;font-size:11px;font-weight:900;backdrop-filter:blur(14px)}
+.sg-overlay,.sg-feed .sg-overlay{
+ position:static;inset:auto;z-index:auto;max-height:none;overflow:visible;
+ padding:14px clamp(14px,3vw,40px) 10px;background:transparent;border:0;backdrop-filter:none
+}
+.sg-overlay h3{font-size:clamp(18px,2vw,25px);margin:4px 0 7px}
+.sg-overlay p{font-size:12px;line-height:1.6;margin:4px 0 8px}
+.sg-overlay-top{margin-bottom:7px}
+.sg-actions{margin-top:12px}
+.sg-action-rail,.sg-post-actions{
+ position:static;inset:auto;transform:none;display:flex;flex-direction:row;align-items:center;
+ justify-content:flex-start;flex-wrap:wrap;gap:8px;padding:8px clamp(14px,3vw,40px) 18px;
+ border-radius:0;background:transparent;backdrop-filter:none;border-top:1px solid rgba(255,255,255,.08)
+}
+.sg-action-rail button,.sg-post-actions button{
+ display:inline-flex;flex-direction:row;align-items:center;justify-items:initial;gap:6px;min-width:0;
+ padding:6px 9px;border:1px solid rgba(255,255,255,.10);border-radius:999px;
+ background:rgba(255,255,255,.035);color:#cbd5df;text-shadow:none;font-size:10px
+}
+.sg-action-rail button i,.sg-post-actions button i{width:25px;height:25px;border:0;background:transparent;font-size:15px}
+.sg-action-rail button svg,.sg-post-actions button svg{width:17px;height:17px}
+.sg-action-rail button b,.sg-post-actions button b{font-size:9px}
+.sg-action-rail button span,.sg-post-actions button span{font-size:9px;font-weight:800}
+.sg-action-rail button:hover,.sg-post-actions button:hover{background:rgba(244,123,32,.12);border-color:rgba(244,123,32,.35)}
+.sg-action-rail button[aria-pressed="true"]{color:#ff8490;border-color:rgba(255,110,121,.4)}
+.sg-card-caption{padding-top:14px;padding-bottom:12px}
+.sg-text-stage{
+ display:flex;flex-direction:column;justify-content:center;gap:14px;width:100%;min-height:230px;
+ padding:72px clamp(24px,6vw,76px) 38px;
+ background:radial-gradient(ellipse at 85% 15%,rgba(244,123,32,.13),transparent 42%),linear-gradient(135deg,#111d2a,#080e16);
+ border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)
+}
+.sg-text-stage>span,.sg-community-composer>div>span,.sg-profile-posts-head>span{
+ color:#f3a870;font:500 10px 'DM Mono',monospace;letter-spacing:1.5px
+}
+.sg-text-stage p{max-width:1000px;margin:0;color:#fff;font:600 clamp(22px,3.4vw,42px)/1.2 var(--display);white-space:pre-wrap;overflow-wrap:anywhere}
+.sg-community-composer{
+ width:100%;margin:8px 0 20px;padding:22px clamp(14px,3vw,40px);
+ border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);
+ background:linear-gradient(110deg,rgba(15,25,37,.94),rgba(8,14,22,.88))
+}
+.sg-community-composer h2{margin:5px 0 14px;font:700 clamp(18px,2.2vw,25px) var(--display)}
+.sg-community-form{display:grid;gap:12px;max-width:1000px}
+.sg-community-form textarea{
+ width:100%;min-height:90px;resize:vertical;padding:16px 18px;border:1px solid rgba(255,255,255,.10);
+ border-radius:14px;background:rgba(3,9,15,.75);color:#fff;font:500 14px/1.6 var(--sans);outline:none
+}
+.sg-community-form textarea:focus{border-color:rgba(244,123,32,.55)}
+.sg-community-form-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sg-community-form-tools select,.sg-attach-label{
+ min-height:38px;padding:8px 12px;border:1px solid rgba(255,255,255,.10);border-radius:999px;
+ background:#101a26;color:#dce4ec;font-size:10px;font-weight:800
+}
+.sg-attach-label{display:flex;align-items:center;cursor:pointer}
+.sg-attach-label input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.sg-community-form .sg-primary{margin-left:auto}
+.sg-community-form small,.sg-community-signin p{color:#8999a9;font-size:10px}
+.sg-community-signin{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sg-community-signin p{margin:0}
+.sg-profile-posts{display:grid;gap:16px;max-width:none;padding:0 0 30px}
+.sg-profile-posts-head{padding:8px clamp(14px,3vw,40px)}
+.sg-profile-posts-head h2{margin:6px 0;font:700 22px var(--display)}
+@media(max-width:760px){
+ .sg-feed{gap:16px;padding:0 0 30px}
+ .sg-stage{height:min(72svh,760px);min-height:240px;border-radius:0}
+ .sg-overlay,.sg-feed .sg-overlay{padding:12px 14px 8px}
+ .sg-action-rail,.sg-post-actions{gap:5px;padding:7px 12px 14px;overflow-x:auto;flex-wrap:nowrap}
+ .sg-action-rail button,.sg-post-actions button{flex:none;padding:5px 8px}
+ .sg-action-rail button span,.sg-post-actions button span{font-size:8px}
+ .sg-action-rail button i,.sg-post-actions button i{width:21px;height:21px}
+ .sg-community-composer{margin:8px 0 12px;padding:16px 12px}
+ .sg-community-form-tools{gap:7px}
+ .sg-community-form .sg-primary{margin-left:0}
+ .sg-community-signin{align-items:flex-start}
+ .sg-bottom-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+ .sg-bottom-nav button{min-width:0;font-size:7px}
+ .sg-bottom-nav .sg-post-tab i{width:34px;height:34px;font-size:22px}
+ .sg-text-stage{min-height:200px;padding:66px 18px 28px}
+}
+.sg-profile-posts .sg-card{width:100%}
+/* sg-full-width and sg-post-actions are release-check anchors for the active media layout. */
