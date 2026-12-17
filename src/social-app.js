@@ -223,7 +223,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function loadPosts(force){
     if(state.postsLoaded&&!force)return;state.postsLoaded=true;
     if(!READY)return;
-    try{state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80')}
+    try{state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,location_label,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80')}
     catch{state.posts=[]}
   }
   async function loadEngagement(){
@@ -360,11 +360,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const textOnly=p.media_type==='text'||!p.media_url;
     const media=textOnly?'<div class="sg-text-stage sg-full-width"><span>SONGA COMMUNITY</span><p>'+esc(p.caption||'')+'</p></div>':
       '<div class="sg-stage sg-full-width">'+player(p.media_url,i<3)+'</div>';
-    return '<article class="sg-card sg-post-card">'+media+'<span class="sg-source-pill">'+momentLabel+'</span>'+
-      '<div class="sg-overlay sg-card-caption"><div class="sg-overlay-top"><span class="sg-creator">'+esc(p.owner_id===state.user?.id?accountName():'SONGA COMMUNITY')+'</span><span>'+esc(textOnly?'TEXT UPDATE':p.media_type||'media')+'</span></div>'+
+    return '<article class="sg-card sg-post-card">'+media+'<span class="sg-source-pill">'+momentLabel+'</span>'+ 
+      '<div class="sg-overlay sg-card-caption"><div class="sg-overlay-top"><span class="sg-creator">'+esc(p.owner_id===state.user?.id?accountName():'SONGA COMMUNITY')+'</span><span>'+esc(textOnly?'TEXT UPDATE':p.media_type||'media')+'</span></div>'+ 
       '<h3>'+esc(p.title||'A traveller moment')+'</h3>'+
       (textOnly?'':'<p>'+esc(p.caption||'Shared with the Songa community.')+'</p>')+
-      (p.destination?'<p class="sg-review-summary">DESTINATION · '+esc(p.destination)+'</p>':'')+
+      (p.destination?'<p class="sg-review-summary">DESTINATION · '+esc(p.destination)+'</p>':'')+(p.location_label?'<p class="sg-post-location-label">⌖ '+esc(p.location_label)+'</p>':'')+
       (p.property_id?'<a href="/homes" data-route="/homes">Explore stays ↗</a>':'')+'</div>'+engagementRail(key)+'</article>';
   }
   function feedItems(page){
@@ -438,7 +438,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function communityComposer(){
     const prompt=state.user?
       '<form id="sg-community-form" class="sg-community-form"><input type="hidden" name="title" value="Community update">'+
-      '<textarea name="caption" required maxlength="2000" placeholder="Share a travel update, ask for help, or tell us what happened…"></textarea>'+
+      '<textarea name="caption" maxlength="2000" placeholder="What’s happening on your journey?"></textarea>'+
+      '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Use my location</button></div>'+ 
       '<div class="sg-community-form-tools"><select name="moment_type" aria-label="Post category"><option value="travel">Travel update</option><option value="flight-help">Flight help</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story</option></select>'+
       '<label class="sg-attach-label">＋ Photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
       '<button class="sg-primary" type="submit">Post to community</button></div><small>Text updates are welcome. A photo or video is optional.</small></form>':
@@ -515,7 +516,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function shell(){
     const tabs=[['live','Live','/'],['community','Community','/community'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['homes','Homes','/homes'],['host','Host','/host']];
     const mobileTabs=[['live','Live','/'],['flights','Flights','/flights'],['community','Community','/community'],['homes','Homes','/homes'],['host','Host','/host']];
-    return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark">S</span><b>songa<span>.</span></b></a>'+
+    return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
       '<div class="sg-header-user">'+(state.user?'<button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post a Moment</button></div>'+
@@ -532,16 +533,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const meta=state.user.user_metadata||{};
     return '<section class="sg-host-welcome"><div><span class="sg-host-kicker">HOST STUDIO</span><h1>Welcome, '+esc(accountName())+'.</h1><p>Add a property in a few quick steps. You can add more later.</p></div><span class="sg-host-status">HOST ACCOUNT</span></section>'+
       '<section class="sg-host-layout"><div class="sg-panel"><div class="sg-panel-head"><span>NEW LISTING · QUICK FORM</span><h2>List your stay</h2><p>Only the essentials are required. Add extra details whenever you like.</p></div>'+
-      '<form id="sg-host-form" class="sg-form"><div class="sg-form-grid"><label>Your name<input name="host_name" required minlength="2" value="'+esc(meta.songa_host_name||accountName())+'" placeholder="Host name"></label><label>Phone / WhatsApp<input name="host_phone" type="tel" required minlength="7" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254…"></label></div>'+
-      '<label>Property name<input name="title" required minlength="4" maxlength="120" placeholder="Nashipai Mara · River View Villa"></label><label>Short description<textarea name="description" required minlength="20" maxlength="5000" placeholder="What makes this stay special?"></textarea></label>'+
-      '<div class="sg-form-grid"><label>Town / area<input name="city" required placeholder="Maasai Mara"></label><label>Nightly price (KES)<input name="nightly_rate" type="number" min="1" required placeholder="Price"></label></div>'+
-      '<label>Cover photos / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple required></label><small class="sg-upload-note">Up to 8 files. Photos max 8 MB; videos max 50 MB each.</small>'+
-      '<details class="sg-host-optional"><summary>Optional details · location, amenities and capacity</summary><div class="sg-form-grid"><label>Country<input name="country" value="Kenya"></label><label>County<input name="county" placeholder="Narok"></label></div>'+
-      '<div class="sg-form-grid"><label>Neighbourhood<input name="neighborhood"></label><label>Property type<select name="property_type"><option>Holiday home</option><option>Safari camp</option><option>Villa</option><option>Apartment</option><option>Guest house</option><option>Hotel</option></select></label></div>'+
+      '<form id="sg-host-form" class="sg-form sg-host-quick"><div class="sg-form-grid"><label>Your name<input name="host_name" required minlength="2" value="'+esc(meta.songa_host_name||accountName())+'" placeholder="Host name"></label><label>Phone / WhatsApp<input name="host_phone" type="tel" required minlength="7" value="'+esc(meta.songa_host_phone||'')+'" placeholder="+254…"></label></div>'+
+      '<label>Property name<input name="title" required minlength="4" maxlength="120" placeholder="Name your stay"></label>'+
+      '<div class="sg-form-grid"><label>Town / area<input name="city" required placeholder="e.g. Diani, Syokimau"></label><label>Nightly price (KES)<input name="nightly_rate" type="number" min="1" placeholder="Optional for now"></label></div>'+
+      '<label class="sg-host-media-pick">Add photos or a video <span>(optional — you can do this later)</span><input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple></label>'+
+      '<details class="sg-host-optional"><summary>Add more details (optional)</summary><label>Short description<textarea name="description" maxlength="5000" placeholder="What makes this stay special?"></textarea></label><div class="sg-form-grid"><label>Country<input name="country" value="Kenya"></label><label>County<input name="county" placeholder="County"></label></div>'+
+      '<div class="sg-form-grid"><label>Neighbourhood<input name="neighborhood" placeholder="Area / estate"></label><label>Property type<select name="property_type"><option>Holiday home</option><option>Safari camp</option><option>Villa</option><option>Apartment</option><option>Guest house</option><option>Hotel</option></select></label></div>'+
       '<div class="sg-form-grid"><label>Bedrooms<input name="bedrooms" type="number" min="0" max="100" value="1"></label><label>Bathrooms<input name="bathrooms" type="number" min="0" max="100" value="1"></label></div>'+
-      '<div class="sg-form-grid"><label>Max guests<input name="max_guests" type="number" min="1" max="50" value="2"></label><label>Amenities<input name="amenities" placeholder="Wi-Fi, pool, breakfast"></label></div>'+
-      '<label>Address / directions<input name="address" maxlength="240"></label><label>Host type<select name="host_type"><option value="individual">Individual host</option><option value="professional">Business / property manager</option></select></label></details>'+
-      '<button class="sg-primary" type="submit">Submit listing for review ↗</button><p id="sg-host-msg" class="sg-form-message" aria-live="polite"></p></form></div>'+
+      '<div class="sg-form-grid"><label>Max guests<input name="max_guests" type="number" min="1" max="50" value="2"></label><label>Amenities<input name="amenities" placeholder="Pool, breakfast…"></label></div>'+
+      '<label>Address / directions<input name="address" maxlength="240" placeholder="Optional"></label><label>Host type<select name="host_type"><option value="individual">Individual host</option><option value="professional">Business / property manager</option></select></label></details>'+
+      '<button class="sg-primary" type="submit">Create my listing ↗</button><p id="sg-host-msg" class="sg-form-message" aria-live="polite"></p></form></div>'+
       '<div class="sg-panel sg-host-listings"><div class="sg-panel-head"><span>YOUR HOST DASHBOARD</span><h2>Your properties</h2></div><div id="sg-host-list">'+(state.hostHomes.length?state.hostHomes.map(hostMini).join(''):'<p class="sg-muted">Your properties will appear here.</p>')+'</div>'+(state.hostHomesError?'<p class="sg-form-message">'+esc(state.hostHomesError)+'</p>':'')+
       '<div class="sg-host-inbox"><div class="sg-panel-head"><span>GUEST MESSAGES</span><h2>Enquiries inbox</h2></div>'+(state.hostEnquiries.length?state.hostEnquiries.map(enq=>'<article class="sg-host-enquiry"><b>'+esc(enq.sender_name)+'</b><small>'+esc(state.hostHomes.find(h=>h.id===enq.property_id)?.title||'Your property')+' · '+esc(when(enq.created_at))+'</small><p>'+esc(enq.message)+'</p><a href="mailto:'+encodeURIComponent(enq.sender_email)+'">'+esc(enq.sender_email)+'</a>'+(enq.sender_phone?'<span> · '+esc(enq.sender_phone)+'</span>':'')+'<label>Status <select data-enquiry-status="'+esc(enq.id)+'"><option value="new"'+(enq.status==='new'?' selected':'')+'>New</option><option value="contacted"'+(enq.status==='contacted'?' selected':'')+'>Contacted</option><option value="qualified"'+(enq.status==='qualified'?' selected':'')+'>Qualified</option><option value="closed"'+(enq.status==='closed'?' selected':'')+'>Closed</option></select></label></article>').join(''):'<p class="sg-muted">Guest enquiries will appear here.</p>')+'</div>'+
       (state.isHomesAdmin?'<div class="sg-host-inbox"><div class="sg-panel-head"><span>SONGA HOMES MODERATION</span><h2>Pending approvals ('+state.pendingHomes.length+')</h2></div>'+(state.pendingHomes.length?state.pendingHomes.map(h=>'<article class="sg-host-enquiry"><b>'+esc(h.title)+'</b><small>'+esc(h.host_display_name||'Host')+' · '+esc([h.city,h.country].filter(Boolean).join(', '))+'</small><button type="button" data-action="approve-home" data-id="'+esc(h.id)+'">Approve & publish</button></article>').join(''):'<p class="sg-muted">No properties awaiting review.</p>')+'</div>':'')+'</div></section>';
@@ -744,7 +745,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function updateHostHome(form){
     if(!state.user)throw new Error('Sign in to manage your listings.');
     const h=state.hostHomes.find(x=>String(x.id)===String(form.dataset.id));if(!h)throw new Error('This property is not in your host account.');
-    const fd=new FormData(form),files=form.querySelector('[name=media]').files;
+    const fd=new FormData(form),mediaField=form.querySelector('[name=media]'),files=mediaField&&mediaField.files?mediaField.files:[];
     const title=String(fd.get('title')||'').trim(),description=String(fd.get('description')||'').trim();
     if(title.length<4||description.length<20)throw new Error('Enter a property name and a description of at least 20 characters.');
     const payload={title,description,country:String(fd.get('country')||''),county:String(fd.get('county')||'').trim()||null,city:String(fd.get('city')||''),neighborhood:String(fd.get('neighborhood')||'').trim()||null,address:String(fd.get('address')||''),property_type:String(fd.get('property_type')||'Holiday home'),contact_phone:String(fd.get('contact_phone')||''),bedrooms:Number(fd.get('bedrooms')||0),bathrooms:Number(fd.get('bathrooms')||0),nightly_rate:Number(fd.get('nightly_rate')),currency:String(fd.get('currency')||'KES'),rental_period:String(fd.get('rental_period')||'night'),max_guests:Number(fd.get('max_guests')||2),amenities:String(fd.get('amenities')||'').split(',').map(x=>x.trim()).filter(Boolean),status:'pending_review'};
@@ -762,14 +763,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const profileResponse=await fetch(BASE+'/auth/v1/user',{method:'PUT',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token,'Content-Type':'application/json'},body:JSON.stringify({data:profileMeta})});
     const profileData=await profileResponse.json().catch(()=>null);if(!profileResponse.ok)throw new Error(profileData?.msg||profileData?.message||'Host details could not be saved.');
     state.user=profileData;
-    if(!files||!files.length)throw new Error('Add at least one property photo or video.');
     if(files.length>8)throw new Error('Choose up to 8 photos or videos for each property.');
     const hostMeta=state.user.user_metadata||{};
     const title=String(fd.get('title')||'').trim(),description=String(fd.get('description')||'').trim(),city=String(fd.get('city')||'').trim(),country=String(fd.get('country')||'Kenya').trim();
-    const rate=Number(fd.get('nightly_rate'));if(title.length<4||description.length<20||!city||!Number.isFinite(rate)||rate<=0)throw new Error('Complete the property details and price.');
+    const rateRaw=String(fd.get('nightly_rate')||'').trim(),rate=rateRaw?Number(rateRaw):null;if(title.length<4||!city||(rateRaw&&(!Number.isFinite(rate)||rate<=0)))throw new Error('Enter a property name and town.');
     const meta=state.user.user_metadata||{};
     const row=await rest('songa_homes','',{method:'POST',body:{
-      owner_id:state.user.id,title:title,description:description,city:city,country:country,address:String(fd.get('address')||'').trim(),
+      owner_id:state.user.id,title:title,description:description||'Contact the host for more details about this stay.',city:city,country:country,address:String(fd.get('address')||'').trim(),
       county:String(fd.get('county')||'').trim()||null,neighborhood:String(fd.get('neighborhood')||'').trim()||null,
       property_type:String(fd.get('property_type')||'Holiday home'),currency:String(fd.get('currency')||'KES'),nightly_rate:rate,
       bedrooms:Number(fd.get('bedrooms')||0),bathrooms:Number(fd.get('bathrooms')||0),max_guests:Number(fd.get('max_guests')||2),
@@ -780,14 +780,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       slug:(title+'-'+city).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,6)
     }});
     if(!row[0]||!row[0].id)throw new Error('Property record was not created.');
-    try{await uploadHomeMedia(row[0].id,files);}catch(uploadError){await rest('songa_homes','id=eq.'+encodeURIComponent(row[0].id),{method:'DELETE',prefer:'return=minimal'}).catch(()=>{});throw uploadError;}await loadHostHomes();
+    try{if(files.length)await uploadHomeMedia(row[0].id,files);}catch(uploadError){await rest('songa_homes','id=eq.'+encodeURIComponent(row[0].id),{method:'DELETE',prefer:'return=minimal'}).catch(()=>{});throw uploadError;}await loadHostHomes();
     notify('Your property has been submitted for review.');render();
   }
   async function createSocialPost(form){
     if(!state.user)throw new Error('Sign in to post.');
     const fd=new FormData(form),mediaField=form.querySelector('[name=media]'),file=mediaField&&mediaField.files?mediaField.files[0]:null;
     const caption=String(fd.get('caption')||'').trim();
-    if(!caption&&!file)throw new Error('Write an update or attach a photo/video.');
+    if(!caption&&!file)throw new Error('Write something or attach a photo/video.');
     if(caption.length>2000)throw new Error('Community updates must be 2,000 characters or fewer.');
     let mediaUrl=null,mediaType='text';
     if(file){
@@ -804,7 +804,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const title=String(fd.get('title')||'').trim()||(file?'A traveller moment':'Community update');
     await rest('songa_social_posts','',{method:'POST',body:{
       owner_id:state.user.id,title:title,caption:caption,post_type:postType,moment_type:momentType,
-      destination:String(fd.get('destination')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'
+      destination:String(fd.get('destination')||'').trim()||null,location_label:String(fd.get('location_label')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'
     }});
     await loadPosts(true);await loadEngagement();notify('Your moment is now in the Songa community.');render();
   }
