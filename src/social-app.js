@@ -639,7 +639,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       announcementMarkup()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main">'+pageContent()+'</main>'+
-      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
+      '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
       mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
       '<div id="sg-flight-results">'+flightSearchOverlay()+'</div><div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
@@ -932,8 +932,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     let inserted;
     try{inserted=await rest('songa_social_posts','',{method:'POST',body:postBody});}
     catch(error){
-      if(/location_label|column .* does not exist|42703/i.test(error.message||'')){
-        const {location_label,...compatibleBody}=postBody;
+      if(/column .* does not exist|42703/i.test(error.message||'')){
+        // Keep older Songa schemas usable while optional Jetlag metadata migrations are applied.
+        const compatibleBody={owner_id:state.user.id,title,caption,post_type:postType,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
         inserted=await rest('songa_social_posts','',{method:'POST',body:compatibleBody});
       }else throw error;
     }
