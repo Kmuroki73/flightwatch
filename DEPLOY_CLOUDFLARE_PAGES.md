@@ -32,7 +32,7 @@ The project includes `wrangler.toml` and `dist/_routes.json`. Keep the `function
 Set these in Cloudflare Pages → Settings → Environment variables for Preview and Production as appropriate:
 
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY` (or publishable key)
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (recommended) or `VITE_SUPABASE_ANON_KEY` (legacy anon key)
 - `VITE_FLIGHT_SEARCH_FUNCTION` (optional; defaults to `flight-search`)
 - `VITE_SONGA_AI_FUNCTION` (optional; defaults to `songa-ai-assistant`)
 - `VITE_WHATSAPP_LINK_FUNCTION` (optional; defaults to `whatsapp-link`)
@@ -48,14 +48,14 @@ Set these in Cloudflare Pages → Settings → Environment variables for Preview
 
 The optional GA4 consent banner controls analytics only. It is not a certified advertising CMP. Keep AdSense disabled (`VITE_ADSENSE_CMP_READY=false`) until an appropriate CMP for the EEA/UK and other target markets is installed and verified.
 
-Only the Supabase anon/publishable key is browser-safe. Do not add the Supabase service-role key, AeroAPI, Groq, Gemini, Twilio, PayPal or affiliate private credentials to build variables exposed to the browser.
+Only the Supabase publishable/anon key is browser-safe. If using the modern `sb_publishable_...` key, send it in the `apikey` header only; the app now handles this automatically. Never put `sb_secret_...` in a `VITE_*` variable. Do not add the Supabase service-role key, AeroAPI, Groq, Gemini, Twilio, PayPal or affiliate private credentials to build variables exposed to the browser.
 
 ## 4. Runtime variables for Cloudflare Pages Functions
 
 Set these separately in Pages → Settings → Functions / Environment variables:
 
 - `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
+- `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY` for legacy keys)
 
 They are used only by the dynamic property SEO and sitemap functions to read publicly published and available listing fields through Supabase's anon role and RLS. Do not use a service-role key here.
 
