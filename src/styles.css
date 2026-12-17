@@ -885,3 +885,65 @@ body{background:#080d16}
  .songa-v4-media-info h3{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.songa-v4-nav a,.songa-v4-search button{transition:none}}
+
+
+
+/* Songa 4.0 shared treatment for the rest of the product, not only the feed. */
+.songa-v4-main .page-shell{width:min(1220px,calc(100% - 40px));max-width:none;margin:0 auto;padding:34px 0 60px;color:#f1f5f9}
+.songa-v4-main .page-shell.dark-page,.songa-v4-main .page-shell.account-page,.songa-v4-main .homes-detail-shell{background:transparent}
+.songa-v4-main .page-title{margin:0 0 24px}
+.songa-v4-main .page-title h1,.songa-v4-main .detail-heading h1{color:#f5f7fa;font:700 clamp(32px,4.5vw,58px)/.98 'Space Grotesk',sans-serif;letter-spacing:-.065em}
+.songa-v4-main .page-title h1 em{color:#ff9a4a}
+.songa-v4-main .page-title p,.songa-v4-main .detail-heading p{color:#9eacbd;font-size:11px;line-height:1.7}
+.songa-v4-main .eyebrow,.songa-v4-main .page-title .eyebrow{color:#f3a36a}
+.songa-v4-main .account-card,.songa-v4-main .panel-form,.songa-v4-main .panel-card,.songa-v4-main .host-listings,.songa-v4-main .enquiry-card,.songa-v4-main .property-main-info,.songa-v4-main .watch-row,.songa-v4-main .calendar-list article,.songa-v4-main .empty-state,.songa-v4-main .journey-workspace,.songa-v4-main .journey-panel{border:1px solid rgba(255,255,255,.09);border-radius:19px;background:rgba(13,25,39,.88);color:#eff3f7;box-shadow:0 16px 45px rgba(0,0,0,.18)}
+.songa-v4-main .account-card,.songa-v4-main .panel-form,.songa-v4-main .panel-card,.songa-v4-main .host-listings,.songa-v4-main .enquiry-card,.songa-v4-main .property-main-info{padding:22px}
+.songa-v4-main .account-card small,.songa-v4-main .account-card label,.songa-v4-main .panel-form label,.songa-v4-main .enquiry-card label,.songa-v4-main .interest-fieldset legend{color:#aab8c8}
+.songa-v4-main .account-card b,.songa-v4-main .host-listing-row b,.songa-v4-main .property-main-info h2,.songa-v4-main .property-main-info h3{color:#f5f7fa}
+.songa-v4-main input:not([type=checkbox]):not([type=radio]),.songa-v4-main select,.songa-v4-main textarea{background:#081422!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:11px!important;color:#eef3f8!important;box-shadow:none!important}
+.songa-v4-main input::placeholder,.songa-v4-main textarea::placeholder{color:#71849a}
+.songa-v4-main .interest-option,.songa-v4-main .form-help,.songa-v4-main .data-note,.songa-v4-main .empty-state p,.songa-v4-main .host-listing-row small{color:#92a1b2}
+.songa-v4-main .interest-fieldset{border-color:rgba(255,255,255,.1);border-radius:13px}
+.songa-v4-main .btn.btn-primary,.songa-v4-main button.btn-primary{background:#f47b20;border-color:#f47b20;color:#121923;font-weight:900}
+.songa-v4-main .btn.btn-outline,.songa-v4-main button.btn-outline{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.15);color:#e8eef5}
+.songa-v4-main .flight-card,.songa-v4-main .watch-row .flight-card,.songa-v4-main .journey-flight-card{border:1px solid rgba(255,255,255,.09);border-radius:15px;background:#0d1a28;color:#eef3f8}
+.songa-v4-main .flight-card h3,.songa-v4-main .flight-card h4,.songa-v4-main .flight-card strong{color:#f4f7fa}
+.songa-v4-main .flight-card small,.songa-v4-main .flight-card p{color:#91a1b3}
+.songa-v4-main .section-actions{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 18px}
+.songa-v4-main .calendar-list,.songa-v4-main .flight-results{gap:13px}
+.songa-v4-main .property-gallery{display:grid;grid-template-columns:1.6fr 1fr 1fr;grid-template-rows:220px 220px;gap:8px;overflow:hidden;border-radius:20px;margin:18px 0}
+.songa-v4-main .property-gallery img{width:100%;height:100%;object-fit:cover;min-width:0;background:#101e2b}
+.songa-v4-main .property-gallery img:first-child{grid-row:span 2}
+.songa-v4-main .gallery-placeholder{grid-column:1/-1;display:grid;place-items:center;min-height:360px;border-radius:18px;background:radial-gradient(ellipse at 70% 20%,rgba(244,123,32,.18),transparent 42%),linear-gradient(135deg,#183147,#081421);color:#e6ad80;font:700 12px 'DM Mono',monospace;letter-spacing:.14em}
+.songa-v4-main .detail-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;padding-top:10px}
+.songa-v4-main .property-detail-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.7fr);gap:17px;align-items:start}
+.songa-v4-main .property-main-info{line-height:1.75}
+.songa-v4-main .property-main-info h2,.songa-v4-main .property-main-info h3{font:700 22px 'Space Grotesk',sans-serif}
+.songa-v4-main .property-description{color:#aab7c5;font-size:11px}
+.songa-v4-main .amenities-list{display:flex;flex-wrap:wrap;gap:7px}
+.songa-v4-main .amenities-list span{padding:8px 10px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(255,255,255,.035);color:#cad4de;font-size:8px}
+.songa-v4-main .enquiry-card{position:sticky;top:90px}
+.songa-v4-main .enquiry-card strong{color:#ffd0a4;font:800 28px 'Space Grotesk',sans-serif}
+.songa-v4-main .enquiry-card small,.songa-v4-main .price-kicker{color:#9aabba}
+.songa-v4-main .host-summary{border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)}
+.songa-v4-main .back-link,.songa-v4-main .text-link,.songa-v4-main .text-button{color:#ffad76}
+.songa-v4-main .songa-v4-property-reviews{margin-top:20px;padding:20px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:rgba(255,255,255,.025)}
+.songa-v4-main .songa-v4-property-reviews h2{margin:7px 0;color:#f5f7fa;font:700 22px 'Space Grotesk',sans-serif}
+.songa-v4-main .songa-v4-property-reviews p{margin:0;color:#9cabbc;font-size:10px;line-height:1.7}
+.songa-v4-affiliate-note{display:block;margin-top:8px;color:#93a2b3;font-size:8px;line-height:1.5}
+.songa-v4-video{display:block}
+.songa-v4-media-card .songa-video-status{position:absolute;z-index:3;left:12px;bottom:10px;max-width:85%;padding:5px 8px;border-radius:8px;background:rgba(5,12,20,.75);color:#ffd0a4;font-size:8px;pointer-events:none}
+.songa-v4-media-card:not(.is-video-error) .songa-video-status{opacity:0;transition:opacity .25s}
+.songa-v4-media-card.is-video-error .songa-video-status{opacity:1}
+@media(max-width:760px){
+ .songa-v4-main .page-shell{width:calc(100% - 20px);padding:22px 0 34px}
+ .songa-v4-main .page-title{margin-bottom:17px}
+ .songa-v4-main .account-card,.songa-v4-main .panel-form,.songa-v4-main .panel-card,.songa-v4-main .host-listings,.songa-v4-main .enquiry-card,.songa-v4-main .property-main-info{padding:15px}
+ .songa-v4-main .property-gallery{grid-template-columns:1fr 1fr;grid-template-rows:minmax(300px,58svh) 100px;gap:6px}
+ .songa-v4-main .property-gallery img:first-child{grid-column:1/-1;grid-row:auto}
+ .songa-v4-main .property-detail-layout{grid-template-columns:1fr}
+ .songa-v4-main .enquiry-card{position:relative;top:auto}
+ .songa-v4-main .detail-heading{align-items:flex-start;display:grid}
+ .songa-v4-main .gallery-placeholder{min-height:260px}
+ .songa-v4-main .songa-v4-property-reviews{padding:15px}
+}
