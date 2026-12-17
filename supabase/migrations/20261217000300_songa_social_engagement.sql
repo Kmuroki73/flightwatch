@@ -20,15 +20,17 @@ create index if not exists songa_social_likes_media_idx
   on public.songa_social_likes(media_key);
 alter table public.songa_social_likes enable row level security;
 drop policy if exists songa_social_likes_read_counts on public.songa_social_likes;
-create policy songa_social_likes_read_counts on public.songa_social_likes
-  for select to anon, authenticated using (true);
+drop policy if exists songa_social_likes_read_own on public.songa_social_likes;
+create policy songa_social_likes_read_own on public.songa_social_likes
+  for select to authenticated using (auth.uid() = user_id);
 drop policy if exists songa_social_likes_insert_own on public.songa_social_likes;
 create policy songa_social_likes_insert_own on public.songa_social_likes
   for insert to authenticated with check (auth.uid() = user_id);
 drop policy if exists songa_social_likes_delete_own on public.songa_social_likes;
 create policy songa_social_likes_delete_own on public.songa_social_likes
   for delete to authenticated using (auth.uid() = user_id);
-grant select (media_key) on public.songa_social_likes to anon, authenticated;
+revoke all on public.songa_social_likes from anon, authenticated;
+grant select on public.songa_social_likes to authenticated;
 grant insert (media_key, user_id) on public.songa_social_likes to authenticated;
 grant delete on public.songa_social_likes to authenticated;
 
@@ -83,8 +85,11 @@ grant select (media_key) on public.songa_social_reposts to anon, authenticated;
 grant insert (media_key, user_id) on public.songa_social_reposts to authenticated;
 grant delete on public.songa_social_reposts to authenticated;
 
+-- This view intentionally returns only aggregate counts and runs with the
+-- view owner's table privileges so public visitors can see global totals.
+-- The underlying likes/reposts tables do not expose user ids to anon clients.
 create or replace view public.songa_social_engagement_counts
-with (security_invoker = true)
+with (security_barrier = true)
 as
 with all_keys as (
   select media_key from public.songa_social_likes
