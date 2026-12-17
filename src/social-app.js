@@ -242,7 +242,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const existed=state.posts.some(p=>String(p.id)===String(row.id));
     state.posts=[row,...state.posts.filter(p=>String(p.id)!==String(row.id))].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,80);
     if(announceNew&&!existed&&!announcedPostIds.has(String(row.id))){
-      announce({type:'post',id:row.id,title:'A new community moment',detail:String(row.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'});
+      announce({type:'post',id:row.id,title:row.destination?'What is happening in '+String(row.destination)+'?':'A new community moment',detail:String(row.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'});
     }
     if(state.page==='live'||state.page==='community')render();
   }
@@ -251,7 +251,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const existed=state.homes.some(h=>String(h.id)===String(row.id));
     state.homes=[row,...state.homes.filter(h=>String(h.id)!==String(row.id))].sort((a,b)=>Number(Boolean(b.is_featured))-Number(Boolean(a.is_featured))||new Date(b.created_at||0)-new Date(a.created_at||0));
     if(announceNew&&!existed){
-      announce({type:'home',id:row.id,target:row.slug||row.id,title:'New stay added · '+String(row.city||row.neighborhood||'your destination'),detail:String(row.title||'A new Songa stay')+'. Contact the host to confirm dates, rates and reservation options.',cta:'View stay'});
+      announce({type:'home',id:row.id,target:row.slug||row.id,title:(row.is_featured?'Festive stay pick · ':'New stay added · ')+String(row.city||row.neighborhood||'your destination'),detail:String(row.title||'A new Songa stay')+'. Check dates and contact the host to confirm current rates and reservation options.',cta:'Check dates & contact'});
     }
     if(state.page==='live'||state.page==='community'||state.page==='homes')render();
   }
@@ -261,8 +261,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(document.hidden)return;
       const oldPosts=new Set(state.posts.map(p=>String(p.id))),oldHomes=new Set(state.homes.map(h=>String(h.id)));
       await Promise.allSettled([loadPosts(true),loadHomes(true)]);
-      state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>announce({type:'post',id:p.id,title:'A new community moment',detail:String(p.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'}));
-      state.homes.filter(h=>!oldHomes.has(String(h.id))&&h.status==='published'&&h.available===true).forEach(h=>announce({type:'home',id:h.id,target:h.slug||h.id,title:'New stay added · '+String(h.city||h.neighborhood||'your destination'),detail:String(h.title||'A new Songa stay')+'. Contact the host to confirm dates, rates and reservation options.',cta:'View stay'}));
+      state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>announce({type:'post',id:p.id,title:p.destination?'What is happening in '+String(p.destination)+'?':'A new community moment',detail:String(p.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'}));
+      state.homes.filter(h=>!oldHomes.has(String(h.id))&&h.status==='published'&&h.available===true).forEach(h=>announce({type:'home',id:h.id,target:h.slug||h.id,title:(h.is_featured?'Festive stay pick · ':'New stay added · ')+String(h.city||h.neighborhood||'your destination'),detail:String(h.title||'A new Songa stay')+'. Check dates and contact the host to confirm current rates and reservation options.',cta:'Check dates & contact'}));
       if(state.page==='live'||state.page==='community'||state.page==='homes')render();
     },20000);
   }
@@ -1087,7 +1087,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           const h=state.homes.find(x=>String(x.id)===String(id)||String(x.slug)===String(target));
           if(h){state.selectedHome=h;state.page='home-detail';state.route='/homes/'+encodeURIComponent(h.slug||h.id);history.pushState({},'',state.route);render();}
           else navigate('homes','/homes');
-        }else if(type==='flight'&&flight){searchFlight(flight);}
+        }else if(type==='flight'){if(flight)searchFlight(flight);else navigate('flights','/flights');}
         else if(type==='post')navigate('community','/community');
         else if(type==='destination'){state.homeQuery=target||'';navigate('homes','/homes');}
         else navigate('homes','/homes');
