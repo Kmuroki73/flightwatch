@@ -518,3 +518,10 @@
  .sg-jetlag-composer .sg-primary{margin-left:auto;min-height:38px;padding:9px 14px}
  .sg-composer-count{font-size:8px}
 }
+
+
+/* Bounded, progressively revealed feed keeps mobile memory and scroll work predictable. */
+.sg-feed-more{display:grid;justify-items:center;gap:8px;padding:22px 14px 42px}
+.sg-feed-more button{min-width:190px;min-height:44px;padding:11px 18px;border-radius:999px}
+.sg-feed-more small{color:#8494a7;font:600 10px 'DM Mono',monospace;letter-spacing:.04em}
+.sg-video{max-width:100%;contain:layout paint}
