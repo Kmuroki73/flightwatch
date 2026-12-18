@@ -1032,6 +1032,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(v.dataset.loaded==='true'||!v.dataset.src)return;
       v.src=v.dataset.src;v.dataset.loaded='true';v.load();
     };
+    let activeVideo=null;
     const attemptPlay=v=>{
       loadVideo(v);
       const p=v.play();
@@ -1041,11 +1042,19 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       state.mediaObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
           const v=entry.target;
-          if(entry.isIntersecting)loadVideo(v);
-          if(entry.isIntersecting&&entry.intersectionRatio>=.35){
-            vids.forEach(other=>{if(other!==v)other.pause()});
-            v.muted=!state.soundEnabled;attemptPlay(v);
-          }else v.pause();
+          if(entry.isIntersecting){
+            loadVideo(v);
+            if(entry.intersectionRatio>=.35){
+              if(activeVideo&&activeVideo!==v)activeVideo.pause();
+              activeVideo=v;v.muted=!state.soundEnabled;attemptPlay(v);
+            }else v.pause();
+          }else{
+            v.pause();
+            if(activeVideo===v)activeVideo=null;
+            if(v.dataset.loaded==='true'){
+              v.removeAttribute('src');delete v.dataset.loaded;v.load();
+            }
+          }
         });
       },{rootMargin:'120px 0px',threshold:[0,.35,.6]});
       vids.forEach(v=>state.mediaObserver.observe(v));
