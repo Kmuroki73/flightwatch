@@ -22,7 +22,7 @@
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
-    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:'', postsError:'', jetlagUnread:0, announcements:[]
+    homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:'', postsError:'', jetlagUnread:0, announcements:[], feedLimit:12
   };
   let realtimeClient=null,realtimeFallbackTimer=null,flightPollTimer=null;
   const announcedPostIds=new Set();
@@ -166,6 +166,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function navigate(page,path){
     state.flightSearchOpen=false;
+    state.feedLimit=12;
     state.page=page;state.route=path||({live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',host:'/host',profile:'/profile'}[page]||'/');
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
@@ -269,6 +270,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(realtimeFallbackTimer||!READY)return;
     realtimeFallbackTimer=setInterval(async()=>{
       if(document.hidden)return;
+      const oldPostsSnapshot=JSON.stringify(state.posts),oldHomesSnapshot=JSON.stringify(state.homes);
       const oldPosts=new Set(state.posts.map(p=>String(p.id))),oldHomes=new Set(state.homes.map(h=>String(h.id))),oldAnnouncements=new Set(state.announcements.map(a=>String(a.id||'')));
       await Promise.allSettled([loadPosts(true),loadHomes(true)]);
       state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>announce({type:'post',id:p.id,title:p.destination?'What is happening in '+String(p.destination)+'?':'A new community moment',detail:String(p.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'}));
@@ -277,8 +279,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const rows=await rest('songa_live_announcements','select=id,event_type,title,message,flight_ident,created_at&order=created_at.desc&limit=10');
         rows.filter(row=>!oldAnnouncements.has(String(row.id))).reverse().forEach(row=>announce({id:row.id,type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,cta:'Flight details'}));
       }catch(error){console.info('Shared announcement refresh skipped:',error.message||error);}
-      if(state.page==='live'||state.page==='community'||state.page==='homes')render();
-    },20000);
+      const changed=JSON.stringify(state.posts)!==oldPostsSnapshot||JSON.stringify(state.homes)!==oldHomesSnapshot;
+      if(changed&&(state.page==='live'||state.page==='community'||state.page==='homes'))render();
+    },30000);
   }
   async function startRealtime(){
     if(!READY||realtimeClient)return;
@@ -424,7 +427,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function player(url,priority,poster){
     if(!url)return '<div class="sg-media-fallback"><span>✦</span></div>';
     const src=esc(safeUrl(url));
-    if(mediaType(url)==='video')return '<video class="sg-video" src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+(state.soundEnabled?'':'muted ')+'autoplay playsinline webkit-playsinline loop preload="'+(priority?'auto':'metadata')+'" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="'+state.soundEnabled+'" aria-label="'+(state.soundEnabled?'Mute video sound':'Enable video sound')+'">'+(state.soundEnabled?'♫ Sound on':'♫ Tap for sound')+'</button>';
+    if(mediaType(url)==='video')return '<video class="sg-video" data-src="'+src+'" '+(poster?'poster="'+esc(safeUrl(poster))+'" ':'')+(state.soundEnabled?'':'muted ')+'playsinline webkit-playsinline loop preload="none" disablepictureinpicture></video><button class="sg-sound-toggle" type="button" data-action="toggle-sound" aria-pressed="'+state.soundEnabled+'" aria-label="'+(state.soundEnabled?'Mute video sound':'Enable video sound')+'">'+(state.soundEnabled?'♫ Sound on':'♫ Tap for sound')+'</button>';
     return '<img class="sg-image" src="'+src+'" alt="" loading="'+(priority?'eager':'lazy')+'" decoding="async">';
   }
   function mediaForHome(h){
@@ -577,12 +580,15 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h2>Every journey has a story.</h2><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
   }
   function renderFeed(){
-    const list=feedItems(state.page==='my-flights'?'my-flights':state.page);
+    const all=feedItems(state.page==='my-flights'?'my-flights':state.page);
+    const limit=Math.max(1,Number(state.feedLimit)||12);
+    const list=all.slice(0,limit);
     const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
     const ai=state.page==='live'?aiResponsePanel():'';
     const composer=(state.page==='live'||state.page==='community')?communityComposer():'';
     const homeIntro=state.page==='homes'?'<section class="sg-homes-search-intro"><span class="sg-host-kicker">SONGA HOMES · STAY DISCOVERY</span><h1>Find a stay that feels right.</h1><p>Search by property name, destination, neighbourhood, amenities, experience or host. Try “villa in Diani with pool”, “safari camp Maasai Mara” or “apartment Nairobi Wi-Fi”.</p></section><div class="sg-homes-search-meta"><span>'+filteredHomes().length+' matching published stays</span><button class="sg-link-button" data-page="host" data-path="/host">Become a host ↗</button></div>':'';
-    return shortcut+ai+composer+homeIntro+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>';
+    const more=all.length>list.length?'<div class="sg-feed-more"><button class="sg-secondary" type="button" data-action="load-more-feed">Load more moments <span aria-hidden="true">↓</span></button><small>Showing '+list.length+' of '+all.length+'</small></div>':'';
+    return shortcut+ai+composer+homeIntro+'<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>'+more;
   }
   function flightIsWatched(f){
     const id=String(f.providerFlightId||f.id||'');
@@ -995,10 +1001,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function render(){
     if(!app)return;
+    const scrollX=window.scrollX||0,scrollY=window.scrollY||0;
     app.innerHTML=shell();
-    $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+    $('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
     const main=$('#sg-main');if(main)main.innerHTML=currentBody();
     activateVideos();
+    if(scrollX||scrollY)window.scrollTo(scrollX,scrollY);
     if(state.page==='host'&&state.user)loadHostHomes();
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
   }
@@ -1019,24 +1027,31 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const vids=Array.from(document.querySelectorAll('.sg-video'));
     if(state.mediaObserver)state.mediaObserver.disconnect();
     if(!vids.length)return;
-    vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;});
+    vids.forEach(v=>{v.muted=!state.soundEnabled;v.playsInline=true;v.preload='none';});
+    const loadVideo=v=>{
+      if(v.dataset.loaded==='true'||!v.dataset.src)return;
+      v.src=v.dataset.src;v.dataset.loaded='true';v.load();
+    };
     const attemptPlay=v=>{
+      loadVideo(v);
       const p=v.play();
       if(p&&p.catch)p.catch(()=>{if(state.soundEnabled)fallBackToMuted(vids);});
     };
-    const first=vids[0];if(first)attemptPlay(first);
     if('IntersectionObserver'in window){
       state.mediaObserver=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
           const v=entry.target;
+          if(entry.isIntersecting)loadVideo(v);
           if(entry.isIntersecting&&entry.intersectionRatio>=.35){
             vids.forEach(other=>{if(other!==v)other.pause()});
             v.muted=!state.soundEnabled;attemptPlay(v);
           }else v.pause();
         });
-      },{threshold:[0,.35,.6]});
+      },{rootMargin:'120px 0px',threshold:[0,.35,.6]});
       vids.forEach(v=>state.mediaObserver.observe(v));
-    }else if(first)attemptPlay(first);
+    }else{
+      const first=vids[0];if(first)attemptPlay(first);
+    }
     updateSoundButtons();
   }
   async function submitAuth(form){
@@ -1105,6 +1120,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           if(p&&p.catch)p.catch(()=>{fallBackToMuted(vids);notify('Your browser blocked automatic sound. Tap the sound control again after the video is visible.',true);});
         }else if(active){active.pause();active.play().catch(()=>{});}
       }
+      else if(kind==='load-more-feed'){state.feedLimit=Math.min((Number(state.feedLimit)||12)+12,120);render();}
       else if(kind==='clear-ai'){state.aiQuery='';state.aiAnswer='';state.aiError='';state.aiProvider='';state.aiModel='';render();}
       else if(kind==='profile')navigate('profile','/profile');
       else if(kind==='quick-flight'){
@@ -1307,7 +1323,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
+  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
   async function init(){
     if(!app)return;
     app.innerHTML='<div class="sg-boot"><div class="sg-boot-plane"><img src="/songa-logo.svg" alt="Songa aeroplane"></div><b>songa<span>.</span></b><i>Getting your journey ready…</i></div>';
