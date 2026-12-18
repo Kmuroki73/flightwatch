@@ -77,7 +77,16 @@
     if(state.session&&state.session.expires_at&&state.session.expires_at*1000<Date.now()+60000)await refreshSession();
     const r=await fetch(url,Object.assign({},options||{},{headers:authHeaders(options&&options.headers)}));
     const data=await r.json().catch(()=>null);
-    if(!r.ok)throw new Error(data&& (data.message||data.msg||data.hint)||'Request failed ('+r.status+').');
+    if(!r.ok){
+      const code=data&&(data.code||data.error_code)||'';
+      const message=data&&(data.message||data.msg||data.error_description||data.error)||'Request failed';
+      const details=data&&(data.details||data.hint)||'';
+      const path=(()=>{try{const u=new URL(url);return u.pathname+u.search.slice(0,180)}catch{return String(url).slice(0,220)}})();
+      const error=new Error(message+' [HTTP '+r.status+(code?' · '+code:'')+']'+(details?' · '+details:'')+' · '+path);
+      error.status=r.status;error.code=code;error.details=data&&data.details;error.hint=data&&data.hint;error.endpoint=path;
+      console.error('[Songa API]',{status:error.status,code:error.code,message,details:error.details,hint:error.hint,endpoint:path});
+      throw error;
+    }
     return data;
   }
   function rest(table,query,options){
@@ -936,22 +945,26 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const title='Jetlag update';
     const postBody={owner_id:state.user.id,title,caption,post_type:postType,moment_type:momentType,destination:String(fd.get('destination')||'').trim()||null,location_label:String(fd.get('location_label')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
     let inserted;
-    try{inserted=await rest('songa_social_posts','',{method:'POST',body:postBody});}
-    catch(error){
-      if(/column .* does not exist|42703/i.test(error.message||'')){
-        try{
-          const {location_label,...withoutLocation}=postBody;
-          inserted=await rest('songa_social_posts','',{method:'POST',body:withoutLocation});
-        }catch(retryError){
-          if(!/column .* does not exist|42703/i.test(retryError.message||''))throw retryError;
-          // Keep older Songa schemas usable while optional Jetlag metadata migrations are applied.
-          const compatibleBody={owner_id:state.user.id,title,caption,post_type:postType,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
-          inserted=await rest('songa_social_posts','',{method:'POST',body:compatibleBody});
-        }
-      }else throw error;
+    // Retry only schema-compatibility failures, removing optional metadata one field at a time.
+    // Permission, auth, network and RLS errors are surfaced immediately instead of being masked.
+    let candidate={...postBody};
+    const optionalColumns=['location_label','destination','moment_type','media_type','media_url'];
+    while(true){
+      try{
+        inserted=await rest('songa_social_posts','',{method:'POST',body:candidate});
+        break;
+      }catch(error){
+        const missing=String(error.code||'')==='42703'||/PGRST204|column .* does not exist|could not find .* column/i.test(error.message||'');
+        const field=optionalColumns.find(name=>Object.prototype.hasOwnProperty.call(candidate,name)&&new RegExp('\\b'+name+'\\b','i').test((error.message||'')+' '+(error.details||'')));
+        if(!missing||!field)throw error;
+        delete candidate[field];
+        console.warn('[Jetlag] Retrying post without unsupported column:',field,error);
+      }
     }
     if(inserted&&inserted[0]){announcedPostIds.add(String(inserted[0].id));upsertPublicPost(inserted[0],false);}
-    await loadEngagement();render();announce({type:'post',id:inserted&&inserted[0]&&inserted[0].id,title:'Your post is live on Songa',detail:'Everyone in the public Live stream can see it now.',cta:'View community'});
+    state.postsLoaded=false;
+    await loadPosts(true);
+    await loadEngagement();render();announce({type:'post',id:inserted&&inserted[0]&&inserted[0].id,title:'Your post is live on Songa',detail:'Everyone in the public Jetlag stream can see it now.',cta:'View Jetlag'});
   }
   async function contactHome(id){
     const h=state.homes.find(x=>String(x.id)===String(id));if(!h){notify('This stay is no longer available.',true);return}
