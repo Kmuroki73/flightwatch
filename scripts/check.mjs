@@ -17,7 +17,7 @@ for(const marker of ['flight-search','flight_watches','flightSearchOverlay','fli
 const declaredActions=new Set([...app.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>/^[a-z][a-z0-9-]*$/.test(action)));
 const handledActions=new Set([...app.matchAll(/kind==='([^']+)'/g)].map(match=>match[1]));
 for(const action of declaredActions){if(!handledActions.has(action))errors.push('Visible button action has no click handler: '+action)}
-for(const marker of ['function authConfigNotice()','sg-modal-backdrop','VITE_SUPABASE_ANON_KEY to the Preview environment','Array.from(document.querySelectorAll(\'.sg-video\'))','playsinline','autoplay']){
+for(const marker of ['function authConfigNotice()','sg-modal-backdrop','VITE_SUPABASE_ANON_KEY to the Preview environment','Array.from(document.querySelectorAll(\'.sg-video\'))','playsinline','data-src','preload="none"','const loadVideo=v=>']){
   if(!app.includes(marker))errors.push('Missing Songa interaction/autoplay safeguard: '+marker);
 }
 const handledFormIds=new Set([...app.matchAll(/f\.id==='([^']+)'/g)].map(match=>match[1]));
