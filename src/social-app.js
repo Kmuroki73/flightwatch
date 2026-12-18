@@ -1047,6 +1047,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
             if(entry.intersectionRatio>=.35){
               if(activeVideo&&activeVideo!==v)activeVideo.pause();
               activeVideo=v;v.muted=!state.soundEnabled;attemptPlay(v);
+              // Start loading one upcoming card while the current clip is playing.
+              const currentCard=v.closest('[data-video-card]');
+              const nextVideo=currentCard?.nextElementSibling?.querySelector('.sg-video');
+              if(nextVideo&&nextVideo.dataset.loaded!=='true'){
+                nextVideo.preload='auto';
+                loadVideo(nextVideo);
+              }
             }else v.pause();
           }else{
             v.pause();
@@ -1056,7 +1063,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
             }
           }
         });
-      },{rootMargin:'120px 0px',threshold:[0,.35,.6]});
+      },{rootMargin:'100% 0px',threshold:[0,.35,.6]});
       vids.forEach(v=>state.mediaObserver.observe(v));
     }else{
       const first=vids[0];if(first)attemptPlay(first);
