@@ -179,7 +179,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
     if(page==='flights'||page==='live')loadLive();
-    if(page==='homes')loadHomes();
+    if(page==='homes'){loadHomes();loadSongaHomesProperties(true).then(()=>render());}
     if(page==='host')loadHostHomes();
     if(page==='staysbnb'||page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());
     if(page==='staysbnb-admin'||page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());
@@ -961,7 +961,23 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function pageTitle(){
     return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',staysbnb:'SONGAHOMES','staysbnb-detail':'SONGAHOMES','staysbnb-dream':'STAY REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'HOMES OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
   }
+  function homesDirectoryPage(){
+    const q=String(state.homeQuery||'').trim().toLowerCase();
+    const all=(state.staybnbProperties||[]).filter(p=>p.listing_kind==='partner_property'||p.listing_kind==='external_property');
+    const properties=!q||q==='kenya'||q==='short stay'||q==='rental'?all:all.filter(p=>([p.title,p.destination,p.country,p.property_type,p.description].join(' ').toLowerCase()).includes(q));
+    const hostHomes=filteredHomes();
+    const cards=properties.map(staybnbPropertyCard).join('');
+    const cityLinks=[['All Kenya','/homes/kenya'],['Nairobi','/homes/nairobi'],['Mombasa','/homes/mombasa'],['Diani','/homes/diani'],['Watamu','/homes/watamu'],['Naivasha','/homes/naivasha'],['Nanyuki','/homes/nanyuki']];
+    return '<section class="sb-page sb-directory-page"><header class="sb-directory-hero"><span class="sb-eyebrow">SONGAHOMES · THE STAY DIRECTORY</span><h1>Places to stay.<br><em>Ways to feel at home.</em></h1><p>Browse independently operated hotels, B&amp;Bs and serviced apartments, plus Songa partner stays and homes listed directly by hosts. We label who operates each property and send you to the official source for current rates.</p><div class="sb-directory-actions"><a href="/homes" data-route="/homes">SongaHomes overview ↗</a><a href="/host" data-route="/host">List your property ↗</a><button type="button" data-action="staysbnb-planb" data-role="dreamer">Find a stay with Plan B ↗</button></div></header>'+
+      '<nav class="sb-directory-cities" aria-label="Browse destinations">'+cityLinks.map(([label,path])=>'<a href="'+path+'" data-route="'+path+'">'+label+'</a>').join('')+'</nav>'+
+      '<div class="sb-section-heading sb-directory-heading"><div><span class="sb-eyebrow">CURATED DIRECTORY</span><h2>'+(q?esc(state.homeQuery)+' stays':'Hotels, B&amp;Bs, apartments &amp; homes')+'</h2><p>Independent properties are not Songa partners. Their official websites control availability, rates, payment and cancellation terms.</p></div><span class="sb-listing-count">'+properties.length+' CURATED OPTIONS</span></div>'+
+      (cards?'<div class="sb-property-grid">'+cards+'</div>':'<div class="sb-empty-state">No independently sourced properties are listed for this destination yet. Share your dates and requirements and we can help you explore options.<a href="/homes/request" data-route="/homes/request">Describe your stay ↗</a></div>')+
+      '<section class="sb-directory-hosts"><div class="sb-section-heading"><div><span class="sb-eyebrow">LISTED DIRECTLY ON SONGA</span><h2>Homes from local hosts</h2><p>These listings are submitted by Songa hosts. Message the host to ask about dates, total cost and house rules.</p></div><span class="sb-listing-count">'+hostHomes.length+' LIVE LISTINGS</span></div>'+
+      (hostHomes.length?'<div class="sg-feed sb-host-listing-feed">'+hostHomes.map(homeCard).join('')+'</div>':'<div class="sb-empty-state"><b>The Songa host directory is opening up.</b><span>There are no approved direct-host listings in this database yet. Introduce your home or ask us to find an alternative.</span><a href="/host" data-route="/host">Become a Songa host ↗</a></div>')+'</section>'+
+      '<section class="sb-directory-cta"><div><span class="sb-eyebrow">DON’T SEE YOUR PERFECT STAY?</span><h2>Let the hosts come to you.</h2><p>Describe your dates, destination, budget and must-haves. Continue to Plan B to publish your Dream and receive private offers from hosts.</p></div><a href="/homes/request" data-route="/homes/request">Build my stay request ↗</a></section></section>';
+  }
   function pageContent(){
+    if(state.page==='homes')return homesDirectoryPage();
     if(state.page==='host')return hostPage();
     if(state.page==='profile')return profilePage();
     if(state.page==='home-detail')return homeDetail();
@@ -1736,7 +1752,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
+  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes'){loadHomes(true);loadSongaHomesProperties(true).then(()=>render());}if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
   async function init(){
     if(!app)return;
     // Capture attribution on the first landing request, before SPA navigation removes the query string.
@@ -1748,7 +1764,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await loadUser();
     if(state.user)await Promise.all([loadWatches(),loadHostHomes(),loadJetlag()]);
     state.page=pageFromPath(location.pathname);
-    if(state.page==='homes')applyHomesRouteFilter(location.pathname);
+    if(state.page==='homes'){applyHomesRouteFilter(location.pathname);await loadSongaHomesProperties(true);}
     if(state.page==='staysbnb'||state.page==='staysbnb-detail')await loadSongaHomesProperties(true);
     if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
