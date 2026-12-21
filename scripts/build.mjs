@@ -103,9 +103,14 @@ await writeFile(path.join(DIST,'videos.json'),JSON.stringify(videoItems.map(v=>(
 })),null,2)+'\n');
 
 
+// Browser-safe Supabase project configuration. The publishable key is intentionally public;
+ // RLS and server-side function secrets remain the security boundary. Never put sb_secret/service_role here.
+const SONGA_PUBLIC_SUPABASE_URL = 'https://qrvzpfdlyzmnzblaildz.supabase.co';
+const SONGA_PUBLIC_SUPABASE_KEY = 'sb_publishable_xTFpb_109UT_WV-VpWWbxg_T8D_gcS0';
+const envSupabaseUrl = process.env.VITE_SUPABASE_URL || '';
 const publicConfig = {
-  supabaseUrl: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '',
-  supabaseAnonKey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '',
+  supabaseUrl: envSupabaseUrl.includes('qrvzpfdlyzmnzblaildz') ? envSupabaseUrl : SONGA_PUBLIC_SUPABASE_URL,
+  supabaseAnonKey: SONGA_PUBLIC_SUPABASE_KEY,
   flightSearchFunction: process.env.VITE_FLIGHT_SEARCH_FUNCTION || 'flight-search',
   whatsappLinkFunction: process.env.VITE_WHATSAPP_LINK_FUNCTION || 'whatsapp-link',
   aiFunction: process.env.VITE_SONGA_AI_FUNCTION || 'songa-ai-assistant',
