@@ -32,6 +32,11 @@ for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contai
 if(css.includes('sg-snow-layer')||css.includes('songaSnowfall')||css.includes('sg-christmas-lights'))errors.push('Seasonal precipitation overlay must not ship on the Homes feed.');
 if(!css.includes('@media(min-width:1200px){#sg-main{max-width:1540px}.sg-feed{grid-template-columns:repeat(2,minmax(0,1fr))'))errors.push('Desktop video feed must retain the two-column card layout.');
 if(!app.includes('function applyHomesRouteFilter(path)'))errors.push('Homes destination routes must apply their matching catalogue filters.');
+if(!app.includes('function openHomeChat(propertyId,conversationId)')||!app.includes('sg-home-chat-form'))errors.push('SongaHomes private chat flow is missing.');
+const chatMigration=await readFile(path.join(ROOT,'supabase/migrations/20261221000600_songa_homes_private_chat.sql'),'utf8');
+if(!chatMigration.includes('songa_home_conversations')||!chatMigration.includes('songa_home_messages')||!chatMigration.includes('enable row level security'))errors.push('Private chat migration must create both tables with RLS.');
+const externalMigration=await readFile(path.join(ROOT,'supabase/migrations/20261221000500_staysbnb_external_property_directory.sql'),'utf8');
+if(!externalMigration.includes('external_property')||!externalMigration.includes('photo_permission_confirmed=false'))errors.push('External property directory must be clearly labelled and not use unapproved photos.');
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
 for(const marker of ["src','social-app.js","src','social.css",'media-manifest.json','Songa 5.0']){
   if(!build.includes(marker))errors.push('Build script missing marker: '+marker);
