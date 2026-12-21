@@ -907,3 +907,14 @@ body,button,input,textarea,select{font-family:var(--sans)}
 
 .sb-planb-verticals{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0 4px}
 .sb-planb-verticals span{padding:7px 9px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:rgba(255,255,255,.035);color:#aebbc8;font-size:8px;font-weight:800;letter-spacing:.5px}
+
+.sb-messages-page .sb-directory-hero{margin-bottom:26px}
+.sb-message-list{display:grid;gap:10px;max-width:1050px;margin:0 auto}
+.sb-message-card{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:linear-gradient(110deg,rgba(20,34,45,.9),rgba(11,18,26,.95))}
+.sb-message-avatar{display:grid;width:42px;height:42px;flex:none;place-items:center;border:1px solid rgba(232,184,143,.2);border-radius:50%;background:rgba(232,184,143,.1);color:#e7bb95;font-size:19px}
+.sb-message-copy{min-width:0;flex:1}
+.sb-message-copy b{display:block;overflow:hidden;color:#fff;font:400 21px var(--homes-display);text-overflow:ellipsis;white-space:nowrap}
+.sb-message-copy small{display:block;margin:3px 0;color:#899aa9;font-size:8px}
+.sb-message-copy p{overflow:hidden;margin:5px 0 0;color:#b7c2cc;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.sb-message-card>button{flex:none;padding:10px 14px;border:1px solid rgba(231,186,145,.3);border-radius:999px;background:rgba(231,186,145,.1);color:#f0c29d;font-size:9px;font-weight:900}
+@media(max-width:600px){.sb-message-card{align-items:flex-start;flex-wrap:wrap;padding:14px}.sb-message-copy{width:calc(100% - 58px);flex:auto}.sb-message-card>button{width:100%}}
