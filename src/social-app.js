@@ -325,6 +325,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
             loadHomeChatMessages(active.id).then(()=>{const thread=$('#sg-home-chat-thread');if(thread){thread.innerHTML=homeChatBubbles(state.homeChatMessages)||'<div class="sg-chat-empty"><b>Start the conversation.</b><span>Ask the host about your stay.</span></div>';thread.scrollTop=thread.scrollHeight;}}).catch(error=>console.warn('[SongaHomes] Chat refresh failed',error));
           }
           if(state.page==='host'&&state.user&&row.sender_id!==state.user.id){loadHostHomes(true).catch(error=>console.warn('[SongaHomes] Inbox refresh failed',error));}
+          if(state.page==='home-messages')loadGuestConversations(true).then(()=>render()).catch(error=>console.warn('[SongaHomes] Guest inbox refresh failed',error));
         })
         .subscribe(status=>{
           if(status==='SUBSCRIBED'){
@@ -971,7 +972,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
 
   function pageTitle(){
-    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',staysbnb:'SONGAHOMES','staysbnb-detail':'SONGAHOMES','staysbnb-dream':'STAY REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'HOMES OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
+    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES','home-messages':'MESSAGES',staysbnb:'SONGAHOMES','staysbnb-detail':'SONGAHOMES','staysbnb-dream':'STAY REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'HOMES OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
   }
   function homesDirectoryPage(){
     const q=String(state.homeQuery||'').trim().toLowerCase();
@@ -990,6 +991,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function pageContent(){
     if(state.page==='homes')return homesDirectoryPage();
+    if(state.page==='home-messages')return homeMessagesPage();
     if(state.page==='home-messages')return homeMessagesPage();
     if(state.page==='host')return hostPage();
     if(state.page==='profile')return profilePage();
