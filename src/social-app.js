@@ -259,11 +259,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     notify(item.title+(item.detail?' · '+item.detail:''),false);
   }
   function upsertPublicPost(row,announceNew){
-    if(!row||row.status!=='published'||row.visibility!=='public')return;
-    const existed=state.posts.some(p=>String(p.id)===String(row.id));
-    state.posts=[row,...state.posts.filter(p=>String(p.id)!==String(row.id))].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,80);
-    if(announceNew&&!existed&&!announcedPostIds.has(String(row.id))){
-      announce({type:'post',id:row.id,title:row.destination?'What is happening in '+String(row.destination)+'?':'A new community moment',detail:String(row.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'});
+    if(!row||row.status!=='published'||row.visibility!=='public'||!row.id)return;
+    const post={id:String(row.id),owner_id:row.owner_id||null,title:String(row.title||''),caption:String(row.caption||''),media_url:row.media_url||null,media_type:row.media_type||'text',post_type:row.post_type||'travel',moment_type:row.moment_type||'trip-update',destination:row.destination||'',repost_of_media_key:row.repost_of_media_key||null,created_at:row.created_at||new Date().toISOString(),property_id:row.property_id||null};
+    const existed=state.posts.some(p=>String(p.id)===String(post.id));
+    state.posts=[post,...state.posts.filter(p=>String(p.id)!==String(post.id))].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,80);
+    if(announceNew&&!existed&&!announcedPostIds.has(String(post.id))){
+      announce({type:'post',id:post.id,title:post.destination?'What is happening in '+String(post.destination)+'?':'A new community moment',detail:String(post.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'});
     }
     if(state.page==='live'||state.page==='community')render();
   }
@@ -999,7 +1000,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post Jetlag</button></div>'+
       discoveryRail()+
       announcementMarkup()+
-      '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
+      '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':state.page==='staysbnb'?'HOMES · HOTELS · VILLAS · B&BS':'SONGA SOCIAL')+'</span></div>'+
       '<main id="sg-main"></main>'+
       '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',staysbnb:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
@@ -1167,8 +1168,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function loadHostHomes(force){
     if(state.hostHomesLoaded&&!force)return;
-    state.hostHomesLoaded=true;state.hostHomes=[];state.hostEnquiries=[];state.hostConversations=[];state.pendingHomes=[];state.isHomesAdmin=false;state.hostHomesError='';
+    state.hostHomes=[];state.hostEnquiries=[];state.hostConversations=[];state.pendingHomes=[];state.isHomesAdmin=false;state.hostHomesError='';
     if(!state.user||!READY)return;
+    state.hostHomesLoaded=true;
     try{
       state.hostHomes=await rest('songa_homes','select=id,owner_id,title,description,city,country,county,neighborhood,address,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,status,available,created_at,contact_phone,slug&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50');
       const membership=await rest('songa_homes_admins','select=user_id&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
@@ -1182,6 +1184,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       }
       state.hostConversations=await rest('songa_home_conversations','select=id,property_id,guest_user_id,last_message_at,status&host_user_id=eq.'+encodeURIComponent(state.user.id)+'&order=last_message_at.desc&limit=100');
     }catch(e){state.hostHomesError=e.message||'Could not load host properties or enquiries.'}
+    if(state.page==='host')render();
   }
   async function saveHostProfile(form){
     if(!state.user||!state.session?.access_token)throw new Error('Sign in to save your host details.');
