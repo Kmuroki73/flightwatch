@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const required=['src/index.html','src/social-app.js','src/social.css','scripts/build.mjs','scripts/media-manifest.mjs','supabase/functions/flight-search/index.ts','supabase/functions/whatsapp-link/index.ts','supabase/migrations/20261217000200_songa_v50_social_media.sql','supabase/migrations/20261217000300_songa_social_engagement.sql','supabase/migrations/20261221000100_staysbnb_reverse_marketplace.sql','supabase/migrations/20261221000200_staysbnb_partner_properties_seed.sql','supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql','supabase/migrations/20261221000400_staysbnb_intake_integrity.sql'];
+const required=['src/index.html','src/social-app.js','src/social.css','scripts/build.mjs','scripts/media-manifest.mjs','supabase/functions/flight-search/index.ts','supabase/functions/whatsapp-link/index.ts','supabase/migrations/20261217000200_songa_v50_social_media.sql','supabase/migrations/20261217000300_songa_social_engagement.sql','supabase/migrations/20261221000100_staysbnb_reverse_marketplace.sql','supabase/migrations/20261221000200_staysbnb_partner_properties_seed.sql','supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql','supabase/migrations/20261221000400_staysbnb_intake_integrity.sql','supabase/migrations/20261221000500_staysbnb_external_property_directory.sql','supabase/migrations/20261221000600_songa_homes_private_chat.sql','supabase/migrations/20261221000700_staysbnb_more_local_stays_and_canonical_landing.sql','supabase/migrations/20261221000800_songa_kenya_hotel_and_safari_directory.sql','supabase/migrations/20261221000900_enable_songa_social_realtime.sql'];
 const errors=[];
 for(const file of required){try{await stat(path.join(ROOT,file))}catch{errors.push('Missing required file: '+file)}}
 for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manifest.mjs','scripts/dev.mjs','scripts/preview.mjs','functions/homes/[slug].js','functions/sitemap.xml.js']){
@@ -32,11 +32,24 @@ for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contai
 if(css.includes('sg-snow-layer')||css.includes('songaSnowfall')||css.includes('sg-christmas-lights'))errors.push('Seasonal precipitation overlay must not ship on the Homes feed.');
 if(!css.includes('@media(min-width:1200px){#sg-main{max-width:1540px}.sg-feed{grid-template-columns:repeat(2,minmax(0,1fr))'))errors.push('Desktop video feed must retain the two-column card layout.');
 if(!app.includes('function applyHomesRouteFilter(path)'))errors.push('Homes destination routes must apply their matching catalogue filters.');
+if(!app.includes('function homesDirectoryPage()')||!app.includes('return pageContent()'))errors.push('Homes pages must render their own content instead of falling back to the Jetlag feed.');
+if(app.includes('location_label,repost_of_media_key')||!app.includes('select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published'))errors.push('Jetlag feed query must match the deployed social-post schema.');
+if(!app.includes("state.feedLimit=6;")||!app.includes('Number(state.feedLimit)||6'))errors.push('The social feed must begin with six items and progressively reveal more.');
+if(!app.includes("['undefined','null','[object object]']"))errors.push('Undefined and object-object placeholders must be sanitized before display.');
+if(!app.includes("table:'songa_social_likes'")||!app.includes("table:'songa_home_messages'"))errors.push('Realtime subscriptions must cover social engagement and SongaHomes chat.');
+if(!css.includes('DM Serif Display')||!css.includes('Manrope'))errors.push('The shared editorial font system must load DM Serif Display and Manrope.');
+if(!app.includes('sb-planb-process')||!app.includes('sb-affiliate-overview')||!app.includes('Booking fee: $0 from Plan B.'))errors.push('Homes must explain Plan B pricing, process, zero booking commission and affiliate earnings.');
 if(!app.includes('function openHomeChat(propertyId,conversationId)')||!app.includes('sg-home-chat-form'))errors.push('SongaHomes private chat flow is missing.');
 const chatMigration=await readFile(path.join(ROOT,'supabase/migrations/20261221000600_songa_homes_private_chat.sql'),'utf8');
 if(!chatMigration.includes('songa_home_conversations')||!chatMigration.includes('songa_home_messages')||!chatMigration.includes('enable row level security'))errors.push('Private chat migration must create both tables with RLS.');
 const externalMigration=await readFile(path.join(ROOT,'supabase/migrations/20261221000500_staysbnb_external_property_directory.sql'),'utf8');
 if(!externalMigration.includes('external_property')||!externalMigration.includes('photo_permission_confirmed=false'))errors.push('External property directory must be clearly labelled and not use unapproved photos.');
+const moreStays=await readFile(path.join(ROOT,'supabase/migrations/20261221000700_staysbnb_more_local_stays_and_canonical_landing.sql'),'utf8');
+if(!moreStays.includes('lantern-serviced-apartments-nairobi')||!moreStays.includes('khweza-bed-and-breakfast-nairobi'))errors.push('Nairobi serviced apartment and B&B directory records are missing.');
+const kenyaStays=await readFile(path.join(ROOT,'supabase/migrations/20261221000800_songa_kenya_hotel_and_safari_directory.sql'),'utf8');
+for(const marker of ['sarova-whitesands-mombasa','sarova-mara-game-camp','sarova-woodlands-nakuru','sarova-imperial-kisumu','sarova-lion-hill-lake-nakuru','sarova-shaba-game-lodge'])if(!kenyaStays.includes(marker))errors.push('Missing Kenya independent stay record: '+marker);
+const realtimeSql=await readFile(path.join(ROOT,'supabase/migrations/20261221000900_enable_songa_social_realtime.sql'),'utf8');
+if(!realtimeSql.includes('alter publication supabase_realtime add table'))errors.push('Social and host chat tables must be enabled for Supabase Realtime.');
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
 for(const marker of ["src','social-app.js","src','social.css",'media-manifest.json','Songa 5.0']){
   if(!build.includes(marker))errors.push('Build script missing marker: '+marker);
@@ -72,7 +85,7 @@ for(const marker of ['songa_stay_partner_properties','nashipai-mara-river-view-v
 const affiliateSeed=await readFile(path.join(ROOT,'supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql'),'utf8');
 if(!affiliateSeed.includes('https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u='))errors.push('Current Plan B affiliate tracking URL is not preserved exactly.');
 if(!affiliateSeed.includes('pending_review'))errors.push('Existing Plan B link must remain pending review until territory eligibility is confirmed.');
-const stayRoutes=['/homes/listings','/homes','/homes/request','/homes/host','/homes/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth'];
+const stayRoutes=['/homes/listings','/homes','/homes/request','/homes/host','/homes/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth','/homes/maasai-mara','/homes/samburu'];
 for(const route of stayRoutes){if(!build.includes("path: '"+route+"'"))errors.push('Missing generated static route: '+route);}
 if(!build.includes('VITE_PLANB_DREAMER_URL')||!build.includes('VITE_PLANB_HOST_URL'))errors.push('Role-specific Plan B URL overrides are missing from the build config.');
 const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
