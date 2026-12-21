@@ -774,3 +774,10 @@
 @media(prefers-reduced-motion:reduce){
  .sb-property-card,.sb-card-media img,.sb-primary,.sb-secondary{transition:none!important}
 }
+
+/* SongaHomes directory bridge: partner discovery and the existing host marketplace stay connected. */
+.sb-directory-link{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:26px 0;padding:22px 26px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(110deg,rgba(20,35,50,.92),rgba(11,18,27,.96))}
+.sb-directory-link b{display:block;margin-top:7px;color:#fff;font:700 18px 'Space Grotesk',sans-serif}
+.sb-directory-link p{margin:6px 0 0;color:#aeb8c2;font-size:11px;line-height:1.6}
+.sb-directory-link>a{flex:none;padding:12px 16px;border:1px solid rgba(244,166,106,.36);border-radius:11px;background:rgba(244,123,32,.12);color:#ffc18f;font-size:11px;font-weight:800;text-decoration:none}
+@media(max-width:640px){.sb-directory-link{align-items:flex-start;flex-direction:column;padding:18px}.sb-directory-link>a{width:100%;text-align:center}}
