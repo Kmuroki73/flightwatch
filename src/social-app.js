@@ -1369,6 +1369,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!state.user){loginModal();notify('Sign in to start a private conversation.');return;}
     const h=state.homes.concat(state.hostHomes).find(x=>String(x.id)===String(propertyId));
     if(!h){notify('This property is not available for chat.',true);return;}
+    if(!conversationId&&String(h.owner_id||'')===String(state.user.id)){notify('This is your own listing. Open your Host Studio inbox to reply to guests.');return;}
     let conversation=null;
     if(conversationId){const rows=await rest('songa_home_conversations','select=id,property_id,guest_user_id,host_user_id,status&id=eq.'+encodeURIComponent(conversationId)+'&limit=1');conversation=rows[0]||null;}
     else{
@@ -1764,7 +1765,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes'){loadHomes(true);loadSongaHomesProperties(true).then(()=>render());}if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
+  function handlePop(){state.feedLimit=6;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes'){loadHomes(true);loadSongaHomesProperties(true).then(()=>render());}if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
   async function init(){
     if(!app)return;
     // Capture attribution on the first landing request, before SPA navigation removes the query string.
