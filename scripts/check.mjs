@@ -31,6 +31,7 @@ for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contai
 }
 if(css.includes('sg-snow-layer')||css.includes('songaSnowfall')||css.includes('sg-christmas-lights'))errors.push('Seasonal precipitation overlay must not ship on the Homes feed.');
 if(!css.includes('@media(min-width:1200px){#sg-main{max-width:1540px}.sg-feed{grid-template-columns:repeat(2,minmax(0,1fr))'))errors.push('Desktop video feed must retain the two-column card layout.');
+if(!app.includes('function applyHomesRouteFilter(path)'))errors.push('Homes destination routes must apply their matching catalogue filters.');
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
 for(const marker of ["src','social-app.js","src','social.css",'media-manifest.json','Songa 5.0']){
   if(!build.includes(marker))errors.push('Build script missing marker: '+marker);
