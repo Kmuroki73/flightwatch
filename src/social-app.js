@@ -17,7 +17,7 @@
   const TODAY = new Date().toISOString().slice(0,10);
   const state = {
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
-    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], hostConversations:[], hostHomesLoaded:false, pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
+    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], hostConversations:[], guestConversations:[], guestConversationPreviews:{}, hostHomesLoaded:false, pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
@@ -65,7 +65,7 @@
   function esc(v){const raw=String(v==null?'':v);if(['undefined','null','[object object]'].includes(raw.trim().toLowerCase()))return '';return raw.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
-  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/homes'||p==='/staysbnb')return 'staysbnb';if(p==='/homes/request'||p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/homes/host'||p==='/staysbnb/host')return 'staysbnb-host';if(p==='/homes/listings')return 'homes';if(p==='/homes/nashipai-mara-river-view-villa'||p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(p))return 'homes';if(p.startsWith('/homes/'))return 'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
+  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/homes/messages')return 'home-messages';if(p==='/homes'||p==='/staysbnb')return 'staysbnb';if(p==='/homes/request'||p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/homes/host'||p==='/staysbnb/host')return 'staysbnb-host';if(p==='/homes/listings')return 'homes';if(p==='/homes/nashipai-mara-river-view-villa'||p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(p))return 'homes';if(p.startsWith('/homes/'))return 'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function applyHomesRouteFilter(path){
     const slug=String(path||'').split('?')[0].split('/').filter(Boolean).pop()||'';
     const filters={kenya:'Kenya',nairobi:'Nairobi',mombasa:'Mombasa',meru:'Meru',kisumu:'Kisumu',nakuru:'Nakuru',kiambu:'Kiambu',nyeri:'Nyeri',tsavo:'Tsavo',nanyuki:'Nanyuki',naivasha:'Naivasha',kilifi:'Kilifi',diani:'Diani',watamu:'Watamu','maasai-mara':'Maasai Mara',samburu:'Samburu','short-stays':'short stay',rentals:'rental'};
@@ -174,12 +174,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function navigate(page,path){
     state.flightSearchOpen=false;
     state.feedLimit=6;
-    state.page=page;state.route=path||({live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',staysbnb:'/homes','staysbnb-detail':'/homes/nashipai-mara-river-view-villa','staysbnb-dream':'/homes/request','staysbnb-host':'/homes/host','staysbnb-admin':'/admin/staysbnb','staysbnb-growth':'/admin/staysbnb/growth',host:'/host',profile:'/profile'}[page]||'/');
+    state.page=page;state.route=path||({ 'home-messages':'/homes/messages',live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',staysbnb:'/homes','staysbnb-detail':'/homes/nashipai-mara-river-view-villa','staysbnb-dream':'/homes/request','staysbnb-host':'/homes/host','staysbnb-admin':'/admin/staysbnb','staysbnb-growth':'/admin/staysbnb/growth',host:'/host',profile:'/profile'}[page]||'/');
     if(page==='homes')applyHomesRouteFilter(state.route);
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
     if(page==='flights'||page==='live')loadLive();
     if(page==='homes'){loadHomes();loadSongaHomesProperties(true).then(()=>render());}
+    if(page==='home-messages')loadGuestConversations(true).then(()=>render());
     if(page==='host')loadHostHomes();
     if(page==='staysbnb'||page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());
     if(page==='staysbnb-admin'||page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());
@@ -682,7 +683,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const actual=properties.filter(p=>p.listing_kind==='partner_property').length,independent=properties.filter(p=>p.listing_kind==='external_property').length,guides=properties.filter(p=>p.listing_kind==='destination_guide').length;
     return '<section class="sb-page">'+
       '<section class="sb-hero"><div class="sb-hero-copy"><span class="sb-eyebrow"><i></i> SONGA · STAY INTELLIGENCE</span><span class="sb-hero-overline">A MORE PERSONAL WAY TO STAY</span><h1>Find a place<br><em>that feels like yours.</em></h1><p>Share the trip you have in mind. Discover partner stays, explore destinations and let Songa help you take the next step.</p>'+
-      '<div class="sb-hero-actions"><a class="sb-primary" href="/homes/request" data-route="/homes/request">Find my stay <span>↗</span></a><a class="sb-secondary" href="/host" data-route="/host">I have a property <span>↗</span></a></div>'+
+      '<div class="sb-hero-actions"><a class="sb-primary" href="/homes/request" data-route="/homes/request">Find my stay <span>↗</span></a><a class="sb-secondary" href="/host" data-route="/host">I have a property <span>↗</span></a>'+(state.user?'<a class="sb-secondary" href="/homes/messages" data-route="/homes/messages">My messages <span>↗</span></a>':'')+'</div>'+
       '<div class="sb-hero-proof"><span><b>01</b> Tell us what matters</span><span><b>02</b> Explore real stay options</span><span><b>03</b> Contact the right partner</span></div></div>'+
       '<div class="sb-hero-art"><img src="https://www.nashipaimara.com/images/property/nashipai-mara-river-view-villa-golden-hour.webp" alt="Nashipai Mara River View Villa in Lemek Conservancy" fetchpriority="high"><div class="sb-hero-stamp"><small>FEATURED PARTNER STAY</small><b>Nashipai Mara</b><span>River View Villa · Lemek Conservancy</span></div><div class="sb-hero-caption">THE MARA, AT YOUR OWN PACE <span>KENYA · 01</span></div></div></section>'+
       '<section class="sb-quick-search"><form id="sg-stays-search" class="sb-search-form"><label><span>WHERE TO?</span><input name="destination" placeholder="City, coast, conservancy…" value="'+esc(state.stayDraft?.destination||'')+'"></label><label><span>WHEN?</span><input name="travel_month" placeholder="Dates or month"></label><label><span>WHO IS GOING?</span><select name="guests"><option value="">Travellers</option><option value="1">1 guest</option><option value="2">2 guests</option><option value="3">3 guests</option><option value="4">4 guests</option><option value="5">5 guests</option><option value="6">6+ guests</option></select></label><button class="sb-search-submit" type="submit"><span>Find a stay</span><b>↗</b></button></form></section>'+
@@ -989,6 +990,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function pageContent(){
     if(state.page==='homes')return homesDirectoryPage();
+    if(state.page==='home-messages')return homeMessagesPage();
     if(state.page==='host')return hostPage();
     if(state.page==='profile')return profilePage();
     if(state.page==='home-detail')return homeDetail();
@@ -1353,6 +1355,29 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const phone=String(h.whatsapp_number||h.contact_phone||'').replace(/\D/g,'');
     modal('<div class="sg-modal-kicker">MESSAGE THE HOST</div><h2>Ask about '+esc(h.title)+'</h2><p>Sign in to start a private SongaHomes conversation, or send a one-off enquiry without an account.</p>'+(state.user?'<p class="sg-form-message">This property is not yet enabled for in-app chat. You can still send an enquiry below.</p>':'<button type="button" class="sg-primary" data-action="login">Sign in to start a private chat</button>')+(phone?'<a class="sg-secondary sg-whatsapp-cta" target="_blank" rel="noopener" href="https://wa.me/'+esc(phone)+'?text='+encodeURIComponent('Hello, I found '+h.title+' on Songa. Is it available?')+'">Chat on WhatsApp ↗</a>':'')+
       '<form id="sg-enquiry-form" class="sg-form" data-id="'+esc(h.id)+'"><label>Your name<input name="name" required minlength="2" maxlength="120" value="'+esc(state.user?accountName():'')+'"></label><label>Email<input name="email" type="email" required maxlength="254" value="'+esc(state.user?.email||'')+'"></label><label>Phone (optional)<input name="phone" maxlength="30"></label><label>Message<textarea name="message" required minlength="5" maxlength="3000">Is this stay available for my dates?</textarea></label><button class="sg-primary">Send enquiry</button></form>');
+  }
+  async function loadGuestConversations(force){
+    if(!state.user||!READY){state.guestConversations=[];state.guestConversationPreviews={};return;}
+    try{
+      const rows=await rest('songa_home_conversations','select=id,property_id,host_user_id,last_message_at,status&guest_user_id=eq.'+encodeURIComponent(state.user.id)+'&order=last_message_at.desc&limit=100');
+      state.guestConversations=Array.isArray(rows)?rows:[];
+      const ids=state.guestConversations.map(c=>c.id).filter(Boolean);
+      state.guestConversationPreviews={};
+      if(ids.length){
+        const messages=await rest('songa_home_messages','select=id,conversation_id,sender_id,body,created_at&conversation_id=in.('+ids.join(',')+')&order=created_at.desc&limit=300');
+        for(const m of messages||[])if(!state.guestConversationPreviews[m.conversation_id])state.guestConversationPreviews[m.conversation_id]=m;
+      }
+    }catch(error){state.guestConversations=[];state.guestConversationPreviews={};console.warn('[SongaHomes] Guest inbox unavailable',error);}
+  }
+  function homeMessagesPage(){
+    if(!state.user)return '<section class="sb-page sb-messages-page"><div class="sb-directory-hero"><span class="sb-eyebrow">SONGAHOMES · PRIVATE INBOX</span><h1>Your stay chats,<br><em>all in one place.</em></h1><p>Sign in to view private conversations with SongaHomes hosts.</p><button type="button" class="sb-primary" data-action="login">Sign in to messages ↗</button></div></section>';
+    const rows=state.guestConversations||[];
+    const cards=rows.map(c=>{
+      const h=state.homes.find(x=>String(x.id)===String(c.property_id));
+      const preview=state.guestConversationPreviews[c.id];
+      return '<article class="sb-message-card"><div class="sb-message-avatar">⌂</div><div class="sb-message-copy"><b>'+esc(h?.title||'SongaHomes property')+'</b><small>'+esc([h?.city,h?.country].filter(Boolean).join(' · ')||'Private host conversation')+' · '+esc(when(c.last_message_at))+'</small><p>'+esc(preview?.body||'Conversation started. Send a message to continue.')+'</p></div><button type="button" data-action="open-home-chat" data-id="'+esc(c.property_id)+'" data-conversation-id="'+esc(c.id)+'">Open chat ↗</button></article>';
+    }).join('');
+    return '<section class="sb-page sb-messages-page"><header class="sb-directory-hero"><span class="sb-eyebrow">SONGAHOMES · PRIVATE INBOX</span><h1>Every stay chat.<br><em>In one place.</em></h1><p>Ask hosts about availability, pricing, amenities and house rules. Keep the conversation in Songa while you decide.</p><div class="sb-directory-actions"><a href="/homes" data-route="/homes">Explore stays ↗</a><a href="/homes/listings" data-route="/homes/listings">Browse properties ↗</a></div></header><div class="sb-message-list">'+(cards||'<div class="sb-empty-state"><b>No conversations yet.</b><span>Open a SongaHomes listing and choose Message host to start a private conversation.</span><a href="/homes/listings" data-route="/homes/listings">Find a property ↗</a></div>')+'</div></section>';
   }
   async function loadHomeChatMessages(conversationId){
     state.homeChatLoading=true;
@@ -1765,7 +1790,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.feedLimit=6;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes'){loadHomes(true);loadSongaHomesProperties(true).then(()=>render());}if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
+  function handlePop(){state.feedLimit=6;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes'){loadHomes(true);loadSongaHomesProperties(true).then(()=>render());}if(state.page==='home-messages')loadGuestConversations(true).then(()=>render());if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
   async function init(){
     if(!app)return;
     // Capture attribution on the first landing request, before SPA navigation removes the query string.
@@ -1778,6 +1803,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.user)await Promise.all([loadWatches(),loadHostHomes(),loadJetlag()]);
     state.page=pageFromPath(location.pathname);
     if(state.page==='homes'){applyHomesRouteFilter(location.pathname);await loadSongaHomesProperties(true);}
+    if(state.page==='home-messages'&&state.user)await loadGuestConversations(true);
     if(state.page==='staysbnb'||state.page==='staysbnb-detail')await loadSongaHomesProperties(true);
     if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
