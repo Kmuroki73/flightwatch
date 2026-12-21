@@ -905,3 +905,6 @@ body,button,input,textarea,select{font-family:var(--sans)}
 .sb-directory-cta p{max-width:620px;color:#aebbc7;font-size:10px;line-height:1.7}
 .sb-directory-cta>a{flex:none;padding:13px 17px;border-radius:999px;background:#f47b20;color:#17110b;font-size:10px;font-weight:900}
 @media(max-width:680px){.sb-directory-hero{padding:26px 21px;border-radius:20px}.sb-directory-hero h1{font-size:49px}.sb-directory-actions>*{width:100%}.sb-host-listing-feed{grid-template-columns:1fr}.sb-directory-cta{align-items:flex-start;flex-direction:column;padding:20px}.sb-directory-cta>a{width:100%;text-align:center}}
+
+.sb-planb-verticals{display:flex;flex-wrap:wrap;gap:7px;margin:20px 0 4px}
+.sb-planb-verticals span{padding:7px 9px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:rgba(255,255,255,.035);color:#aebbc8;font-size:8px;font-weight:800;letter-spacing:.5px}
