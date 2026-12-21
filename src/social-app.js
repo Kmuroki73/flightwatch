@@ -244,7 +244,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }catch{state.reviewStats={}}
   }
   function announcementMarkup(){
-    const item=state.announcements[0]||{type:'explore',title:'Christmas journeys are moving',detail:'Fresh travel stories, flight updates and festive stays — as they happen.',cta:'Explore'};
+    const item=state.announcements[0]||{type:'explore',title:'Your next journey starts here',detail:'Flight updates, travel stories and places to stay — all in one place.',cta:'Explore'};
     return '<section class="sg-intel-ticker" id="sg-intel-ticker" aria-live="polite"><span class="sg-intel-live"><i></i> LIVE INTEL</span><div class="sg-intel-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></div><button type="button" data-action="ticker-open" data-type="'+esc(item.type||'explore')+'" data-id="'+esc(item.id||'')+'" data-target="'+esc(item.target||'')+'" data-flight="'+esc(item.flightNumber||'')+'">'+esc(item.cta||'Explore')+' ↗</button></section>';
   }
   function renderAnnouncementTicker(){
@@ -341,26 +341,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function loadPosts(force){
     if(state.postsLoaded&&!force)return;
-    if(!READY){state.postsError='Songa community is not connected to its database.';return;}
+    if(!READY){state.postsError='Songa community is not connected to its database.';state.posts=[];return;}
     state.postsError='';
     try{
-      state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,location_label,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+      const rows=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+      state.posts=(Array.isArray(rows)?rows:[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),owner_id:p.owner_id||null,title:String(p.title||''),caption:String(p.caption||''),media_url:p.media_url||null,media_type:p.media_type||'text',post_type:p.post_type||'travel',moment_type:p.moment_type||'trip-update',destination:p.destination||'',repost_of_media_key:p.repost_of_media_key||null,created_at:p.created_at||new Date().toISOString(),property_id:p.property_id||null}));
       state.postsLoaded=true;
-    }catch(firstError){
-      try{
-        state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
-        state.postsLoaded=true;
-        state.postsError='Your Jetlag feed is available; optional place labels are syncing.';
-      }catch(secondError){
-        try{
-          state.posts=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,created_at&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
-          state.postsLoaded=true;
-          state.postsError='Some newer Jetlag details are still syncing. Basic posts are available.';
-        }catch(coreError){
-          state.posts=[];state.postsLoaded=false;
-          state.postsError='Jetlag posts could not load: '+(coreError.message||secondError.message||firstError.message||'Check the Songa social-post table and access policies.');
-        }
-      }
+    }catch(error){
+      state.posts=[];state.postsLoaded=false;
+      state.postsError='Jetlag posts could not load: '+String(error?.message||'Check the social-post table and public read policy.');
+      console.error('[Songa community data]',error);
     }
   }
   async function loadEngagement(){
@@ -408,6 +398,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.watchesLoaded=true;render();
   }
   function normalizeFlight(f){
+    f=f&&typeof f==='object'?f:{};
     const raw=String(f.status||'').toLowerCase();let status='Unknown';
     if(f.cancelled||raw.includes('cancel'))status='Cancelled';
     else if(f.diverted||raw.includes('divert'))status='Diverted';
@@ -468,6 +459,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return parts.join(' · ')||'Time unavailable';
   }
   function flightCard(f,i){
+    f=normalizeFlight(f);
     const v=state.videos.length?state.videos[i%state.videos.length]:null;
     const depDelay=f.departureDelayMinutes==null?null:Number(f.departureDelayMinutes),arrDelay=f.arrivalDelayMinutes==null?null:Number(f.arrivalDelayMinutes);
     const date=f.date||String(f.scheduledDeparture||f.origin.scheduledTime||'').slice(0,10);
@@ -605,6 +597,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return !!id&&state.watches.some(w=>String(w.providerFlightId||w.id||'')===id);
   }
   function flightResultCard(f,i){
+    f=normalizeFlight(f);
     const dep=Number(f.departureDelayMinutes||0),arr=Number(f.arrivalDelayMinutes||0);
     const date=f.date||String(f.scheduledDeparture||f.origin.scheduledTime||'').slice(0,10)||'—';
     const delay=[dep>0?'Departure +'+dep+' min':null,arr>0?'Arrival +'+arr+' min':null].filter(Boolean).join(' · ')||'No reported delay';
@@ -998,7 +991,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       discoveryRail()+
       announcementMarkup()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':'SONGA SOCIAL')+'</span></div>'+
-      '<main id="sg-main">'+pageContent()+'</main>'+
+      '<main id="sg-main"></main>'+
       '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',staysbnb:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
       mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
@@ -1333,18 +1326,22 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<p class="sg-muted">'+esc(state.whatsappMessage||'Notifications require a verified number and active alert service.')+'</p></section>';
   }
   function currentBody(){
-    if(state.page==='host')return hostPage();
-    if(state.page==='profile')return profilePage();
-    if(state.page==='home-detail')return homeDetail();
-    return renderFeed()+(state.page==='my-flights'?myFlightsExtras():'');
+    return pageContent()+(state.page==='my-flights'?myFlightsExtras():'');
   }
   function render(){
     if(!app)return;
     const scrollX=window.scrollX||0,scrollY=window.scrollY||0;
-    app.innerHTML=shell();
-    $('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
-    const main=$('#sg-main');if(main)main.innerHTML=currentBody();
-    activateVideos();
+    try{
+      app.innerHTML=shell();
+      $('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+      const main=$('#sg-main');if(main)main.innerHTML=currentBody();
+      activateVideos();
+      app.removeAttribute('data-render-error');
+    }catch(error){
+      console.error('[Songa render error]',{page:state.page,route:state.route,error});
+      app.setAttribute('data-render-error','true');
+      app.innerHTML='<section class="sg-render-error" role="alert"><span>SONGA · RECOVERED VIEW</span><h2>This view hit a snag.</h2><p>Your account and saved information have not been deleted. Reload this view to try again.</p><button type="button" data-action="recover-view">Reload view</button></section>';
+    }
     if(scrollX||scrollY)window.scrollTo(scrollX,scrollY);
     if(state.page==='host'&&state.user)loadHostHomes();
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
@@ -1547,6 +1544,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='retry-jetlag'){await loadPosts(true);render();}
       else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
+      else if(kind==='recover-view'){render();if(state.page==='live'||state.page==='community')Promise.allSettled([loadPosts(true),loadHomes(true)]).then(render)}
     }catch(err){const message=$('#sg-auth-message');if(message)message.textContent=err.message||'Sign-in could not be completed.';notify(err.message||'That action could not be completed.',true)}
   }
   async function handleSubmit(e){
