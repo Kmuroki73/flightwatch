@@ -650,7 +650,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const isPartner=p.listing_kind==='partner_property';
     const isExternal=p.listing_kind==='external_property';
     const image=(Array.isArray(p.image_urls)?p.image_urls:[])[0]||'';
-    const imageUrl=safeUrl(image);
+    const imageUrl=image?safeUrl(image):'#';
     const badge=isPartner?'SONGA PARTNER':isExternal?'INDEPENDENT PROPERTY':'DESTINATION GUIDE';
     const destination=p.destination||p.country||'Kenya';
     const media=imageUrl!=='#'?'<img src="'+imageUrl+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async">':
