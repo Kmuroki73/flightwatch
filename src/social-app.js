@@ -17,14 +17,14 @@
   const TODAY = new Date().toISOString().slice(0,10);
   const state = {
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
-    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
+    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], hostConversations:[], pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
     selectedHome:null, mediaObserver:null, liveLoaded:false, homesLoaded:false, postsLoaded:false,
     homeAirport:localStorage.getItem('songa-home-airport')||'', liveError:'', flightSearchError:'', engagement:{}, likedKeys:[], engagementError:'', postsError:'', jetlagUnread:0, announcements:[], feedLimit:6,
     staybnbProperties:[], staybnbPropertiesLoaded:false, staybnbLoadError:'', stayDraft:{}, stayRequestDone:false, stayRequestId:'', stayHostLeadDone:false, stayHostLeadId:'',
-    stayAdminLoaded:false, stayAdminLoading:false, isStayAdmin:false, stayAdminRole:'', stayAdminError:'', stayAdminRequests:[], stayAdminHostLeads:[], stayAdminMatches:[], stayAdminProperties:[], stayAdminClicks:[], stayAdminTransactions:[], stayAdminLinks:[], stayAdminCampaigns:[], stayAdminSpend:[]
+    stayAdminLoaded:false, stayAdminLoading:false, isStayAdmin:false, stayAdminRole:'', stayAdminError:'', stayAdminRequests:[], stayAdminHostLeads:[], stayAdminMatches:[], stayAdminProperties:[], stayAdminClicks:[], stayAdminTransactions:[], stayAdminLinks:[], stayAdminCampaigns:[], stayAdminSpend:[], activeHomeConversation:null, homeChatMessages:[], homeChatLoading:false
   };
   let realtimeClient=null,realtimeFallbackTimer=null,flightPollTimer=null;
   const announcedPostIds=new Set();
@@ -232,7 +232,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.homesLoaded=true;
     if(!READY)return;
     try{
-      state.homes=await rest('songa_homes','select=id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,host_display_name,contact_phone,whatsapp_number,slug,is_featured,listing_source,partner_listing_url,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=500');
+      state.homes=await rest('songa_homes','select=id,owner_id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,host_display_name,contact_phone,whatsapp_number,slug,is_featured,listing_source,partner_listing_url,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=500');
       await loadHomeReviews();
     }catch(e){state.notice=e.message}
   }
@@ -1022,6 +1022,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<label>Address / directions<input name="address" maxlength="240" placeholder="Optional"></label><label>Host type<select name="host_type"><option value="individual">Individual host</option><option value="professional">Business / property manager</option></select></label></details>'+
       '<button class="sg-primary" type="submit">Create my listing ↗</button><p id="sg-host-msg" class="sg-form-message" aria-live="polite"></p></form></div>'+
       '<div class="sg-panel sg-host-listings"><div class="sg-panel-head"><span>YOUR HOST DASHBOARD</span><h2>Your properties</h2></div><div id="sg-host-list">'+(state.hostHomes.length?state.hostHomes.map(hostMini).join(''):'<p class="sg-muted">Your properties will appear here.</p>')+'</div>'+(state.hostHomesError?'<p class="sg-form-message">'+esc(state.hostHomesError)+'</p>':'')+
+      '<div class="sg-host-inbox"><div class="sg-panel-head"><span>PRIVATE CONVERSATIONS</span><h2>Guest chat</h2></div>'+(state.hostConversations.length?state.hostConversations.map(c=>'<article class="sg-host-enquiry"><b>'+esc(state.hostHomes.find(h=>String(h.id)===String(c.property_id))?.title||'Your property')+'</b><small>Guest conversation · '+esc(when(c.last_message_at))+'</small><button type="button" data-action="open-home-chat" data-id="'+esc(c.property_id)+'" data-conversation-id="'+esc(c.id)+'">Open conversation ↗</button></article>').join(''):'<p class="sg-muted">Private guest conversations will appear here when travellers message your published properties.</p>')+'</div>'+
       '<div class="sg-host-inbox"><div class="sg-panel-head"><span>GUEST MESSAGES</span><h2>Enquiries inbox</h2></div>'+(state.hostEnquiries.length?state.hostEnquiries.map(enq=>'<article class="sg-host-enquiry"><b>'+esc(enq.sender_name)+'</b><small>'+esc(state.hostHomes.find(h=>h.id===enq.property_id)?.title||'Your property')+' · '+esc(when(enq.created_at))+'</small><p>'+esc(enq.message)+'</p><a href="mailto:'+encodeURIComponent(enq.sender_email)+'">'+esc(enq.sender_email)+'</a>'+(enq.sender_phone?'<span> · '+esc(enq.sender_phone)+'</span>':'')+'<label>Status <select data-enquiry-status="'+esc(enq.id)+'"><option value="new"'+(enq.status==='new'?' selected':'')+'>New</option><option value="contacted"'+(enq.status==='contacted'?' selected':'')+'>Contacted</option><option value="qualified"'+(enq.status==='qualified'?' selected':'')+'>Qualified</option><option value="closed"'+(enq.status==='closed'?' selected':'')+'>Closed</option></select></label></article>').join(''):'<p class="sg-muted">Guest enquiries will appear here.</p>')+'</div>'+
       (state.isHomesAdmin?'<div class="sg-host-inbox"><div class="sg-panel-head"><span>SONGA HOMES MODERATION</span><h2>Pending approvals ('+state.pendingHomes.length+')</h2></div>'+(state.pendingHomes.length?state.pendingHomes.map(h=>'<article class="sg-host-enquiry"><b>'+esc(h.title)+'</b><small>'+esc(h.host_display_name||'Host')+' · '+esc([h.city,h.country].filter(Boolean).join(', '))+'</small><button type="button" data-action="approve-home" data-id="'+esc(h.id)+'">Approve & publish</button></article>').join(''):'<p class="sg-muted">No properties awaiting review.</p>')+'</div>':'')+'</div></section>';
   }
@@ -1168,7 +1169,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.hostHomes=[];state.hostEnquiries=[];state.pendingHomes=[];state.isHomesAdmin=false;state.hostHomesError='';
     if(!state.user||!READY)return;
     try{
-      state.hostHomes=await rest('songa_homes','select=id,title,description,city,country,county,neighborhood,address,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,status,available,created_at,contact_phone,slug&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50');
+      state.hostHomes=await rest('songa_homes','select=id,owner_id,title,description,city,country,county,neighborhood,address,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,amenities,status,available,created_at,contact_phone,slug&owner_id=eq.'+encodeURIComponent(state.user.id)+'&order=created_at.desc&limit=50');
       const membership=await rest('songa_homes_admins','select=user_id&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
       state.isHomesAdmin=membership.length>0;
       if(state.isHomesAdmin){
@@ -1178,6 +1179,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         const ids=state.hostHomes.map(h=>h.id).join(',');
         state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,status,created_at&property_id=in.('+ids+')&order=created_at.desc&limit=100');
       }
+      state.hostConversations=await rest('songa_home_conversations','select=id,property_id,guest_user_id,last_message_at,status&host_user_id=eq.'+encodeURIComponent(state.user.id)+'&order=last_message_at.desc&limit=100');
     }catch(e){state.hostHomesError=e.message||'Could not load host properties or enquiries.'}
   }
   async function saveHostProfile(form){
@@ -1315,9 +1317,42 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function contactHome(id){
     const h=state.homes.find(x=>String(x.id)===String(id));if(!h){notify('This stay is no longer available.',true);return}
+    if(state.user&&h.owner_id){await openHomeChat(id);return;}
     const phone=String(h.whatsapp_number||h.contact_phone||'').replace(/\D/g,'');
-    modal('<div class="sg-modal-kicker">CONTACT THE HOST</div><h2>Ask about '+esc(h.title)+'</h2><p>Send a message through Songa or contact the host directly.</p>'+(phone?'<a class="sg-primary sg-whatsapp-cta" target="_blank" rel="noopener" href="https://wa.me/'+esc(phone)+'?text='+encodeURIComponent('Hello, I found '+h.title+' on Songa. Is it available?')+'">Chat on WhatsApp ↗</a>':'')+
+    modal('<div class="sg-modal-kicker">MESSAGE THE HOST</div><h2>Ask about '+esc(h.title)+'</h2><p>Sign in to start a private SongaHomes conversation, or send a one-off enquiry without an account.</p>'+(state.user?'<p class="sg-form-message">This property is not yet enabled for in-app chat. You can still send an enquiry below.</p>':'<button type="button" class="sg-primary" data-action="login">Sign in to start a private chat</button>')+(phone?'<a class="sg-secondary sg-whatsapp-cta" target="_blank" rel="noopener" href="https://wa.me/'+esc(phone)+'?text='+encodeURIComponent('Hello, I found '+h.title+' on Songa. Is it available?')+'">Chat on WhatsApp ↗</a>':'')+
       '<form id="sg-enquiry-form" class="sg-form" data-id="'+esc(h.id)+'"><label>Your name<input name="name" required minlength="2" maxlength="120" value="'+esc(state.user?accountName():'')+'"></label><label>Email<input name="email" type="email" required maxlength="254" value="'+esc(state.user?.email||'')+'"></label><label>Phone (optional)<input name="phone" maxlength="30"></label><label>Message<textarea name="message" required minlength="5" maxlength="3000">Is this stay available for my dates?</textarea></label><button class="sg-primary">Send enquiry</button></form>');
+  }
+  async function loadHomeChatMessages(conversationId){
+    state.homeChatLoading=true;
+    try{state.homeChatMessages=await rest('songa_home_messages','select=id,conversation_id,sender_id,body,created_at&conversation_id=eq.'+encodeURIComponent(conversationId)+'&order=created_at.asc&limit=200');}
+    finally{state.homeChatLoading=false;}
+  }
+  function homeChatMarkup(h,conversation){
+    const messages=state.homeChatMessages||[];
+    const bubbles=messages.map(m=>'<article class="sg-chat-bubble '+(m.sender_id===state.user?.id?'is-outgoing':'is-incoming')+'"><p>'+esc(m.body)+'</p><time>'+esc(when(m.created_at))+'</time></article>').join('');
+    return '<div class="sg-modal-kicker">SONGAHOMES · PRIVATE CHAT</div><h2>'+esc(h?.title||'Your stay conversation')+'</h2><p class="sg-chat-caption">Talk through availability, rates, house rules and the details that matter before you make a decision.</p><div class="sg-chat-thread" id="sg-home-chat-thread">'+(bubbles||'<div class="sg-chat-empty"><b>Start the conversation.</b><span>Ask about dates, total price, inclusions, check-in or anything else you need to know.</span></div>')+'</div><form id="sg-home-chat-form" class="sg-form sg-home-chat-form" data-conversation-id="'+esc(conversation.id)+'"><label>Message<textarea name="body" required maxlength="4000" rows="3" placeholder="Write a message to the host…"></textarea></label><button class="sg-primary" type="submit">Send message ↗</button></form><small class="sg-chat-safety">Keep agreements, payment and cancellation terms in writing. Songa does not collect stay payments.</small>';
+  }
+  async function openHomeChat(propertyId,conversationId){
+    if(!state.user){loginModal();notify('Sign in to start a private conversation.');return;}
+    const h=state.homes.concat(state.hostHomes).find(x=>String(x.id)===String(propertyId));
+    if(!h){notify('This property is not available for chat.',true);return;}
+    let conversation=null;
+    if(conversationId){const rows=await rest('songa_home_conversations','select=id,property_id,guest_user_id,host_user_id,status& id=eq.'+encodeURIComponent(conversationId)+'&limit=1');conversation=rows[0]||null;}
+    else{
+      const rows=await rest('songa_home_conversations','select=id,property_id,guest_user_id,host_user_id,status&property_id=eq.'+encodeURIComponent(propertyId)+'&guest_user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
+      conversation=rows[0]||null;
+      if(!conversation){if(!h.owner_id)throw new Error('This listing does not yet have a Songa host account for private chat. Send a standard enquiry instead.');const created=await rest('songa_home_conversations','',{method:'POST',body:{property_id:propertyId,guest_user_id:state.user.id,host_user_id:h.owner_id,status:'open'},prefer:'return=representation'});conversation=Array.isArray(created)?created[0]:created;}
+    }
+    if(!conversation)throw new Error('This conversation could not be opened.');
+    state.activeHomeConversation=conversation;await loadHomeChatMessages(conversation.id);modal(homeChatMarkup(h,conversation));
+  }
+  async function submitHomeChat(form){
+    if(!state.user)throw new Error('Sign in to send a message.');
+    const body=String(new FormData(form).get('body')||'').trim();if(!body)throw new Error('Write a message first.');
+    const conversationId=form.dataset.conversationId;
+    await rest('songa_home_messages','',{method:'POST',body:{conversation_id:conversationId,sender_id:state.user.id,body},prefer:'return=minimal'});
+    const c=state.activeHomeConversation;const h=state.homes.concat(state.hostHomes).find(x=>String(x.id)===String(c?.property_id));
+    await loadHomeChatMessages(conversationId);if(c&&h)modal(homeChatMarkup(h,c));notify('Message sent.');
   }
   async function whatsappStatus(){
     if(!state.user)return;
@@ -1537,6 +1572,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='logout'){if(READY&&state.session)await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY);navigate('live','/');notify('Signed out.')}
       else if(kind==='watch'){const f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(action.dataset.id));if(f)await addWatch(f)}
       else if(kind==='contact-home')await contactHome(action.dataset.id);
+      else if(kind==='open-home-chat')await openHomeChat(action.dataset.id,action.dataset.conversationId);
       else if(kind==='edit-home')openEditHome(action.dataset.id);
       else if(kind==='approve-home')await approveHome(action.dataset.id);
       else if(kind==='back-homes')navigate('homes','/homes');
@@ -1569,6 +1605,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(f.id==='sg-search-form'){e.preventDefault();await handleSearch(new FormData(f).get('query'))}
       else if(f.id==='sg-auth-form'||f.id==='sg-host-auth-form'){e.preventDefault();await submitAuth(f)}
       else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
+      else if(f.id==='sg-home-chat-form'){e.preventDefault();await submitHomeChat(f)}
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
       else if(f.id==='sg-host-profile-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await saveHostProfile(f)}
       else if(f.id==='sg-host-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await submitHost(f)}
