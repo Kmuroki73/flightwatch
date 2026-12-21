@@ -190,12 +190,12 @@ Songa should add a separate native demand/host matching loop rather than copying
 
 ## 10. Inputs required from product owner before paid launch
 
-1. Exact approved Plan B affiliate URL for Dreamer and Host, plus whether it is TradeTracker 41255, Awin, or both.
-2. Live affiliate terms screenshot/export showing approved countries, traffic rules, cookie, commission event and sub-ID support. Kenya traffic must not be routed through a Europe-only TradeTracker programme unless expressly eligible.
-3. Confirm the Songa Supabase project ref and reconnect it to the available Supabase integration. The connected Supabase accounts currently visible do not include the Songa project ref previously used in the repo, so no production SQL should be run until the correct project is confirmed.
+1. **Affiliate network selected:** TradeTracker. Exact approved Dreamer and Host deeplinks are still required.
+2. Live TradeTracker advertiser terms/export is still required: approved countries, traffic rules, cookie duration, commission event, validation window and sub-ID support. Kenya traffic must not be routed through TradeTracker unless the advertiser explicitly confirms Kenya is eligible; otherwise obtain a separately approved Awin link for Kenya or keep paid traffic to eligible TradeTracker countries.
+3. **Confirmed Songa Supabase URL:** `https://qrvzpfdlyzmnzblaildz.supabase.co` (project ref `qrvzpfdlyzmnzblaildz`). This project does not appear in either currently connected Supabase account. Reconnect the Supabase integration to the account/organisation that owns this project, then verify the project is `ACTIVE_HEALTHY` before any database work. Do not run production SQL against another project.
 4. Cloudflare Pages production environment configuration names (do not send secret values in chat); confirm whether `songa.co.ke` is deployed from this repository's `main`.
-5. Business contact/support email and WhatsApp number to display on Staybnb.
-6. Confirm Songa's initial paid-ad countries and budget cap; recommended first test is separate Host and Dreamer campaigns, with Kenya only when the affiliate link is eligible (or use the worldwide Awin offer if approved).
+5. Business contact/support email and WhatsApp number to display on Staybnb; support contact is pending confirmation.
+6. **Initial media test:** Kenya first, then only international markets eligible under the approved affiliate link; small test budget. Keep Host and Dreamer campaigns separate.
 7. Confirm whether initial Songa requests are free and whether hosts may be contacted by Songa/partner hosts under the consent wording.
 8. Nashipai photo pack (official website photos are authorised by owner), preferred hero image, current rates or explicit "contact for rates", max guests, dates/seasonal availability, and exact experience inclusions.
 
