@@ -65,7 +65,7 @@
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
-  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/staysbnb')return 'staysbnb';if(p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/staysbnb/host')return 'staysbnb-host';if(p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
+  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/staysbnb')return 'staysbnb';if(p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/staysbnb/host')return 'staysbnb-host';if(p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function today(){return new Date().toISOString().slice(0,10)}
   function authHeaders(extra){const headers=Object.assign({'apikey':ANON,'Content-Type':'application/json'},extra||{});if(state.session&&state.session.access_token)headers.Authorization='Bearer '+state.session.access_token;else if(!ANON.startsWith('sb_publishable_'))headers.Authorization='Bearer '+ANON;return headers}
   async function refreshSession(){
@@ -792,6 +792,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const host=url.hostname.toLowerCase();
     const allowed=host==='tt.planbrentals.com'||host==='planbrentals.com'||host==='www.planbrentals.com'||host==='awin1.com'||host.endsWith('.awin1.com');
     if(!allowed)throw new Error('The configured partner URL is not an approved Plan B or Awin destination.');
+    const params=new URLSearchParams(location.search);
+    requestId=requestId||params.get('request_id')||null;
+    hostLeadId=hostLeadId||params.get('host_lead_id')||null;
     const at=stayAttribution();
     const network=host==='tt.planbrentals.com'?'tradetracker':host.includes('awin1.com')?'awin':'other';
     try{
@@ -957,6 +960,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='staysbnb-host')return staybnbHostPage();
     if(state.page==='staysbnb-admin')return staysbnbAdminPage();
     if(state.page==='staysbnb-growth')return staybnbGrowthPage();
+    if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')return '<section class="sb-page sb-result-page"><div class="sb-result-card"><span class="sb-eyebrow">SONGA · SECURE PARTNER HANDOFF</span><h1>Taking you to <em>Plan B Rentals.</em></h1><p>Your referral is being recorded before you continue to the partner website.</p></div></section>';
     if(state.page==='my-flights'&&state.user&&!state.watchesLoaded)loadWatches();
     return renderFeed();
   }
@@ -1675,9 +1679,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadStaybnbProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadStaybnbAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render()}
+  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadStaybnbProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadStaybnbAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
   async function init(){
     if(!app)return;
+    // Capture attribution on the first landing request, before SPA navigation removes the query string.
+    stayAttribution();
     app.innerHTML='<div class="sg-boot"><div class="sg-boot-plane"><img src="/songa-logo.svg" alt="Songa aeroplane"></div><b>songa<span>.</span></b><i>Getting your journey ready…</i></div>';
     let oauthNotice='';
     try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
@@ -1696,6 +1702,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='live'||state.page==='flights')loadLive();
     await loadEngagement();
     if(state.user)whatsappStatus();
+    if(state.page==='affiliate-dreamer'||state.page==='affiliate-host'){
+      try{await openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer');}
+      catch(err){notify(err.message||'The partner referral could not be opened.',true);}
+    }
   }
   document.addEventListener('click',handleClick);
   document.addEventListener('input',e=>{if(e.target.matches('#sg-community-form textarea[name=caption]')){const count=$('#sg-composer-count');if(count)count.textContent=e.target.value.length.toLocaleString()+' / 2,000';}});
