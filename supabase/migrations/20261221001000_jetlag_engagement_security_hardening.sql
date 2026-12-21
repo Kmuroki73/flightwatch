@@ -44,7 +44,7 @@ begin
   if tg_table_name='songa_social_likes' then v_column:='like_count';
   elsif tg_table_name='songa_social_comments' then v_column:='comment_count';
   elsif tg_table_name='songa_social_reposts' then v_column:='repost_count';
-  else return coalesce(new,old);
+  else return null;
   end if;
 
   if tg_op='INSERT' then
