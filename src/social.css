@@ -856,3 +856,30 @@ body,button,input,textarea,select{font-family:var(--sans)}
 .sb-commission-reference h3{margin:0;color:#fff;font:400 23px var(--homes-display)}
 .sb-commission-reference .sb-admin-warning{margin:14px 0}
 @media(max-width:600px){.sg-chat-thread{max-height:42vh}.sg-chat-bubble{max-width:92%}}
+
+/* Publisher commission transparency on SongaHomes */
+.sb-affiliate-overview{margin:34px 0;padding:0;border:1px solid rgba(255,255,255,.11);border-radius:20px;background:linear-gradient(140deg,rgba(17,28,39,.96),rgba(9,15,23,.98));overflow:hidden}
+.sb-affiliate-overview details{padding:22px 24px}
+.sb-affiliate-overview summary{display:flex;align-items:center;justify-content:space-between;gap:20px;cursor:pointer;list-style:none}
+.sb-affiliate-overview summary::-webkit-details-marker{display:none}
+.sb-affiliate-overview summary span{display:grid;gap:7px}
+.sb-affiliate-overview summary small{color:#d4a77f;font-size:8px;font-weight:900;letter-spacing:1.4px}
+.sb-affiliate-overview summary b{color:#fff;font:400 clamp(24px,3vw,34px) var(--homes-display)}
+.sb-affiliate-overview summary i{display:grid;width:30px;height:30px;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:50%;color:#f0b98e;font-style:normal}
+.sb-affiliate-overview details[open] summary i{transform:rotate(180deg)}
+.sb-affiliate-overview>details>p{max-width:850px;color:#aab8c5;font-size:10px;line-height:1.7}
+.sb-affiliate-tables{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.sb-affiliate-tables>div{min-width:0;padding:16px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(0,0,0,.18)}
+.sb-affiliate-tables h3{margin:0 0 12px;color:#e9bb95;font:400 21px var(--homes-display)}
+.sb-affiliate-tables table{width:100%;border-collapse:collapse;text-align:left}
+.sb-affiliate-tables th,.sb-affiliate-tables td{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.07);color:#d6dee5;font-size:9px;vertical-align:top}
+.sb-affiliate-tables th{color:#8fa0ae;font-size:8px;text-transform:uppercase;letter-spacing:.5px}
+.sb-affiliate-tables td:not(:first-child){white-space:nowrap}
+.sb-affiliate-tables p{margin:10px 0 0;color:#9eacb9;font-size:9px;line-height:1.65}
+.sb-affiliate-rules{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.sb-affiliate-rules span{padding:8px 10px;border:1px solid rgba(233,183,143,.18);border-radius:999px;background:rgba(233,183,143,.06);color:#e5c6aa;font-size:8px;font-weight:800}
+.sb-affiliate-current{display:flex;gap:12px;margin:16px 0;padding:14px;border:1px solid rgba(238,172,101,.18);border-radius:12px;background:rgba(238,172,101,.06)}
+.sb-affiliate-current b{flex:none;color:#f0c08f;font-size:10px}
+.sb-affiliate-current span{color:#b3c0cb;font-size:9px;line-height:1.7}
+.sb-affiliate-overview details>a{display:inline-block;margin-top:7px;color:#efb98c;font-size:10px;font-weight:900}
+@media(max-width:760px){.sb-affiliate-tables{grid-template-columns:1fr}.sb-affiliate-overview details{padding:17px}.sb-affiliate-current{flex-direction:column;gap:5px}}
