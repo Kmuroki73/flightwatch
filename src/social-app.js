@@ -62,7 +62,7 @@
       '<button type="button" data-action="repost" data-media-key="'+esc(key)+'" title="Repost"><i>'+railIcon('repost')+'</i><b>'+Number(e.reposts||0)+'</b><span>Repost</span></button>'+
     '</nav>';
   }
-  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function esc(v){const raw=String(v==null?'':v);if(['undefined','null','[object object]'].includes(raw.trim().toLowerCase()))return '';return raw.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
   function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/homes'||p==='/staysbnb')return 'staysbnb';if(p==='/homes/request'||p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/homes/host'||p==='/staysbnb/host')return 'staysbnb-host';if(p==='/homes/listings')return 'homes';if(p==='/homes/nashipai-mara-river-view-villa'||p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(p))return 'homes';if(p.startsWith('/homes/'))return 'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
@@ -173,7 +173,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function navigate(page,path){
     state.flightSearchOpen=false;
-    state.feedLimit=12;
+    state.feedLimit=6;
     state.page=page;state.route=path||({live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',staysbnb:'/homes','staysbnb-detail':'/homes/nashipai-mara-river-view-villa','staysbnb-dream':'/homes/request','staysbnb-host':'/homes/host','staysbnb-admin':'/admin/staysbnb','staysbnb-growth':'/admin/staysbnb/growth',host:'/host',profile:'/profile'}[page]||'/');
     if(page==='homes')applyHomesRouteFilter(state.route);
     history.pushState({},'',state.route);state.selectedHome=null;render();
@@ -315,6 +315,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           const row=payload.new||{};
           announce({type:'flight',flightNumber:row.flight_ident||'',title:row.title||'Flight update',detail:row.message||'FlightAware reported a new event.',cta:'Flight details'});
         })
+        .on('postgres_changes',{event:'*',schema:'public',table:'songa_social_likes'},()=>{loadEngagement().then(()=>{if(state.page==='live'||state.page==='community')render()}).catch(error=>console.warn('[Jetlag] Like refresh failed',error))})
+        .on('postgres_changes',{event:'*',schema:'public',table:'songa_social_comments'},()=>{loadEngagement().then(()=>{if(state.page==='live'||state.page==='community')render()}).catch(error=>console.warn('[Jetlag] Comment refresh failed',error))})
+        .on('postgres_changes',{event:'*',schema:'public',table:'songa_social_reposts'},()=>{loadEngagement().then(()=>{if(state.page==='live'||state.page==='community')render()}).catch(error=>console.warn('[Jetlag] Repost refresh failed',error))})
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'songa_home_messages'},payload=>{
+          const row=payload.new||{},active=state.activeHomeConversation;
+          if(active&&String(row.conversation_id)===String(active.id)){
+            loadHomeChatMessages(active.id).then(()=>{const thread=$('#sg-home-chat-thread');if(thread){thread.innerHTML=homeChatBubbles(state.homeChatMessages)||'<div class="sg-chat-empty"><b>Start the conversation.</b><span>Ask the host about your stay.</span></div>';thread.scrollTop=thread.scrollHeight;}}).catch(error=>console.warn('[SongaHomes] Chat refresh failed',error));
+          }
+          if(state.page==='host'&&state.user&&row.sender_id!==state.user.id){loadHostHomes(true).catch(error=>console.warn('[SongaHomes] Inbox refresh failed',error));}
+        })
         .subscribe(status=>{
           if(status==='SUBSCRIBED'){
             if(realtimeFallbackTimer){clearInterval(realtimeFallbackTimer);realtimeFallbackTimer=null;}
@@ -416,8 +426,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       source:f.source||'FlightAware AeroAPI',lastUpdatedAt:f.lastUpdatedAt||f.fetchedAt||new Date().toISOString()});
   }
   function disrupted(f){return ['Delayed','Cancelled','Diverted'].includes(f.status)||Number(f.departureDelayMinutes||0)>0||Number(f.arrivalDelayMinutes||0)>0}
-  function niceStatus(s){return String(s||'Status unavailable')}
-  function when(s){if(!s)return '—';const d=new Date(s);return Number.isNaN(d.getTime())?String(s):d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+  function niceStatus(s){return !s||['undefined','null'].includes(String(s).trim().toLowerCase())?'Status unavailable':String(s)}
+  function when(s){if(!s||['undefined','null'].includes(String(s).trim().toLowerCase()))return '—';const d=new Date(s);return Number.isNaN(d.getTime())?String(s):d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
   function routeLine(f){return esc(f.origin&&f.origin.code||'---')+' <span>→</span> '+esc(f.destination&&f.destination.code||'---')}
   function friendlyMediaTitle(v){
     if(v&&v.title)return v.title;
@@ -584,7 +594,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function renderFeed(){
     const all=feedItems(state.page==='my-flights'?'my-flights':state.page);
-    const limit=Math.max(1,Number(state.feedLimit)||12);
+    const limit=Math.max(1,Number(state.feedLimit)||6);
     const list=all.slice(0,limit);
     const shortcut=state.page==='flights'?'<div class="sg-feed-shortcuts"><span>LIVE FLIGHT INTELLIGENCE</span><button data-page="my-flights" data-path="/my-flights">My Flights ↗</button></div>':'';
     const ai=state.page==='live'?aiResponsePanel():'';
@@ -1348,9 +1358,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{state.homeChatMessages=await rest('songa_home_messages','select=id,conversation_id,sender_id,body,created_at&conversation_id=eq.'+encodeURIComponent(conversationId)+'&order=created_at.asc&limit=200');}
     finally{state.homeChatLoading=false;}
   }
+  function homeChatBubbles(messages){return (messages||[]).map(m=>'<article class="sg-chat-bubble '+(m.sender_id===state.user?.id?'is-outgoing':'is-incoming')+'"><p>'+esc(m.body)+'</p><time>'+esc(when(m.created_at))+'</time></article>').join('')}
   function homeChatMarkup(h,conversation){
     const messages=state.homeChatMessages||[];
-    const bubbles=messages.map(m=>'<article class="sg-chat-bubble '+(m.sender_id===state.user?.id?'is-outgoing':'is-incoming')+'"><p>'+esc(m.body)+'</p><time>'+esc(when(m.created_at))+'</time></article>').join('');
+    const bubbles=homeChatBubbles(messages);
     return '<div class="sg-modal-kicker">SONGAHOMES · PRIVATE CHAT</div><h2>'+esc(h?.title||'Your stay conversation')+'</h2><p class="sg-chat-caption">Talk through availability, rates, house rules and the details that matter before you make a decision.</p><button type="button" class="sg-chat-refresh" data-action="refresh-home-chat">Refresh conversation ↻</button><div class="sg-chat-thread" id="sg-home-chat-thread">'+(bubbles||'<div class="sg-chat-empty"><b>Start the conversation.</b><span>Ask about dates, total price, inclusions, check-in or anything else you need to know.</span></div>')+'</div><form id="sg-home-chat-form" class="sg-form sg-home-chat-form" data-conversation-id="'+esc(conversation.id)+'"><label>Message<textarea name="body" required maxlength="4000" rows="3" placeholder="Write a message to the host…"></textarea></label><button class="sg-primary" type="submit">Send message ↗</button></form><small class="sg-chat-safety">Keep agreements, payment and cancellation terms in writing. Songa does not collect stay payments.</small>';
   }
   async function openHomeChat(propertyId,conversationId){
