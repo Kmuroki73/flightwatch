@@ -32,6 +32,7 @@ for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contai
 if(css.includes('sg-snow-layer')||css.includes('songaSnowfall')||css.includes('sg-christmas-lights'))errors.push('Seasonal precipitation overlay must not ship on the Homes feed.');
 if(!css.includes('@media(min-width:1200px){#sg-main{max-width:1540px}.sg-feed{grid-template-columns:repeat(2,minmax(0,1fr))'))errors.push('Desktop video feed must retain the two-column card layout.');
 if(!app.includes('function applyHomesRouteFilter(path)'))errors.push('Homes destination routes must apply their matching catalogue filters.');
+if(!app.includes('function homeMessagesPage()')||!app.includes('loadGuestConversations'))errors.push('Guest message inbox route is missing.');
 if(!app.includes('function homesDirectoryPage()')||!app.includes('return pageContent()'))errors.push('Homes pages must render their own content instead of falling back to the Jetlag feed.');
 if(app.includes('location_label,repost_of_media_key')||!app.includes('select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published'))errors.push('Jetlag feed query must match the deployed social-post schema.');
 if(!app.includes("state.feedLimit=6;")||!app.includes('Number(state.feedLimit)||6'))errors.push('The social feed must begin with six items and progressively reveal more.');
@@ -85,7 +86,7 @@ for(const marker of ['songa_stay_partner_properties','nashipai-mara-river-view-v
 const affiliateSeed=await readFile(path.join(ROOT,'supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql'),'utf8');
 if(!affiliateSeed.includes('https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u='))errors.push('Current Plan B affiliate tracking URL is not preserved exactly.');
 if(!affiliateSeed.includes('pending_review'))errors.push('Existing Plan B link must remain pending review until territory eligibility is confirmed.');
-const stayRoutes=['/homes/listings','/homes','/homes/request','/homes/host','/homes/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth','/homes/maasai-mara','/homes/samburu'];
+const stayRoutes=['/homes/listings','/homes','/homes/request','/homes/host','/homes/messages','/homes/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth','/homes/maasai-mara','/homes/samburu'];
 for(const route of stayRoutes){if(!build.includes("path: '"+route+"'"))errors.push('Missing generated static route: '+route);}
 if(!build.includes('VITE_PLANB_DREAMER_URL')||!build.includes('VITE_PLANB_HOST_URL'))errors.push('Role-specific Plan B URL overrides are missing from the build config.');
 const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
