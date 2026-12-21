@@ -45,7 +45,11 @@ create table if not exists public.songa_stay_requests (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (check_in is null or check_out is null or check_out > check_in)
+  constraint songa_stay_requests_date_pair_check
+    check (
+      (check_in is null and check_out is null)
+      or (check_in is not null and check_out is not null and check_out > check_in)
+    )
 );
 
 create table if not exists public.songa_stay_host_leads (
@@ -237,7 +241,7 @@ grant select, insert, update, delete on public.songa_ad_spend to authenticated;
 create policy "Stay requests are submitted with contact consent"
 on public.songa_stay_requests for insert to anon, authenticated
 with check (
-  status = 'new' and contact_consent = true
+  status = 'new' and contact_consent = true and contact_consent_at is not null
   and (created_by is null or created_by = (select auth.uid()))
   and char_length(trim(requester_email)) between 5 and 254
   and position('@' in trim(requester_email)) > 1
