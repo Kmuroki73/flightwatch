@@ -837,3 +837,22 @@ body,button,input,textarea,select{font-family:var(--sans)}
 .sb-affiliate-disclosure{margin:18px 0 0;color:#8493a1;font-size:9px;line-height:1.6}
 @media(max-width:900px){.sb-process-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.sb-planb-price-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.sb-process-steps{grid-template-columns:1fr 1fr;gap:8px}.sb-process-steps article{padding:14px}.sb-process-steps h3{font-size:19px}.sb-planb-price-grid{grid-template-columns:1fr 1fr;gap:8px}.sb-planb-price-grid article{padding:13px}.sb-planb-price-grid b{font-size:26px}.sb-planb-pricing-head{align-items:flex-start;flex-direction:column}.sb-planb-fee-note{flex-direction:column;gap:5px}.sb-planb-actions>*{width:100%}}
+
+/* SongaHomes guest/host conversation UI */
+.sg-chat-caption{margin:0 0 10px;color:#aebbc7;font-size:11px;line-height:1.7}
+.sg-chat-refresh{margin:4px 0 12px;padding:7px 11px;border:1px solid rgba(255,255,255,.13);border-radius:999px;background:rgba(255,255,255,.04);color:#d4b08f;font-size:9px;font-weight:800}
+.sg-chat-thread{display:flex;max-height:48vh;min-height:190px;flex-direction:column;gap:10px;overflow-y:auto;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:#080e15}
+.sg-chat-bubble{max-width:84%;padding:11px 13px;border-radius:14px}
+.sg-chat-bubble p{margin:0;color:#f4f6f8;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.sg-chat-bubble time{display:block;margin-top:6px;color:#8c9ba9;font-size:8px}
+.sg-chat-bubble.is-outgoing{align-self:flex-end;border:1px solid rgba(244,123,32,.2);border-bottom-right-radius:4px;background:rgba(244,123,32,.14)}
+.sg-chat-bubble.is-incoming{align-self:flex-start;border:1px solid rgba(255,255,255,.09);border-bottom-left-radius:4px;background:rgba(255,255,255,.06)}
+.sg-chat-empty{display:grid;align-content:center;justify-items:center;gap:8px;min-height:160px;text-align:center}
+.sg-chat-empty b{font:400 23px var(--homes-display);color:#f0c39f}
+.sg-chat-empty span{max-width:290px;color:#9cabb8;font-size:10px;line-height:1.7}
+.sg-home-chat-form{margin-top:12px}
+.sg-chat-safety{display:block;margin-top:10px;color:#8e9ba8;font-size:8px;line-height:1.6}
+.sb-commission-reference>p,.sb-admin-footnote{color:#a9b7c4;font-size:10px;line-height:1.7}
+.sb-commission-reference h3{margin:0;color:#fff;font:400 23px var(--homes-display)}
+.sb-commission-reference .sb-admin-warning{margin:14px 0}
+@media(max-width:600px){.sg-chat-thread{max-height:42vh}.sg-chat-bubble{max-width:92%}}
