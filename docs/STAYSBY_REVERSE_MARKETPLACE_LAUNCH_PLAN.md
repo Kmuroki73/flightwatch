@@ -17,7 +17,7 @@ Plan B Rentals is a reverse marketplace, not a conventional public inventory OTA
 - The Dreamer form asks for destination, dates, guest count and suggested nightly rate; richer preferences can be completed progressively. Plan B describes 900+ match preference fields.
 - Host listing publication requirements include 3–30 photos, a description of at least 100 characters, accurate property details, availability calendar blocks and a cancellation policy.
 - Plan B has AI photo/description screening and trust/quality signals. Songa should build its own lightweight review process and must not claim Plan B verification.
-- Plan B says it has no public property catalogue. Songa must not pretend to display Plan B inventory or import its private listings.
+- Plan B says it has no public property catalogue: hosts see matching traveller requests and contact Dreamers privately. Songa must not pretend to display Plan B inventory or import its private listings. Plan B terms also prohibit copying third-party listing content without express authorisation.
 
 Official references:
 - Affiliate programme: https://www.planbrentals.com/affiliates
@@ -136,7 +136,8 @@ Songa should add a separate native demand/host matching loop rather than copying
 - Approve/pause/remove Songa property listings; review image rights and listing quality.
 - Assign requests to hosts, record follow-up, notes, contact consent and resolution.
 - Export lead lists with permission checks; audit trail for every admin action.
-- Seed/manage official partner listing (Nashipai Mara) only with owner-authorised assets and current rates; display "contact for rates" until confirmed.
+- Seed/manage the owner-authorised Nashipai Mara listing using approved photos; its official site currently identifies one named accommodation, the River View Villa, in Lemek Conservancy. Display “Request rates and availability” and use info@nashipaimara.com; do not invent capacity or rates.
+- Five-card editorial presentation: one verified Nashipai property card plus four clearly labelled stay-inspiration/destination cards (not hotels or bookable inventory) until four more authorised property partners are supplied.
 
 ### B. Growth & Affiliate Revenue (Songa admin)
 - Affiliate link registry by partner/network/role/country/status.
@@ -192,10 +193,13 @@ Songa should add a separate native demand/host matching loop rather than copying
 
 1. **Affiliate network selected:** TradeTracker. Exact approved Dreamer and Host deeplinks are still required.
 2. Live TradeTracker advertiser terms/export is still required: approved countries, traffic rules, cookie duration, commission event, validation window and sub-ID support. Kenya traffic must not be routed through TradeTracker unless the advertiser explicitly confirms Kenya is eligible; otherwise obtain a separately approved Awin link for Kenya or keep paid traffic to eligible TradeTracker countries.
-3. **Confirmed Songa Supabase URL:** `https://qrvzpfdlyzmnzblaildz.supabase.co` (project ref `qrvzpfdlyzmnzblaildz`). This project does not appear in either currently connected Supabase account. Reconnect the Supabase integration to the account/organisation that owns this project, then verify the project is `ACTIVE_HEALTHY` before any database work. Do not run production SQL against another project.
-4. Cloudflare Pages production environment configuration names (do not send secret values in chat); confirm whether `songa.co.ke` is deployed from this repository's `main`.
-5. Business contact/support email and WhatsApp number to display on Staybnb; support contact is pending confirmation.
-6. **Initial media test:** Kenya first, then only international markets eligible under the approved affiliate link; small test budget. Keep Host and Dreamer campaigns separate.
+3. **Confirmed Songa Supabase URL:** `https://qrvzpfdlyzmnzblaildz.supabase.co` (project ref `qrvzpfdlyzmnzblaildz`), now visible through the connected Supabase integration and `ACTIVE_HEALTHY`. Existing `songa_homes`, `songa_home_images`, `songa_home_enquiries`, `songa_homes_admins` and `songa_revenue_events` tables are present with RLS enabled. Current table row counts show no homes and no homes-admin memberships. Provide the email address(es) of the existing Songa Supabase account(s) that should receive `super_admin` / `homes_admin` access; do not create a new admin based on an assumed email.
+4. The active production app source is `src/social-app.js` and `src/social.css`; `scripts/build.mjs` copies these into `dist/assets/app.js` and `dist/assets/app.css`. Add `/staysbnb` to the app router and static build page list. The older `src/app.js` / `src/styles.css` pair is not the active production app.
+5. **Affiliate deeplinks:** TradeTracker is selected, but the current project build has only one generic Plan B URL configuration. Provide the exact approved Dreamer and Host tracking URLs (or confirm one approved URL with a permitted sub-ID convention), and live advertiser terms confirming Kenya eligibility, social/video traffic and sub-ID rules. The generic link is not proof of separate Dreamer/Host attribution. Do not launch Kenya-paid ads until the advertiser confirms eligibility.
+6. **Property inventory:** Nashipai Mara is authorised for use of its site photography. Its current public site identifies the River View Villa as the named accommodation in Lemek Conservancy and lists info@nashipaimara.com; no nightly price is published. Songa will show “Request rates and availability.” For four additional real property cards, supply owner-approved property names, photos and facts, or approve four clearly labelled inspiration cards instead of fake hotel listings. Plan B inventory cannot be copied into Songa without the relevant listing/host authorisation.
+7. **Contact and media:** use info@nashipaimara.com only for Nashipai enquiries. Songa's existing terms use hello@songa.co.ke; confirm whether that should remain the Staybnb support contact. Add a Songa WhatsApp number only if one is approved for customer support.
+8. **Initial media test:** Kenya first, then only international markets eligible under the approved affiliate link; small test budget. Keep Host and Dreamer campaigns separate.
+9. **Cloudflare release:** confirm the Cloudflare Pages `flightwatch` project is connected to this repository's `main` branch, with `npm run build` and `dist` as output. The repository workflow currently builds and uploads a `dist` artifact; it does not itself contain a Cloudflare Pages deployment step. Do not expose Cloudflare API tokens in chat; if direct CI deployment is needed, configure token/account values as GitHub Actions secrets.
 7. Confirm whether initial Songa requests are free and whether hosts may be contacted by Songa/partner hosts under the consent wording.
 8. Nashipai photo pack (official website photos are authorised by owner), preferred hero image, current rates or explicit "contact for rates", max guests, dates/seasonal availability, and exact experience inclusions.
 
