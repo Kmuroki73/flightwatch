@@ -1525,7 +1525,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     $('#sg-modal').innerHTML='';
     notify('Welcome to Songa, '+accountName()+'.');
     render();
-    await Promise.allSettled([loadWatches(),loadHomes(true),loadHostHomes(),loadEngagement()]);
+    await Promise.allSettled([loadWatches(),loadHomes(true),loadHostHomes(),loadEngagement(),state.page==='home-messages'?loadGuestConversations(true):Promise.resolve()]);
     render();
   }
   async function submitWhatsApp(form){
