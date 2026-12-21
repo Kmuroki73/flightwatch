@@ -199,7 +199,7 @@ if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.
 for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','flightSearchOverlay','watch-search-flight','songa_homes','songa_social_posts','sg-host-auth-form','saveHostProfile','sg-edit-home-form','openEditHome','updateHostHome','approveHome','songa_home_enquiries','data-enquiry-status','songa_homes_admins','pending_review','sg-homes-search-intro','whatsapp-link','IntersectionObserver']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
 }
-for (const marker of ['.sg-feed{','display:flex;flex-direction:column','width:100%','object-fit:contain','sg-full-width','sg-community-composer','sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{','.sg-discovery-rail{','.sg-discovery-item{','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro','.sg-host-inbox','.sg-host-enquiry','.sg-host-row-actions','.sg-intel-ticker','.sg-snow-layer','.sg-christmas-lights']) {
+for (const marker of ['.sg-feed{','display:flex;flex-direction:column','width:100%','object-fit:contain','sg-full-width','sg-community-composer','sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','.sg-overlay{','.sg-discovery-rail{','.sg-discovery-item{','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro','.sg-host-inbox','.sg-host-enquiry','.sg-host-row-actions','.sg-intel-ticker','.sb-hero','.sb-directory-link']) {
   if (!builtCss.includes(marker)) smokeErrors.push('Songa 5.0 responsive styling missing: ' + marker);
 }
 const visibleActions = new Set([...builtApp.matchAll(/data-action="([^"]+)"/g)].map(match => match[1]).filter(action => /^[a-z][a-z0-9-]*$/.test(action)));
@@ -253,6 +253,8 @@ for (const video of builtVideos) {
   } catch { missingVideos.push(video.name + ' (missing from dist/)'); }
 }
 if (missingVideos.length) smokeErrors.push('Video asset verification failed: ' + missingVideos.join(', '));
+if (builtCss.includes('.sg-snow-layer') || builtCss.includes('.sg-christmas-lights') || builtCss.includes('songaSnowfall')) smokeErrors.push('Seasonal snow/rain overlay must not ship on the Songa interface.');
+if (!builtCss.includes('@media(min-width:1200px){#sg-main{max-width:1540px}.sg-feed{grid-template-columns:repeat(2,minmax(0,1fr))')) smokeErrors.push('Desktop video feed must use the two-column layout.');
 if (smokeErrors.length) {
   console.error('Songa 5.0 release checks failed:\n' + smokeErrors.join('\n'));
   process.exit(1);
