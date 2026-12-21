@@ -20,6 +20,10 @@ jobs:
           sudo apt-get install -y ffmpeg
       - run: npm ci --no-audit --no-fund
       - run: npm run check
-      - run: npm run build
+      - name: Build Cloudflare Pages output
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY || vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
       - name: Test audio tracks and signal levels in every video
         run: node scripts/audio-audit.mjs
