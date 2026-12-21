@@ -3,7 +3,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const required=['src/index.html','src/social-app.js','src/social.css','scripts/build.mjs','scripts/media-manifest.mjs','supabase/functions/flight-search/index.ts','supabase/functions/whatsapp-link/index.ts','supabase/migrations/20261217000200_songa_v50_social_media.sql','supabase/migrations/20261217000300_songa_social_engagement.sql'];
+const required=['src/index.html','src/social-app.js','src/social.css','scripts/build.mjs','scripts/media-manifest.mjs','supabase/functions/flight-search/index.ts','supabase/functions/whatsapp-link/index.ts','supabase/migrations/20261217000200_songa_v50_social_media.sql','supabase/migrations/20261217000300_songa_social_engagement.sql','supabase/migrations/20261221000100_staysbnb_reverse_marketplace.sql','supabase/migrations/20261221000200_staysbnb_partner_properties_seed.sql','supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql','supabase/migrations/20261221000400_staysbnb_intake_integrity.sql'];
 const errors=[];
 for(const file of required){try{await stat(path.join(ROOT,file))}catch{errors.push('Missing required file: '+file)}}
 for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manifest.mjs','scripts/dev.mjs','scripts/preview.mjs','functions/homes/[slug].js','functions/sitemap.xml.js']){
@@ -11,7 +11,7 @@ for(const file of ['src/social-app.js','scripts/build.mjs','scripts/media-manife
   if(r.status!==0)errors.push('JavaScript syntax check failed: '+file+'\n'+(r.stderr||r.stdout));
 }
 const app=await readFile(path.join(ROOT,'src/social-app.js'),'utf8');
-for(const marker of ['flight-search','flight_watches','flightSearchOverlay','flightResultCard','flightSearchOpen','sg-flight-search-backdrop','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','sg-community-form','communityComposer','sg-jetlag-composer','postsError','retry-jetlag','Jetlag update','sg-profile-posts','sg-host-auth-form','sg-host-profile-form','saveHostProfile','sg-host-form','sg-edit-home-form','openEditHome','updateHostHome','approveHome','songa_home_enquiries','data-enquiry-status','songa_homes_admins','pending_review','sg-homes-search-intro','filteredHomes',"mediaType='text'",'mediaUrl','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media','toggle-sound','sg-sound-toggle','google-auth','code_challenge','completeGoogleOAuth','askSongaAI','songa-ai-assistant',"['live','Jetlag','/jetlag']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['homes','Homes','/homes']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI']){
+for(const marker of ['flight-search','flight_watches','flightSearchOverlay','flightResultCard','flightSearchOpen','sg-flight-search-backdrop','songa_homes','songa_home_images','songa_home_reviews','songa_social_posts','songa_social_engagement_counts','songa_social_likes','songa_social_comments','songa_social_reposts','loadHomeReviews','loadEngagement','toggleLike','openComments','repostMedia','sg-action-rail','sg-preferences-form','sg-community-form','communityComposer','sg-jetlag-composer','postsError','retry-jetlag','Jetlag update','sg-profile-posts','sg-host-auth-form','sg-host-profile-form','saveHostProfile','sg-host-form','sg-edit-home-form','openEditHome','updateHostHome','approveHome','songa_home_enquiries','data-enquiry-status','songa_homes_admins','pending_review','sg-homes-search-intro','filteredHomes',"mediaType='text'",'mediaUrl','capture=','homeAirport','accountName','whatsapp-link','songa-homes','songa-social-media','toggle-sound','sg-sound-toggle','google-auth','code_challenge','completeGoogleOAuth','askSongaAI','songa-ai-assistant',"['live','Jetlag','/jetlag']","['flights','Flights','/flights']","['my-flights','My flights','/my-flights']","['staysbnb','Staybnb','/staysbnb']","['host','Host','/host']",'IntersectionObserver','playsinline','FlightAware AeroAPI','staybnbPage','staybnbDreamPage','staybnbHostPage','staybnbDetailPage','staysbnbAdminPage','staybnbGrowthPage','songa_stay_requests','songa_stay_host_leads','songa_affiliate_clicks','songa_affiliate_transactions','songa_stay_partner_properties','openPlanBReferral','/go/planb/dreamer','/go/planb/host','contact_consent_at']){
   if(!app.includes(marker))errors.push('Missing Songa 5.0 integration marker: '+marker);
 }
 const declaredActions=new Set([...app.matchAll(/data-action="([^"]+)"/g)].map(match=>match[1]).filter(action=>/^[a-z][a-z0-9-]*$/.test(action)));
@@ -26,7 +26,7 @@ for(const formId of declaredFormIds){if(!handledFormIds.has(formId))errors.push(
 if(/onclick\\s*=/.test(app))errors.push('Inline click handler found; delegated controls may be blocked.');
 if(app.includes('sg-play-retry')||app.includes('Tap to play'))errors.push('Obsolete Tap to play control remains in the video player.');
 const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
-for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contain','sg-full-width','sg-post-actions','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-community-composer','.sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-ai-response','.sg-google-button','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro','.sg-host-inbox','.sg-host-enquiry','.sg-host-row-actions']){
+for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contain','sg-full-width','sg-post-actions','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-community-composer','.sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-ai-response','.sg-google-button','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro','.sg-host-inbox','.sg-host-enquiry','.sg-host-row-actions','.sb-hero{','.sb-property-grid{','.sb-form-card{','.sb-admin-panel{','.sb-two-paths{']){
   if(!css.includes(marker))errors.push('Missing Songa 5.0 responsive style: '+marker);
 }
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
@@ -52,6 +52,21 @@ for(const marker of ['songa_publish_home_to_social_feed','songa_home_publish_to_
   if(!hostWorkflowSql.includes(marker))errors.push('Missing host workflow integration: '+marker);
 }
 if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(hostWorkflowSql))errors.push('Songa host workflow migration must remain additive.');
+const staysbnbSql=await readFile(path.join(ROOT,'supabase/migrations/20261221000100_staysbnb_reverse_marketplace.sql'),'utf8');
+if(/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i.test(staysbnbSql))errors.push('Staybnb core migration must remain additive.');
+for(const marker of ['songa_stay_requests','songa_stay_host_leads','songa_stay_request_matches','songa_affiliate_links','songa_affiliate_clicks','songa_affiliate_transactions','songa_ad_campaigns','songa_ad_spend','enable row level security','songa_is_homes_admin()','contact_consent_at']) {
+  if(!staysbnbSql.includes(marker))errors.push('Missing Staybnb schema/security marker: '+marker);
+}
+const staysbnbSeed=await readFile(path.join(ROOT,'supabase/migrations/20261221000200_staysbnb_partner_properties_seed.sql'),'utf8');
+for(const marker of ['songa_stay_partner_properties','nashipai-mara-river-view-villa','info@nashipaimara.com','Request rates and availability','destination_guide','enable row level security']) {
+  if(!staysbnbSeed.includes(marker))errors.push('Missing Staybnb property seed marker: '+marker);
+}
+const affiliateSeed=await readFile(path.join(ROOT,'supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql'),'utf8');
+if(!affiliateSeed.includes('https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u='))errors.push('Current Plan B affiliate tracking URL is not preserved exactly.');
+if(!affiliateSeed.includes('pending_review'))errors.push('Existing Plan B link must remain pending review until territory eligibility is confirmed.');
+const stayRoutes=['/staysbnb','/staysbnb/request','/staysbnb/host','/staysbnb/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth'];
+for(const route of stayRoutes){if(!build.includes("path: '"+route+"'"))errors.push('Missing generated static route: '+route);}
+if(!build.includes('VITE_PLANB_DREAMER_URL')||!build.includes('VITE_PLANB_HOST_URL'))errors.push('Role-specific Plan B URL overrides are missing from the build config.');
 const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
 for(const marker of ['scheduled_departures','scheduled_arrivals','/flights/','return response.error']){
   if(!flightSearch.includes(marker))errors.push('Missing AeroAPI airport board fix: '+marker);
@@ -62,4 +77,4 @@ for(const marker of ['GROQ_API_KEY','GEMINI_API_KEY','requestWithFallback','/fun
 }
 if(aiFunction.includes('/functions/v1/flightaware'))errors.push('Songa AI must use the current AeroAPI flight-search function, not the legacy FlightAware function.');
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
-console.log('Songa 5.2 checks passed: host registration, host profile, multi-property listings, moderated SongaHomes publishing, keyword search, full-width media, community posts and Flight Watch.');
+console.log('Songa 5.3 checks passed: Songa social/Flight Watch, Staybnb routes and forms, affiliate attribution, admin workspaces, additive RLS migrations and Nashipai partner presentation.');
