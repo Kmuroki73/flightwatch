@@ -65,7 +65,7 @@
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
-  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/staysbnb')return 'staysbnb';if(p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/staysbnb/host')return 'staysbnb-host';if(p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(p==='/homes'||p.startsWith('/homes/'))return p==='/homes'?'homes':'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
+  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/homes')return 'staysbnb';if(p==='/homes/request')return 'staysbnb-dream';if(p==='/homes/host')return 'staysbnb-host';if(p==='/homes/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/homes/listings'||['/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(p))return 'homes';if(p.startsWith('/homes/'))return 'home-detail';if(p==='/homes')return 'staysbnb';if(p==='/homes/request')return 'staysbnb-dream';if(p==='/homes/host')return 'staysbnb-host';if(p==='/homes/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function today(){return new Date().toISOString().slice(0,10)}
   function authHeaders(extra){const headers=Object.assign({'apikey':ANON,'Content-Type':'application/json'},extra||{});if(state.session&&state.session.access_token)headers.Authorization='Bearer '+state.session.access_token;else if(!ANON.startsWith('sb_publishable_'))headers.Authorization='Bearer '+ANON;return headers}
   async function refreshSession(){
@@ -169,14 +169,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function navigate(page,path){
     state.flightSearchOpen=false;
     state.feedLimit=12;
-    state.page=page;state.route=path||({live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',staysbnb:'/staysbnb','staysbnb-detail':'/staysbnb/nashipai-mara-river-view-villa','staysbnb-dream':'/staysbnb/request','staysbnb-host':'/staysbnb/host','staysbnb-admin':'/admin/staysbnb','staysbnb-growth':'/admin/staysbnb/growth',host:'/host',profile:'/profile'}[page]||'/');
+    state.page=page;state.route=path||({live:'/jetlag',community:'/jetlag',flights:'/flights','my-flights':'/my-flights',homes:'/homes',staysbnb:'/homes','staysbnb-detail':'/homes/nashipai-mara-river-view-villa','staysbnb-dream':'/homes/request','staysbnb-host':'/homes/host','staysbnb-admin':'/admin/staysbnb','staysbnb-growth':'/admin/staysbnb/growth',host:'/host',profile:'/profile'}[page]||'/');
     history.pushState({},'',state.route);state.selectedHome=null;render();
     if(page==='my-flights')loadWatches();
     if(page==='flights'||page==='live')loadLive();
     if(page==='homes')loadHomes();
     if(page==='host')loadHostHomes();
-    if(page==='staysbnb'||page==='staysbnb-detail')loadStaybnbProperties(true).then(()=>render());
-    if(page==='staysbnb-admin'||page==='staysbnb-growth')loadStaybnbAdmin(true).then(()=>render());
+    if(page==='staysbnb'||page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());
+    if(page==='staysbnb-admin'||page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());
     if(page==='live'||page==='community')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());
   }
   const LAST_LEAD_VIDEO_KEY='songa-last-lead-video-v1';
@@ -639,13 +639,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{sessionStorage.setItem('songa-stay-attribution',JSON.stringify(stored))}catch{}
     return stored;
   }
-  async function loadStaybnbProperties(force){
+  async function loadSongaHomesProperties(force){
     if(state.staybnbPropertiesLoaded&&!force)return;
     state.staybnbPropertiesLoaded=true;
     state.staybnbLoadError='';
     try{
       state.staybnbProperties=await rest('songa_stay_partner_properties','select=id,slug,listing_kind,title,subtitle,destination,country,property_type,description,highlights,image_urls,contact_email,inquiry_url,pricing_label,is_bookable,photo_permission_confirmed,source_url,status,sort_rank,is_featured&status=eq.published&order=sort_rank.asc');
-    }catch(err){state.staybnbProperties=[];state.staybnbLoadError=err.message||'Stay discovery is temporarily unavailable.'}
+    }catch(err){state.staybnbProperties=[];state.staybnbLoadError=err.message||'Homes discovery is temporarily unavailable.'}
   }
   function staybnbPropertyCard(p){
     const isProperty=p.listing_kind==='partner_property';
@@ -670,15 +670,15 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const actual=properties.filter(p=>p.listing_kind==='partner_property').length;
     return '<section class="sb-page">'+
       '<section class="sb-hero"><div class="sb-hero-copy"><span class="sb-eyebrow"><i></i> SONGA · STAY INTELLIGENCE</span><span class="sb-hero-overline">A MORE PERSONAL WAY TO STAY</span><h1>Find a place<br><em>that feels like yours.</em></h1><p>Share the trip you have in mind. Discover partner stays, explore destinations and let Songa help you take the next step.</p>'+
-      '<div class="sb-hero-actions"><a class="sb-primary" href="/staysbnb/request" data-route="/staysbnb/request">Find my stay <span>↗</span></a><a class="sb-secondary" href="/staysbnb/host" data-route="/staysbnb/host">I have a property <span>↗</span></a></div>'+
+      '<div class="sb-hero-actions"><a class="sb-primary" href="/homes/request" data-route="/homes/request">Find my stay <span>↗</span></a><a class="sb-secondary" href="/homes/host" data-route="/homes/host">I have a property <span>↗</span></a></div>'+
       '<div class="sb-hero-proof"><span><b>01</b> Tell us what matters</span><span><b>02</b> Explore real stay options</span><span><b>03</b> Contact the right partner</span></div></div>'+
       '<div class="sb-hero-art"><img src="https://www.nashipaimara.com/images/property/nashipai-mara-river-view-villa-golden-hour.webp" alt="Nashipai Mara River View Villa in Lemek Conservancy" fetchpriority="high"><div class="sb-hero-stamp"><small>FEATURED PARTNER STAY</small><b>Nashipai Mara</b><span>River View Villa · Lemek Conservancy</span></div><div class="sb-hero-caption">THE MARA, AT YOUR OWN PACE <span>KENYA · 01</span></div></div></section>'+
       '<section class="sb-quick-search"><form id="sg-stays-search" class="sb-search-form"><label><span>WHERE TO?</span><input name="destination" placeholder="City, coast, conservancy…" value="'+esc(state.stayDraft?.destination||'')+'"></label><label><span>WHEN?</span><input name="travel_month" placeholder="Dates or month"></label><label><span>WHO IS GOING?</span><select name="guests"><option value="">Travellers</option><option value="1">1 guest</option><option value="2">2 guests</option><option value="3">3 guests</option><option value="4">4 guests</option><option value="5">5 guests</option><option value="6">6+ guests</option></select></label><button class="sb-search-submit" type="submit"><span>Find a stay</span><b>↗</b></button></form></section>'+
       '<section class="sb-discovery-section"><div class="sb-section-heading"><div><span class="sb-eyebrow">A FEW PLACES TO BEGIN</span><h2>Stays worth <em>looking forward to.</em></h2><p>One verified partner property, plus destination guides to help shape your search. Rates and availability are requested directly.</p></div><span class="sb-listing-count">'+actual+' PARTNER PROPERTY'+(actual===1?'':'IES')+'</span></div>'+
       '<div class="sb-property-grid">'+(loading?'<div class="sb-loading-card">Opening stay discovery…</div>':(cards||empty))+'</div></section>'+
-      '<section class="sb-two-paths"><article class="sb-path-card sb-dream-path"><div class="sb-path-icon">✦</div><span class="sb-eyebrow">FOR TRAVELLERS · DREAMERS</span><h2>Your dates. Your budget.<br><em>Your kind of stay.</em></h2><p>Tell us what you need—from a family villa to a safari escape or a longer stay. Start with the essentials and add the details that matter.</p><a href="/staysbnb/request" data-route="/staysbnb/request">Describe my ideal stay <b>↗</b></a></article>'+
-      '<article class="sb-path-card sb-host-path"><div class="sb-path-icon">⌂</div><span class="sb-eyebrow">FOR OWNERS · HOSTS</span><h2>Let the right guest<br><em>find your place.</em></h2><p>Introduce your property, tell us where it is and how you host. Keep your existing channels while exploring an additional source of traveller demand.</p><a href="/staysbnb/host" data-route="/staysbnb/host">Introduce my property <b>↗</b></a></article></section>'+
-      '<section class="sb-partner-explainer"><div><span class="sb-eyebrow">SONGA × PLAN B RENTALS</span><h2>Let the stay <em>come to you.</em></h2><p>Plan B Rentals is a reverse marketplace: Dreamers publish their trip requirements and hosts can respond privately. Songa helps you prepare your request and sends you to Plan B when you choose to continue. Plan B account creation and subscription terms are completed on its own website.</p><div class="sb-partner-points"><span>Separate Dreamer and Host journeys</span><span>Clear partner disclosure</span><span>No booking or payment collected by Songa</span></div></div><div class="sb-partner-cta"><b>Ready to take the next step?</b><p>Choose your path and continue when you are ready.</p><a href="/staysbnb/request" data-route="/staysbnb/request">I am looking for a stay ↗</a><a href="/staysbnb/host" data-route="/staysbnb/host">I am a property host ↗</a></div></section>'+
+      '<section class="sb-two-paths"><article class="sb-path-card sb-dream-path"><div class="sb-path-icon">✦</div><span class="sb-eyebrow">FOR TRAVELLERS · DREAMERS</span><h2>Your dates. Your budget.<br><em>Your kind of stay.</em></h2><p>Tell us what you need—from a family villa to a safari escape or a longer stay. Start with the essentials and add the details that matter.</p><a href="/homes/request" data-route="/homes/request">Describe my ideal stay <b>↗</b></a></article>'+
+      '<article class="sb-path-card sb-host-path"><div class="sb-path-icon">⌂</div><span class="sb-eyebrow">FOR OWNERS · HOSTS</span><h2>Let the right guest<br><em>find your place.</em></h2><p>Introduce your property, tell us where it is and how you host. Keep your existing channels while exploring an additional source of traveller demand.</p><a href="/homes/host" data-route="/homes/host">Introduce my property <b>↗</b></a></article></section>'+
+      '<section class="sb-partner-explainer"><div><span class="sb-eyebrow">SONGA × PLAN B RENTALS</span><h2>Let the stay <em>come to you.</em></h2><p>Plan B Rentals is a reverse marketplace: Dreamers publish their trip requirements and hosts can respond privately. Songa helps you prepare your request and sends you to Plan B when you choose to continue. Plan B account creation and subscription terms are completed on its own website.</p><div class="sb-partner-points"><span>Separate Dreamer and Host journeys</span><span>Clear partner disclosure</span><span>No booking or payment collected by Songa</span></div></div><div class="sb-partner-cta"><b>Ready to take the next step?</b><p>Choose your path and continue when you are ready.</p><a href="/homes/request" data-route="/homes/request">I am looking for a stay ↗</a><a href="/homes/host" data-route="/homes/host">I am a property host ↗</a></div></section>'+
       '<section class="sb-trust-footer"><div><span>STAY DISCOVERY, WITH CLARITY</span><p>Property facts and images are shown only where supplied or authorised. Destination inspiration is not a live property listing. Always confirm rates, dates, inclusions and booking terms with the property or partner.</p></div><div class="sb-footer-links"><a href="/privacy" data-route="/privacy">Privacy</a><a href="/terms" data-route="/terms">Terms</a><a href="mailto:hello@songa.co.ke">Contact Songa</a></div></section>'+
       '</section>';
   }
@@ -690,19 +690,19 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       'https://www.nashipaimara.com/images/suites/nashipai-mara-tent-suite-interior.webp'
     ];
     const email='info@nashipaimara.com';
-    return '<section class="sb-page sb-detail-page"><a class="sb-back-link" href="/staysbnb" data-route="/staysbnb">← Back to Staybnb</a>'+
+    return '<section class="sb-page sb-detail-page"><a class="sb-back-link" href="/homes" data-route="/homes">← Back to SongaHomes</a>'+
       '<section class="sb-detail-heading"><div><span class="sb-eyebrow">FEATURED PARTNER PROPERTY · LEMEK CONSERVANCY</span><h1>Nashipai Mara<br><em>River View Villa.</em></h1><p>A private place to come home to the Mara.</p></div><span class="sb-detail-price">REQUEST RATES<br><b>On enquiry</b></span></section>'+
       '<div class="sb-detail-gallery">'+images.map((src,i)=>'<img src="'+safeUrl(src)+'" alt="'+(i===2?'Warm interior of the Nashipai Mara River View Villa':'Nashipai Mara River View Villa in Lemek Conservancy')+'" loading="'+(i===0?'eager':'lazy')+'" decoding="async">').join('')+'</div>'+
       '<div class="sb-detail-layout"><article class="sb-detail-copy"><span class="sb-eyebrow">A QUIETER WAY TO EXPERIENCE THE MARA</span><h2>Private comfort, open to nature.</h2><p>Nashipai Mara is a boutique eco-luxury safari hotel in Lemek Conservancy. Its River View Villa brings natural materials, warm lighting, generous indoor and outdoor spaces and a private deck together with views across the conservancy.</p><p>Days can be shaped around the season: slow mornings, safari through the wider Maasai Mara ecosystem, and evenings returning to the quiet of the villa. Experiences and inclusions should be confirmed directly with the Nashipai Mara team.</p>'+
       '<div class="sb-detail-highlights"><span>Private River View Villa</span><span>Private outdoor living spaces</span><span>Natural textures and warm lighting</span><span>Private deck and conservancy views</span><span>Personal attention from the Nashipai Mara team</span></div>'+
       '<div class="sb-detail-note"><b>Good to know</b><p>Songa does not hold live availability or a published rate for this property. Ask Nashipai Mara to confirm dates, total price, inclusions, access and any seasonal experiences before making plans.</p></div>'+
       '<h3>Plan your stay with Nashipai Mara</h3><p>Contact the property directly for a tailored response.</p><a class="sb-email-link" href="mailto:'+email+'?subject='+encodeURIComponent('Nashipai Mara · River View Villa enquiry')+'">'+email+'</a></article>'+
-      '<aside class="sb-enquiry-panel"><span class="sb-eyebrow">DIRECT PROPERTY ENQUIRIES</span><h2>Ask for your dates.</h2><p>Rates, availability and safari experience details are provided by the Nashipai Mara team.</p><a class="sb-primary sb-wide" href="mailto:'+email+'?subject='+encodeURIComponent('Nashipai Mara · River View Villa enquiry')+'">Request rates & availability ↗</a><a class="sb-secondary sb-wide" href="/staysbnb/request" data-route="/staysbnb/request">Build a stay request</a><small>Property contact: '+email+'</small></aside></div></section>';
+      '<aside class="sb-enquiry-panel"><span class="sb-eyebrow">DIRECT PROPERTY ENQUIRIES</span><h2>Ask for your dates.</h2><p>Rates, availability and safari experience details are provided by the Nashipai Mara team.</p><a class="sb-primary sb-wide" href="mailto:'+email+'?subject='+encodeURIComponent('Nashipai Mara · River View Villa enquiry')+'">Request rates & availability ↗</a><a class="sb-secondary sb-wide" href="/homes/request" data-route="/homes/request">Build a stay request</a><small>Property contact: '+email+'</small></aside></div></section>';
   }
   function staybnbDreamPage(){
-    if(state.stayRequestDone)return '<section class="sb-page sb-result-page"><div class="sb-result-card"><div class="sb-success-mark">✓</div><span class="sb-eyebrow">REQUEST RECEIVED · SONGA STAY INTELLIGENCE</span><h1>Your stay brief is <em>on its way.</em></h1><p>Thank you. Songa has received your request reference <b>'+esc(state.stayRequestId||'')+'</b>. Our team can use the details and contact permission you provided to follow up. This does not create a Plan B account or publish a Dream on Plan B.</p><div class="sb-result-actions"><button type="button" class="sb-primary" data-action="staysbnb-planb" data-role="dreamer" data-request-id="'+esc(state.stayRequestId||'')+'">Continue to Plan B as a Dreamer ↗</button><a class="sb-secondary" href="/staysbnb" data-route="/staysbnb">Back to Staybnb</a></div><p class="sb-affiliate-disclosure">Disclosure: Songa may earn an affiliate commission if you choose to sign up with Plan B through this link. Your Plan B account and subscription are handled by Plan B, under its own terms.</p></div></section>';
+    if(state.stayRequestDone)return '<section class="sb-page sb-result-page"><div class="sb-result-card"><div class="sb-success-mark">✓</div><span class="sb-eyebrow">REQUEST RECEIVED · SONGA STAY INTELLIGENCE</span><h1>Your stay brief is <em>on its way.</em></h1><p>Thank you. Songa has received your request reference <b>'+esc(state.stayRequestId||'')+'</b>. Our team can use the details and contact permission you provided to follow up. This does not create a Plan B account or publish a Dream on Plan B.</p><div class="sb-result-actions"><button type="button" class="sb-primary" data-action="staysbnb-planb" data-role="dreamer" data-request-id="'+esc(state.stayRequestId||'')+'">Continue to Plan B as a Dreamer ↗</button><a class="sb-secondary" href="/homes" data-route="/homes">Back to SongaHomes</a></div><p class="sb-affiliate-disclosure">Disclosure: Songa may earn an affiliate commission if you choose to sign up with Plan B through this link. Your Plan B account and subscription are handled by Plan B, under its own terms.</p></div></section>';
     const draft=state.stayDraft||{};
-    return '<section class="sb-page sb-form-page"><a class="sb-back-link" href="/staysbnb" data-route="/staysbnb">← Back to Staybnb</a><div class="sb-form-header"><span class="sb-eyebrow">FOR TRAVELLERS · DREAMER REQUEST</span><h1>Tell us about the stay<br><em>you have in mind.</em></h1><p>Start with a few essentials. Add your must-haves when you are ready. You do not need to create a Songa account to send this request.</p></div>'+
+    return '<section class="sb-page sb-form-page"><a class="sb-back-link" href="/homes" data-route="/homes">← Back to SongaHomes</a><div class="sb-form-header"><span class="sb-eyebrow">FOR TRAVELLERS · DREAMER REQUEST</span><h1>Tell us about the stay<br><em>you have in mind.</em></h1><p>Start with a few essentials. Add your must-haves when you are ready. You do not need to create a Songa account to send this request.</p></div>'+
       '<div class="sb-form-layout"><form id="sg-stay-request-form" class="sb-form-card"><div class="sb-form-section"><span class="sb-step">01 · THE TRIP</span><h2>Where and when?</h2><div class="sb-form-grid"><label class="sb-span-2">Destination<input name="destination" required minlength="2" maxlength="120" value="'+esc(draft.destination||'')+'" placeholder="e.g. Diani, Maasai Mara, Nairobi"></label><label>Country<input name="destination_country" value="'+esc(draft.destination_country||'Kenya')+'" placeholder="Country"></label><label>Arrival date<input name="check_in" type="date" min="'+today()+'"></label><label>Departure date<input name="check_out" type="date" min="'+today()+'"></label><label class="sb-checkbox-line sb-span-2"><input type="checkbox" name="dates_flexible" value="true"> My dates are flexible — help me explore options</label></div></div>'+
       '<div class="sb-form-section"><span class="sb-step">02 · YOUR GROUP</span><h2>Who is travelling?</h2><div class="sb-form-grid"><label>Adults<select name="adults"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>Children<select name="children"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label>Rooms<select name="rooms"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>'+
       '<div class="sb-form-section"><span class="sb-step">03 · THE STAY</span><h2>What feels right?</h2><p class="sb-form-help">Choose as many types as you like. You can refine your preferences later.</p><div class="sb-choice-grid">'+[['villa','Villa'],['apartment','Apartment'],['safari_camp','Safari camp'],['lodge','Lodge'],['hotel','Hotel'],['guest_house','Guest house'],['serviced_apartment','Serviced apartment'],['other','Open to ideas']].map(x=>'<label class="sb-choice"><input type="checkbox" name="accommodation_types" value="'+x[0]+'"><span>'+x[1]+'</span></label>').join('')+'</div>'+
@@ -713,8 +713,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<aside class="sb-form-aside"><div class="sb-aside-card"><span class="sb-eyebrow">A LITTLE MORE CHOICE</span><h3>Prefer to post directly on Plan B?</h3><p>Plan B Dreamers publish their request on the partner platform and hosts respond privately. Your account and any subscription are handled on Plan B.</p><button type="button" class="sb-secondary sb-wide" data-action="staysbnb-planb" data-role="dreamer">Continue to Plan B ↗</button><small class="sb-affiliate-disclosure">Songa may earn a commission if you sign up through this referral. Partner terms apply.</small></div><div class="sb-aside-card sb-aside-muted"><b>What happens next?</b><ol><li>We receive your stay brief.</li><li>Our team can follow up using your consent.</li><li>You can also continue to Plan B to complete its separate Dreamer signup.</li></ol></div></aside></div></section>';
   }
   function staybnbHostPage(){
-    if(state.stayHostLeadDone)return '<section class="sb-page sb-result-page"><div class="sb-result-card"><div class="sb-success-mark">✓</div><span class="sb-eyebrow">HOST INTRODUCTION RECEIVED</span><h1>Let us bring the right guests <em>closer.</em></h1><p>Your host details have been saved with reference <b>'+esc(state.stayHostLeadId||'')+'</b>. Songa may contact you about your property. This does not create a Plan B Host account.</p><div class="sb-result-actions"><button type="button" class="sb-primary" data-action="staysbnb-planb" data-role="host" data-host-lead-id="'+esc(state.stayHostLeadId||'')+'">Continue to Plan B as a Host ↗</button><a class="sb-secondary" href="/staysbnb" data-route="/staysbnb">Back to Staybnb</a></div><p class="sb-affiliate-disclosure">Disclosure: Songa may earn an affiliate commission if you choose to subscribe through this referral. Plan B handles its own account, payments and subscription terms.</p></div></section>';
-    return '<section class="sb-page sb-form-page"><a class="sb-back-link" href="/staysbnb" data-route="/staysbnb">← Back to Staybnb</a><div class="sb-form-header"><span class="sb-eyebrow">FOR PROPERTY OWNERS · HOSTS</span><h1>Your property has a story.<br><em>Let us get it seen.</em></h1><p>Introduce your stay in a few steps. Keep your current booking channels; Songa can help you explore an additional route to traveller demand.</p></div>'+
+    if(state.stayHostLeadDone)return '<section class="sb-page sb-result-page"><div class="sb-result-card"><div class="sb-success-mark">✓</div><span class="sb-eyebrow">HOST INTRODUCTION RECEIVED</span><h1>Let us bring the right guests <em>closer.</em></h1><p>Your host details have been saved with reference <b>'+esc(state.stayHostLeadId||'')+'</b>. Songa may contact you about your property. This does not create a Plan B Host account.</p><div class="sb-result-actions"><button type="button" class="sb-primary" data-action="staysbnb-planb" data-role="host" data-host-lead-id="'+esc(state.stayHostLeadId||'')+'">Continue to Plan B as a Host ↗</button><a class="sb-secondary" href="/homes" data-route="/homes">Back to SongaHomes</a></div><p class="sb-affiliate-disclosure">Disclosure: Songa may earn an affiliate commission if you choose to subscribe through this referral. Plan B handles its own account, payments and subscription terms.</p></div></section>';
+    return '<section class="sb-page sb-form-page"><a class="sb-back-link" href="/homes" data-route="/homes">← Back to SongaHomes</a><div class="sb-form-header"><span class="sb-eyebrow">FOR PROPERTY OWNERS · HOSTS</span><h1>Your property has a story.<br><em>Let us get it seen.</em></h1><p>Introduce your stay in a few steps. Keep your current booking channels; Songa can help you explore an additional route to traveller demand.</p></div>'+
       '<div class="sb-form-layout"><form id="sg-stay-host-form" class="sb-form-card"><div class="sb-form-section"><span class="sb-step">01 · YOUR DETAILS</span><h2>Who manages the property?</h2><div class="sb-form-grid"><label>Your name<input name="contact_name" required minlength="2" maxlength="120" autocomplete="name" value="'+esc(state.user?accountName():'')+'"></label><label>Email<input name="contact_email" type="email" required maxlength="254" autocomplete="email" value="'+esc(state.user?.email||'')+'"></label><label class="sb-span-2">Phone / WhatsApp<input name="contact_phone" type="tel" required minlength="7" maxlength="32" placeholder="+254…"></label><label class="sb-span-2">Business or management name (optional)<input name="business_name" maxlength="160" placeholder="Company or host name"></label></div></div>'+
       '<div class="sb-form-section"><span class="sb-step">02 · THE PROPERTY</span><h2>Tell us what you host.</h2><div class="sb-form-grid"><label class="sb-span-2">Property name<input name="property_name" required minlength="3" maxlength="160" placeholder="Name your property"></label><label>Town / area<input name="city" required minlength="2" maxlength="120" placeholder="e.g. Diani, Nairobi, Lemek"></label><label>Country<input name="country" required value="Kenya"></label><label>Property type<select name="property_type"><option value="villa">Villa</option><option value="apartment">Apartment</option><option value="holiday_home">Holiday home</option><option value="hotel">Hotel</option><option value="safari_camp">Safari camp</option><option value="lodge">Lodge</option><option value="guest_house">Guest house</option><option value="serviced_apartment">Serviced apartment</option><option value="other">Other</option></select></label><label>How many properties?<input name="property_count" type="number" min="1" max="500" value="1"></label><label class="sb-span-2">Website or existing listing (optional)<input name="property_url" type="url" placeholder="https://…"></label></div>'+
       '<div class="sb-form-subtitle">Where do you currently list?</div><div class="sb-choice-grid">'+[['airbnb','Airbnb'],['booking','Booking.com'],['vrbo','Vrbo'],['direct','Direct bookings'],['social','Social media'],['other','Other channels']].map(x=>'<label class="sb-choice"><input type="checkbox" name="current_channels" value="'+x[0]+'"><span>'+x[1]+'</span></label>').join('')+'</div><label>Property description (optional)<textarea name="listing_description" rows="3" maxlength="1800" placeholder="What should a traveller know about your property?"></textarea></label><label class="sb-checkbox-line"><input type="checkbox" name="photos_ready" value="true"> I have property photos ready to use</label></div>'+
@@ -805,16 +805,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         content:at.utm_content||null,term:at.utm_term||null,ad_id:at.ad_id||null,creative_id:at.creative_id||null,
         landing_path:location.pathname,destination_kind:'planb'
       }});
-    }catch(err){console.warn('Staybnb click logging did not complete; continuing to the partner link.',err);}
+    }catch(err){console.warn('SongaHomes click logging did not complete; continuing to the partner link.',err);}
     location.assign(href);
   }
-  async function loadStaybnbAdmin(force){
+  async function loadSongaHomesAdmin(force){
     if(state.stayAdminLoaded&&!force)return;
     state.stayAdminLoaded=true;state.stayAdminLoading=true;state.isStayAdmin=false;state.stayAdminError='';
     if(!state.user){state.stayAdminLoading=false;return;}
     try{
       const membership=await rest('songa_homes_admins','select=user_id,role&user_id=eq.'+encodeURIComponent(state.user.id)+'&limit=1');
-      if(!membership.length){state.stayAdminError='This Songa account does not yet have Staybnb administration permission. The existing Songa homes admin role is required.';state.stayAdminLoading=false;return;}
+      if(!membership.length){state.stayAdminError='This Songa account does not yet have SongaHomes administration permission. The existing Songa homes admin role is required.';state.stayAdminLoading=false;return;}
       state.isStayAdmin=true;state.stayAdminRole=membership[0].role||'homes_admin';
       const baseQueries=[
         rest('songa_stay_requests','select=*&order=created_at.desc&limit=300'),
@@ -831,7 +831,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       state.stayAdminRequests=values[0]||[];state.stayAdminHostLeads=values[1]||[];state.stayAdminMatches=values[2]||[];
       state.stayAdminProperties=values[3]||[];state.stayAdminClicks=values[4]||[];state.stayAdminTransactions=values[5]||[];
       state.stayAdminLinks=values[6]||[];state.stayAdminCampaigns=values[7]||[];state.stayAdminSpend=values[8]||[];
-    }catch(err){state.stayAdminError=err.message||'Staybnb administration data could not be loaded.'}
+    }catch(err){state.stayAdminError=err.message||'SongaHomes administration data could not be loaded.'}
     state.stayAdminLoading=false;
   }
   function stayRequestRow(r){
@@ -841,10 +841,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<tr><td><b>'+esc(r.contact_name)+'</b><small>'+esc(r.contact_email)+'</small><small>'+esc(r.contact_phone)+'</small></td><td><b>'+esc(r.property_name)+'</b><small>'+esc(r.business_name||'')+'</small><small>'+esc(r.city)+', '+esc(r.country)+'</small></td><td>'+esc(r.property_type)+'<small>'+Number(r.property_count||1)+' property / unit(s)</small><small>'+esc((r.current_channels||[]).join(', '))+'</small></td><td><select data-stay-host-status="'+esc(r.id)+'">'+['new','qualified','referred','onboarded','closed','spam'].map(s=>'<option value="'+s+'"'+(r.status===s?' selected':'')+'>'+s.replace('_',' ')+'</option>').join('')+'</select></td><td>'+esc(when(r.created_at))+'</td></tr>';
   }
   function staysbnbAdminPage(){
-    if(state.stayAdminLoading)return '<section class="sb-page sb-admin-page"><div class="sb-loading-card">Opening Staybnb Operations…</div></section>';
-    if(!state.isStayAdmin)return '<section class="sb-page sb-admin-page"><div class="sb-admin-gate"><span class="sb-eyebrow">PRIVATE WORKSPACE</span><h1>Staybnb <em>Operations.</em></h1><p>'+esc(state.stayAdminError||'Sign in with an authorised Songa administrator account to continue.')+'</p>'+(state.user?'<button type="button" class="sb-secondary" data-action="staysbnb-refresh-admin">Check access again</button>':'<button type="button" class="sb-primary" data-action="login">Sign in to Songa</button>')+'</div></section>';
+    if(state.stayAdminLoading)return '<section class="sb-page sb-admin-page"><div class="sb-loading-card">Opening SongaHomes Operations…</div></section>';
+    if(!state.isStayAdmin)return '<section class="sb-page sb-admin-page"><div class="sb-admin-gate"><span class="sb-eyebrow">PRIVATE WORKSPACE</span><h1>SongaHomes <em>Operations.</em></h1><p>'+esc(state.stayAdminError||'Sign in with an authorised Songa administrator account to continue.')+'</p>'+(state.user?'<button type="button" class="sb-secondary" data-action="staysbnb-refresh-admin">Check access again</button>':'<button type="button" class="sb-primary" data-action="login">Sign in to Songa</button>')+'</div></section>';
     const requests=state.stayAdminRequests||[],leads=state.stayAdminHostLeads||[];
-    return '<section class="sb-page sb-admin-page"><div class="sb-admin-header"><div><span class="sb-eyebrow">SONGA · STAY OPERATIONS</span><h1>Staybnb <em>control room.</em></h1><p>Private requests, host onboarding and partner property quality.</p></div><a class="sb-secondary" href="/admin/staysbnb/growth" data-route="/admin/staysbnb/growth">Growth & revenue ↗</a></div>'+
+    return '<section class="sb-page sb-admin-page"><div class="sb-admin-header"><div><span class="sb-eyebrow">SONGA · STAY OPERATIONS</span><h1>SongaHomes <em>control room.</em></h1><p>Private requests, host onboarding and partner property quality.</p></div><a class="sb-secondary" href="/admin/staysbnb/growth" data-route="/admin/staysbnb/growth">Growth & revenue ↗</a></div>'+
       '<div class="sb-admin-stats"><article><small>NEW DREAMER REQUESTS</small><b>'+requests.filter(x=>x.status==='new').length+'</b><span>'+requests.length+' total</span></article><article><small>NEW HOST LEADS</small><b>'+leads.filter(x=>x.status==='new').length+'</b><span>'+leads.length+' total</span></article><article><small>PROPERTIES & GUIDES</small><b>'+(state.stayAdminProperties||[]).length+'</b><span>Public presentation records</span></article><article><small>MATCH SUGGESTIONS</small><b>'+(state.stayAdminMatches||[]).length+'</b><span>Admin-reviewed</span></article></div>'+
       (state.stayAdminError?'<p class="sb-admin-warning">'+esc(state.stayAdminError)+'</p>':'')+
       '<section class="sb-admin-panel"><div class="sb-admin-panel-head"><div><span class="sb-eyebrow">DEMAND INBOX</span><h2>Dreamer requests</h2></div><button type="button" class="sb-secondary" data-action="staysbnb-export" data-export-kind="requests">Export CSV ↓</button></div>'+
@@ -852,7 +852,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<section class="sb-admin-panel"><div class="sb-admin-panel-head"><div><span class="sb-eyebrow">SUPPLY INBOX</span><h2>Host introductions</h2></div><button type="button" class="sb-secondary" data-action="staysbnb-export" data-export-kind="hosts">Export CSV ↓</button></div>'+
       (leads.length?'<div class="sb-table-wrap"><table class="sb-admin-table"><thead><tr><th>Contact</th><th>Property</th><th>Type & channels</th><th>Status</th><th>Received</th></tr></thead><tbody>'+leads.map(stayHostLeadRow).join('')+'</tbody></table></div>':'<div class="sb-empty-state">No host introductions have arrived yet.</div>')+'</section>'+
       '<section class="sb-admin-panel"><div class="sb-admin-panel-head"><div><span class="sb-eyebrow">CURATED PRESENTATION</span><h2>Partner stays & destination guides</h2></div><span class="sb-admin-count">'+(state.stayAdminProperties||[]).length+' records</span></div><div class="sb-admin-property-list">'+(state.stayAdminProperties||[]).map(p=>'<article><b>'+esc(p.title)+'</b><span>'+esc(p.destination)+' · '+esc(p.listing_kind)+'</span><small>'+esc(p.status)+' · '+esc(p.pricing_label)+'</small></article>').join('')+'</div></section>'+
-      '<div class="sb-admin-footer-nav"><a href="/admin/homes" data-route="/admin/homes">Existing Songa Homes admin ↗</a><a href="/staysbnb" data-route="/staysbnb">Public Staybnb ↗</a></div></section>';
+      '<div class="sb-admin-footer-nav"><a href="/admin/homes" data-route="/admin/homes">Existing Songa Homes admin ↗</a><a href="/homes" data-route="/homes">Public SongaHomes ↗</a></div></section>';
   }
   function staybnbGrowthPage(){
     if(state.stayAdminLoading)return '<section class="sb-page sb-admin-page"><div class="sb-loading-card">Opening Growth & Affiliate Revenue…</div></section>';
@@ -877,7 +877,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<section class="sb-admin-panel"><div class="sb-admin-panel-head"><div><span class="sb-eyebrow">NETWORK RECONCILIATION</span><h2>Affiliate transactions</h2></div><span class="sb-admin-count">'+transactions.length+' transactions</span></div>'+
       (transactions.length?'<div class="sb-table-wrap"><table class="sb-admin-table"><thead><tr><th>Network ref</th><th>Role</th><th>Commission</th><th>Status</th><th>Date</th></tr></thead><tbody>'+transactions.map(t=>'<tr><td>'+esc(t.network_transaction_id)+'</td><td>'+esc(t.role||'—')+'</td><td>'+esc(t.currency)+' '+Number(t.commission||0).toFixed(2)+'</td><td>'+esc(t.transaction_status)+'</td><td>'+esc(t.transaction_date||'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="sb-empty-state">No partner-reported transactions have been reconciled. Do not infer sales from clicks.</div>')+
       '<form id="sg-stay-transaction-form" class="sb-admin-form"><h3>Import or reconcile a transaction</h3><div class="sb-form-grid"><label>Network<select name="network"><option value="tradetracker">TradeTracker</option><option value="awin">Awin</option><option value="other">Other</option></select></label><label>Role<select name="role"><option value="host">Host</option><option value="dreamer">Dreamer</option></select></label><label class="sb-span-2">Network transaction reference<input name="network_transaction_id" required></label><label>Commission amount<input name="commission" type="number" min="0" step="0.01"></label><label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>KES</option></select></label><label>Status<select name="transaction_status"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="paid">Paid</option></select></label><label>Transaction date<input name="transaction_date" type="date"></label></div><button class="sb-secondary" type="submit">Save partner transaction</button></form></section>'+
-      '<div class="sb-admin-footer-nav"><a href="/admin/staysbnb" data-route="/admin/staysbnb">Staybnb Operations ↗</a><a href="/staysbnb" data-route="/staysbnb">Public Staybnb ↗</a></div></section>';
+      '<div class="sb-admin-footer-nav"><a href="/admin/staysbnb" data-route="/admin/staysbnb">SongaHomes Operations ↗</a><a href="/homes" data-route="/homes">Public SongaHomes ↗</a></div></section>';
   }
   function staybnbCsv(kind){
     const rows=kind==='hosts'?(state.stayAdminHostLeads||[]):(state.stayAdminRequests||[]);
@@ -892,12 +892,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const old=(state.stayAdminRequests||[]).find(x=>String(x.id)===String(id));
     await rest('songa_stay_requests','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status,updated_at:new Date().toISOString()},prefer:'return=minimal'});
     await rest('songa_stay_request_events','',{method:'POST',body:{request_id:id,event_type:'status_changed',from_status:old?.status||null,to_status:status,actor_id:state.user?.id||null},prefer:'return=minimal'});
-    await loadStaybnbAdmin(true);render();notify('Stay request status updated.');
+    await loadSongaHomesAdmin(true);render();notify('Stay request status updated.');
   }
   async function updateStayHostLeadStatus(id,status){
     if(!['new','qualified','referred','onboarded','closed','spam'].includes(status))throw new Error('Invalid host lead status.');
     await rest('songa_stay_host_leads','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status,updated_at:new Date().toISOString()},prefer:'return=minimal'});
-    await loadStaybnbAdmin(true);render();notify('Host lead status updated.');
+    await loadSongaHomesAdmin(true);render();notify('Host lead status updated.');
   }
   async function submitStayCampaign(form){
     const fd=new FormData(form),confirmed=fd.get('eligibility_confirmed')==='true';
@@ -905,14 +905,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const row={
       platform:String(fd.get('platform')),name:String(fd.get('name')||'').trim(),role:String(fd.get('role')),
       country_code:String(fd.get('country_code')||'').trim().toUpperCase(),objective:'leads',
-      landing_path:'/staysbnb',utm_source:String(fd.get('utm_source')||'').trim()||null,
+      landing_path:'/homes',utm_source:String(fd.get('utm_source')||'').trim()||null,
       utm_campaign:String(fd.get('utm_campaign')||'').trim()||null,
       daily_budget:Number.isFinite(budget)&&budget>=0?budget:null,
       budget_currency:String(fd.get('budget_currency')||'USD'),status:'draft',eligibility_confirmed:confirmed,
       created_by:state.user?.id||null
     };
     await rest('songa_ad_campaigns','',{method:'POST',body:row,prefer:'return=minimal'});
-    await loadStaybnbAdmin(true);render();notify('Campaign saved as a draft.');
+    await loadSongaHomesAdmin(true);render();notify('Campaign saved as a draft.');
   }
   async function submitStaySpend(form){
     const fd=new FormData(form),amount=Number(fd.get('amount'));
@@ -921,7 +921,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       platform:String(fd.get('platform')),spent_on:String(fd.get('spent_on')),
       amount,currency:String(fd.get('currency')),campaign_id:String(fd.get('campaign_id')||'')||null,created_by:state.user?.id||null
     },prefer:'return=minimal'});
-    await loadStaybnbAdmin(true);render();notify('Ad spend recorded.');
+    await loadSongaHomesAdmin(true);render();notify('Ad spend recorded.');
   }
   async function submitStayTransaction(form){
     const fd=new FormData(form),commission=Number(fd.get('commission'));
@@ -931,7 +931,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       currency:String(fd.get('currency')),transaction_status:String(fd.get('transaction_status')),
       transaction_date:String(fd.get('transaction_date')||'')||null
     },prefer:'return=minimal'});
-    await loadStaybnbAdmin(true);render();notify('Partner transaction reconciled.');
+    await loadSongaHomesAdmin(true);render();notify('Partner transaction reconciled.');
   }
   async function submitStayAffiliateLink(form){
     const fd=new FormData(form),url=String(fd.get('affiliate_url')||'').trim(),safe=safeUrl(url);
@@ -944,11 +944,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       notes:String(fd.get('notes')||'').trim()||'Awaiting advertiser/network eligibility confirmation.',
       created_by:state.user?.id||null,updated_by:state.user?.id||null
     },prefer:'return=minimal'});
-    await loadStaybnbAdmin(true);render();notify('Affiliate link saved for review.');
+    await loadSongaHomesAdmin(true);render();notify('Affiliate link saved for review.');
   }
 
   function pageTitle(){
-    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',staysbnb:'STAYBNB','staysbnb-detail':'STAYBNB','staysbnb-dream':'DREAMER REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'STAY OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
+    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES',staysbnb:'SONGAHOMES','staysbnb-detail':'SONGAHOMES','staysbnb-dream':'STAY REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'HOMES OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
   }
   function pageContent(){
     if(state.page==='host')return hostPage();
@@ -982,9 +982,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     ).join('')+'</nav>';
   }
   function shell(){
-    const tabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Staybnb','/staysbnb'],['host','Host','/host']];
-    const mobileTabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Staybnb','/staysbnb'],['host','Host','/host']];
-    return '<div class="sg-app"><div class="sg-christmas-lights" aria-hidden="true"></div><div class="sg-snow-layer" aria-hidden="true"></div><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
+    const tabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']];
+    const mobileTabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']];
+    return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
       '<div class="sg-header-user">'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post Jetlag</button></div>'+
@@ -1441,7 +1441,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
     if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
-    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/staysbnb')navigate('staysbnb',path);else if(path==='/staysbnb/request')navigate('staysbnb-dream',path);else if(path==='/staysbnb/host')navigate('staysbnb-host',path);else if(path==='/staysbnb/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
+    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('staysbnb',path);else if(path==='/homes/request')navigate('staysbnb-dream',path);else if(path==='/homes/host')navigate('staysbnb-host',path);else if(path==='/homes/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path==='/homes')navigate('homes',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
     const kind=action.dataset.action;
     try{
@@ -1469,17 +1469,17 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         notify('Search live flight status, delays and timings above.');
       }
       else if(kind==='quick-stay'){
-        navigate('staysbnb','/staysbnb');
+        navigate('staysbnb','/homes');
       }
-      else if(kind==='quick-planb')navigate('staysbnb','/staysbnb');
-      else if(kind==='stay-property')navigate('staysbnb-detail','/staysbnb/nashipai-mara-river-view-villa');
+      else if(kind==='quick-planb')navigate('staysbnb','/homes');
+      else if(kind==='stay-property')navigate('staysbnb-detail','/homes/nashipai-mara-river-view-villa');
       else if(kind==='stay-inspiration'){
         state.stayDraft={destination:action.dataset.destination||'',destination_country:'Kenya'};
-        state.stayRequestDone=false;state.stayRequestId='';navigate('staysbnb-dream','/staysbnb/request');
+        state.stayRequestDone=false;state.stayRequestId='';navigate('staysbnb-dream','/homes/request');
       }
       else if(kind==='staysbnb-planb')await openPlanBReferral(action.dataset.role||'dreamer',action.dataset.requestId||state.stayRequestId,action.dataset.hostLeadId||state.stayHostLeadId);
-      else if(kind==='staysbnb-refresh')await loadStaybnbProperties(true).then(()=>render());
-      else if(kind==='staysbnb-refresh-admin')await loadStaybnbAdmin(true).then(()=>render());
+      else if(kind==='staysbnb-refresh')await loadSongaHomesProperties(true).then(()=>render());
+      else if(kind==='staysbnb-refresh-admin')await loadSongaHomesAdmin(true).then(()=>render());
       else if(kind==='staysbnb-export')staybnbCsv(action.dataset.exportKind||'requests');
       else if(kind==='quick-compensation'){
         const raw=String(CONFIG.airhelpUrl||'').trim(),partner=raw?safeUrl(raw):'#';
@@ -1545,7 +1545,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function handleSubmit(e){
     const f=e.target;
     try{
-      if(f.id==='sg-stays-search'){e.preventDefault();const fd=new FormData(f);state.stayDraft={destination:String(fd.get('destination')||'').trim(),destination_country:'Kenya',travel_month:String(fd.get('travel_month')||'').trim(),guests:String(fd.get('guests')||'').trim()};state.stayRequestDone=false;navigate('staysbnb-dream','/staysbnb/request')}
+      if(f.id==='sg-stays-search'){e.preventDefault();const fd=new FormData(f);state.stayDraft={destination:String(fd.get('destination')||'').trim(),destination_country:'Kenya',travel_month:String(fd.get('travel_month')||'').trim(),guests:String(fd.get('guests')||'').trim()};state.stayRequestDone=false;navigate('staysbnb-dream','/homes/request')}
       else if(f.id==='sg-stay-request-form'){e.preventDefault();const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;await submitStayRequest(f)}
       else if(f.id==='sg-stay-host-form'){e.preventDefault();const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;await submitStayHostLead(f)}
       else if(f.id==='sg-stay-affiliate-link-form'){e.preventDefault();await submitStayAffiliateLink(f)}
@@ -1679,7 +1679,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
-  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadStaybnbProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadStaybnbAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
+  function handlePop(){state.feedLimit=12;state.route=location.pathname;state.page=pageFromPath(state.route);if(state.page==='homes')loadHomes(true);if(state.page==='staysbnb'||state.page==='staysbnb-detail')loadSongaHomesProperties(true).then(()=>render());if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')loadSongaHomesAdmin(true).then(()=>render());if(state.page==='community'||state.page==='live')Promise.allSettled([loadHomes(true),loadPosts(true)]).then(()=>render());if(state.page==='my-flights')loadWatches();if(state.page==='flights'||state.page==='live')loadLive();render();if(state.page==='affiliate-dreamer'||state.page==='affiliate-host')openPlanBReferral(state.page==='affiliate-host'?'host':'dreamer').catch(err=>notify(err.message||'The partner referral could not be opened.',true));}
   async function init(){
     if(!app)return;
     // Capture attribution on the first landing request, before SPA navigation removes the query string.
@@ -1691,8 +1691,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await loadUser();
     if(state.user)await Promise.all([loadWatches(),loadHostHomes(),loadJetlag()]);
     state.page=pageFromPath(location.pathname);
-    if(state.page==='staysbnb'||state.page==='staysbnb-detail')await loadStaybnbProperties(true);
-    if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadStaybnbAdmin(true);
+    if(state.page==='staysbnb'||state.page==='staysbnb-detail')await loadSongaHomesProperties(true);
+    if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(location.pathname.split('/').pop())||String(h.slug)===decodeURIComponent(location.pathname.split('/').pop()))||null;
     render();
     await loadAnnouncements();
