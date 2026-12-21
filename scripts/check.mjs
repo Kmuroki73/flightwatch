@@ -29,6 +29,8 @@ const css=await readFile(path.join(ROOT,'src/social.css'),'utf8');
 for(const marker of ['grid-template-columns:1fr','width:100%','object-fit:contain','sg-full-width','sg-post-actions','.sg-action-rail','.sg-post-tab','.sg-sound-toggle','.sg-community-composer','.sg-text-stage','sg-flight-search-dialog','sg-disruption-notice','backdrop-filter:blur','.sg-ai-response','.sg-google-button','.sg-host-hero','.sg-host-signup-panel','.sg-host-welcome','.sg-homes-search-intro','.sg-host-inbox','.sg-host-enquiry','.sg-host-row-actions','.sb-hero{','.sb-property-grid{','.sb-form-card{','.sb-admin-panel{','.sb-two-paths{']){
   if(!css.includes(marker))errors.push('Missing Songa 5.0 responsive style: '+marker);
 }
+if(css.includes('sg-snow-layer')||css.includes('songaSnowfall')||css.includes('sg-christmas-lights'))errors.push('Seasonal precipitation overlay must not ship on the Homes feed.');
+if(!css.includes('@media(min-width:1200px){#sg-main{max-width:1540px}.sg-feed{grid-template-columns:repeat(2,minmax(0,1fr))'))errors.push('Desktop video feed must retain the two-column card layout.');
 const build=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
 for(const marker of ["src','social-app.js","src','social.css",'media-manifest.json','Songa 5.0']){
   if(!build.includes(marker))errors.push('Build script missing marker: '+marker);
