@@ -67,7 +67,7 @@ for(const marker of ['songa_stay_partner_properties','nashipai-mara-river-view-v
 const affiliateSeed=await readFile(path.join(ROOT,'supabase/migrations/20261221000300_staysbnb_affiliate_link_registry_seed.sql'),'utf8');
 if(!affiliateSeed.includes('https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u='))errors.push('Current Plan B affiliate tracking URL is not preserved exactly.');
 if(!affiliateSeed.includes('pending_review'))errors.push('Existing Plan B link must remain pending review until territory eligibility is confirmed.');
-const stayRoutes=['/homes','/homes/request','/homes/host','/homes/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth'];
+const stayRoutes=['/homes/listings','/homes','/homes/request','/homes/host','/homes/nashipai-mara-river-view-villa','/go/planb/dreamer','/go/planb/host','/admin/staysbnb','/admin/staysbnb/growth'];
 for(const route of stayRoutes){if(!build.includes("path: '"+route+"'"))errors.push('Missing generated static route: '+route);}
 if(!build.includes('VITE_PLANB_DREAMER_URL')||!build.includes('VITE_PLANB_HOST_URL'))errors.push('Role-specific Plan B URL overrides are missing from the build config.');
 const flightSearch=await readFile(path.join(ROOT,'supabase/functions/flight-search/index.ts'),'utf8');
