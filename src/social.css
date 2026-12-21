@@ -781,3 +781,18 @@
 .sb-directory-link p{margin:6px 0 0;color:#aeb8c2;font-size:11px;line-height:1.6}
 .sb-directory-link>a{flex:none;padding:12px 16px;border:1px solid rgba(244,166,106,.36);border-radius:11px;background:rgba(244,123,32,.12);color:#ffc18f;font-size:11px;font-weight:800;text-decoration:none}
 @media(max-width:640px){.sb-directory-link{align-items:flex-start;flex-direction:column;padding:18px}.sb-directory-link>a{width:100%;text-align:center}}
+
+/* Songa 2026 type system: editorial warmth for homes, crisp readable interface everywhere. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
+:root{--display:'DM Serif Display',Georgia,serif;--sans:'Manrope',Inter,system-ui,sans-serif;--homes-display:'DM Serif Display',Georgia,serif}
+body,button,input,textarea,select{font-family:var(--sans)}
+.sg-brand,.sg-nav button,.sg-context,.sg-header-user,.sg-search,.sg-discovery-item,.sg-card,.sg-panel,.sg-host-hero,.sg-host-welcome{font-family:var(--sans)}
+.sg-brand{font-family:var(--sans);font-weight:800;letter-spacing:-1.1px}
+.sb-page h1,.sb-page h2,.sb-page h3,.sb-detail-heading h1,.sb-form-header h1,.sb-path-card h2{font-family:var(--homes-display);font-weight:400;letter-spacing:-.035em}
+.sb-page h1 em,.sb-page h2 em,.sb-detail-heading h1 em,.sb-form-header h1 em,.sb-path-card h2 em{font-style:italic}
+.sb-page .sb-eyebrow,.sb-page .sb-step,.sb-page .sb-card-location,.sb-page .sb-card-badge,.sb-page .sb-listing-count{font-family:var(--sans)}
+.sb-page{font-family:var(--sans)}
+.sb-hero h1{font-size:clamp(48px,6vw,78px);line-height:.99}
+.sb-section-heading h2{font-size:clamp(34px,4vw,52px);line-height:1.02}
+.sg-render-error{max-width:640px;margin:12vh auto;padding:36px;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:linear-gradient(145deg,#121d2a,#090f17);color:#fff;text-align:center}
+.sg-render-error>span{color:#f4a66a;font:700 9px var(--sans);letter-spacing:1.5px}.sg-render-error h2{font:400 34px var(--homes-display)}.sg-render-error p{color:#aab8c5;line-height:1.7}.sg-render-error button{border:0;border-radius:999px;padding:12px 18px;background:#f47b20;color:#151515;font-weight:800}
