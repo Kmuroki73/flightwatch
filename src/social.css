@@ -1007,3 +1007,53 @@ body,button,input,textarea,select{font-family:var(--sans)}
 @media(max-width:700px){.sg-partnership{margin:24px 16px 0;align-items:flex-start;flex-direction:column}.sg-partnership-link{flex-shrink:1}}
 
 .sg-travel-shortcuts{display:flex;gap:12px;max-width:1100px;margin:12px auto;padding:0 16px;flex-wrap:wrap}.sg-travel-shortcuts a,.sg-travel-link{color:var(--orange,#ffad64);font-weight:700;text-decoration:none}.sg-travel-shortcuts a{border:1px solid var(--line,#303745);border-radius:20px;padding:8px 14px;font-size:13px}.sg-travel-link:hover,.sg-travel-shortcuts a:hover{text-decoration:underline}.sg-travel-page{max-width:1100px;margin:24px auto;padding:clamp(16px,3vw,36px)}.sg-travel-heading h1{font-size:clamp(30px,5vw,58px);line-height:1.08;margin:10px 0}.sg-travel-heading p,.sg-travel-card p,.sg-travel-page>p{color:var(--muted,#aeb7c5);line-height:1.55}.sg-travel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;margin:24px 0}.sg-travel-card,.sg-fare-form{border:1px solid var(--line,#303745);background:var(--panel,#171d27);border-radius:16px;padding:22px}.sg-travel-card h2{font-size:24px;margin:10px 0}.sg-fare-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:20px}.sg-fare-form label{display:grid;gap:6px;flex:1 1 140px}.sg-fare-form input{min-width:0;width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--line,#303745);background:var(--bg,#101319);color:inherit}.sg-fare-form button{min-height:42px}@media(max-width:700px){.sg-travel-page{padding:16px}.sg-fare-form button{width:100%}}
+
+
+/* Desktop journey layout */
+.sg-desktop-hero,.sg-desktop-sidebar,.sg-desktop-post,.sg-desktop-feed-heading{display:none}
+.sg-desktop-layout,.sg-desktop-column{display:contents}
+.sg-desktop-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:1024px){
+  .sg-app.is-journey-feed{background:#0b1118;padding-bottom:28px}
+  .is-journey-feed .sg-header{height:68px;padding:0 max(32px,calc((100vw - 1500px)/2));gap:34px;background:rgba(11,17,24,.96)}
+  .is-journey-feed .sg-brand{min-width:128px;font-size:25px}
+  .is-journey-feed .sg-nav{gap:8px}
+  .is-journey-feed .sg-nav button{font-size:14px;padding:0 13px}
+  .is-journey-feed .sg-header-user{margin-left:auto;gap:12px}
+  .is-journey-feed .sg-desktop-post{display:inline-flex;align-items:center;justify-content:center;background:#f47b20;border:0;border-radius:10px;padding:11px 15px;color:#16100b;font-size:13px;font-weight:800}
+  .is-journey-feed>.sg-search-row,.is-journey-feed>.sg-discovery-rail,.is-journey-feed>.sg-travel-shortcuts,.is-journey-feed>.sg-intel-ticker,.is-journey-feed>.sg-context{display:none}
+  .is-journey-feed #sg-main{max-width:1500px;margin:0 auto;padding:28px clamp(28px,3.5vw,56px) 48px}
+  .is-journey-feed .sg-desktop-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,300px);gap:26px;align-items:start}
+  .is-journey-feed .sg-desktop-hero{display:flex;position:relative;overflow:hidden;align-items:center;grid-column:1/-1;min-height:315px;padding:clamp(26px,3.4vw,54px);border:1px solid #34424c;border-radius:22px;background-image:linear-gradient(90deg,#101d27 0%,rgba(16,29,39,.97) 32%,rgba(16,29,39,.75) 50%,rgba(16,29,39,.12) 76%),url('/images/stays/nashipai-mara-river-view-villa-golden-hour.webp');background-size:cover,auto 100%;background-repeat:no-repeat;background-position:center,right center;background-color:#101d27;box-shadow:0 18px 45px rgba(0,0,0,.17)}
+  .sg-desktop-hero-copy{position:relative;z-index:1;max-width:620px;width:65%}
+  .sg-desktop-kicker{display:block;color:#f3aa71;font-size:11px;font-weight:800;letter-spacing:.16em}
+  .sg-desktop-kicker i{display:inline-block;width:7px;height:7px;background:#f47b20;border-radius:50%;margin-right:6px}
+  .sg-desktop-hero h1{font:700 clamp(38px,4.5vw,70px)/1.02 var(--sans,system-ui);letter-spacing:-.055em;color:#fff;margin:12px 0 10px}
+  .sg-desktop-hero p{font-size:clamp(15px,1.25vw,19px);line-height:1.5;color:#d7e0e6;margin:0 0 20px}
+  .sg-desktop-search{display:flex;align-items:center;gap:6px;padding:5px;border:1px solid #465763;border-radius:12px;background:#15232e;max-width:520px}
+  .sg-desktop-search input{min-width:0;flex:1;background:transparent;border:0;color:#fff;padding:10px;font-size:14px}
+  .sg-desktop-search button,.sg-desktop-side-note button{border:0;border-radius:9px;background:#f47b20;color:#17110b;padding:11px 16px;font-weight:800}
+  .sg-desktop-hero-actions{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+  .sg-desktop-hero-actions a{color:#f8c39d;font-size:13px;font-weight:700}
+  .sg-desktop-photo-credit{position:absolute;bottom:13px;right:16px;border-radius:20px;background:rgba(8,15,20,.7);padding:7px 11px;font-size:11px;color:#fff}
+  .is-journey-feed .sg-desktop-column{display:block;min-width:0}
+  .is-journey-feed .sg-desktop-column .sg-jetlag-compose{display:none}
+  .is-journey-feed .sg-desktop-feed-heading{display:flex;align-items:end;justify-content:space-between;margin:4px 0 16px}
+  .sg-desktop-feed-heading h2,.sg-desktop-sidebar h2{color:#f4f7f9;letter-spacing:-.035em}
+  .sg-desktop-feed-heading h2{font-size:clamp(25px,2.5vw,38px);margin:5px 0 0}
+  .is-journey-feed .sg-feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;width:100%;padding:0;margin:0}
+  .is-journey-feed .sg-card{width:100%;min-width:0;height:clamp(370px,38vw,620px);min-height:0;aspect-ratio:auto;border-radius:17px}
+  .is-journey-feed .sg-desktop-sidebar{display:block;min-width:0}
+  .sg-desktop-side-card,.sg-desktop-side-note{padding:21px;border:1px solid #293845;border-radius:18px;background:#111c26;margin-bottom:16px}
+  .sg-desktop-side-note{background:linear-gradient(135deg,#1e2c37,#131c25)}
+  .sg-desktop-sidebar h2{font-size:23px;line-height:1.2;margin:8px 0 14px}
+  .sg-desktop-side-card nav{display:grid}
+  .sg-desktop-side-card nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 0;border-top:1px solid #293845}
+  .sg-desktop-side-card nav b,.sg-desktop-side-card nav small{display:block}
+  .sg-desktop-side-card nav b{font-size:14px;color:#e8edf1}
+  .sg-desktop-side-card nav small,.sg-desktop-side-note p{font-size:12px;line-height:1.5;color:#aab9c5;margin-top:3px}
+  .sg-desktop-side-card nav i{font-style:normal;color:#f3aa71}
+  .sg-desktop-side-card a:hover b,.sg-desktop-hero-actions a:hover{text-decoration:underline}
+  .sg-desktop-side-note button{margin-top:8px;font-size:13px}
+}
+@media(min-width:1400px){.is-journey-feed .sg-desktop-layout{grid-template-columns:minmax(0,1fr) 320px;gap:30px}}
