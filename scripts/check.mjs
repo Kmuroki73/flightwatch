@@ -102,7 +102,7 @@ for(const marker of ['scheduled_departures','scheduled_arrivals','/flights/','re
   if(!flightSearch.includes(marker))errors.push('Missing AeroAPI airport board fix: '+marker);
 }
 const aiFunction=await readFile(path.join(ROOT,'supabase/functions/songa-ai-assistant/index.ts'),'utf8');
-for(const marker of ['GROQ_API_KEY','GEMINI_API_KEY','requestWithFallback','/functions/v1/flight-search']){
+for(const marker of ['GROQ_API_KEY','GEMINI_API_KEY','requestWithFallback','https://songa.co.ke/api/flights/search']){
   if(!aiFunction.includes(marker))errors.push('Missing Songa AI provider/AeroAPI integration: '+marker);
 }
 if(aiFunction.includes('/functions/v1/flightaware'))errors.push('Songa AI must use the current AeroAPI flight-search function, not the legacy FlightAware function.');
@@ -116,5 +116,7 @@ const staysWhatsAppTest=spawnSync(process.execPath,['--experimental-strip-types'
 if(staysWhatsAppTest.status!==0)errors.push('Stay requests and WhatsApp tests failed: '+(staysWhatsAppTest.stderr||staysWhatsAppTest.stdout));
 const communityNamesTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-community-names.mjs')],{encoding:'utf8'});
 if(communityNamesTest.status!==0)errors.push('Community display-name tests failed: '+(communityNamesTest.stderr||communityNamesTest.stdout));
+const cloudFlightTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-cloud-flight-search.mjs')],{encoding:'utf8'});
+if(cloudFlightTest.status!==0)errors.push('Cloudflare flight search tests failed: '+(cloudFlightTest.stderr||cloudFlightTest.stdout));
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.3 checks passed: Songa social/Flight Watch, Staybnb routes and forms, affiliate attribution, admin workspaces, additive RLS migrations and Nashipai partner presentation.');

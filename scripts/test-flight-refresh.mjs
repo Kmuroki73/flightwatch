@@ -30,7 +30,7 @@ const context = vm.createContext({
   document: { hidden: false }, FLIGHT_REFRESH_MS: 300000, FLIGHT_TRACK_WINDOW_MS: 21600000,
   currentFlightDate: () => '2026-12-22',
   trackedFlightSearch: { number: 'KQ100', date: '2026-12-22', started: Date.now(), checked: 0, busy: false, flights: new Map([['flight-1', old]]) },
-  fn: async () => ({ flights: [{ ...old, status: 'Delayed', departureDelayMinutes: 30 }] }),
+  searchProviderFlights: async () => ({ flights: [{ ...old, status: 'Delayed', departureDelayMinutes: 30 }] }),
   normalizeFlight: f => f, niceStatus: s => s, announce: item => updates.push(item), notify() {}, render() {},
   state: { flightSearchOpen: false }, CONFIG: {}
 });

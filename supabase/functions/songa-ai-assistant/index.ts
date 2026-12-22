@@ -337,10 +337,9 @@ async function searchFlight(flightNumber: string, travelDate: string | null): Pr
   if (!/^[A-Z0-9]{2,10}$/.test(ident) || !/[A-Z]/.test(ident) || !/\d/.test(ident)) {
     return { error: "invalid_flight_number", message: "Please provide a valid airline flight number such as KQ100." };
   }
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return { error: "not_configured", message: "The Songa flight search connection is not configured." };
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/flight-search`, {
+  const response = await fetch("https://songa.co.ke/api/flights/search", {
     method: "POST",
-    headers: { "Authorization": `Bearer ${SERVICE_ROLE_KEY}`, "apikey": SERVICE_ROLE_KEY, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ flightNumber: ident, ...(travelDate && /^\d{4}-\d{2}-\d{2}$/.test(travelDate) ? { travelDate } : {}) }),
     signal: AbortSignal.timeout(16_000),
   });

@@ -4,7 +4,7 @@
   const $ = (q, root=document) => root.querySelector(q);
   const $$ = (q, root=document) => [...root.querySelectorAll(q)];
   const CONFIG = Object.assign({
-    supabaseUrl:'', supabaseAnonKey:'', flightSearchFunction:'flight-search', flightAlertFunction:'flight-alert-register',
+    supabaseUrl:'', supabaseAnonKey:'', flightAlertFunction:'flight-alert-register',
     whatsappLinkFunction:'whatsapp-link', aiFunction:'songa-ai-assistant',
     planBHomesUrl:'', airhelpUrl:'', supportWhatsApp:'', ga4MeasurementId:''
   }, window.SONGA_CONFIG || {});
@@ -131,6 +131,12 @@
     });
   }
   function fn(name,body){return api(BASE+'/functions/v1/'+name,{method:'POST',body:JSON.stringify(body||{})})}
+  async function searchProviderFlights(body){
+    const response=await fetch('/api/flights/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    const data=await response.json().catch(()=>null);
+    if(!response.ok){const error=new Error(data?.message||'Flight search is temporarily unavailable.');error.status=response.status;throw error;}
+    return data||{};
+  }
   async function auth(path,body){
     if(!READY)throw new Error('Songa sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Cloudflare Pages Preview environment, then rebuild.');
     const r=await fetch(BASE+'/auth/v1/'+path,{method:'POST',headers:{apikey:ANON,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -413,7 +419,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!airport){state.liveFlights=[];return}
     try{
       const previous=new Map(state.liveFlights.map(f=>[String(f.providerFlightId||f.id||f.flightNumber),f]));
-      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:airport,direction:'departures',travelDate:TODAY});
+      const data=await searchProviderFlights({airport:airport,direction:'departures',travelDate:TODAY});
       state.liveFlights=(data.flights||[]).map(normalizeFlight).slice(0,12);
       state.liveFlights.forEach(f=>{
         const old=previous.get(String(f.providerFlightId||f.id||f.flightNumber));
@@ -1338,7 +1344,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.flightSearchOpen=true;state.searchFlights=[];state.flightSearchError='';state.loading=true;render();
     try{
       if(!READY)throw new Error('Flight search needs the existing Songa Supabase connection.');
-      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:state.flightQuery,travelDate:currentFlightDate()});
+      const data=await searchProviderFlights({flightNumber:state.flightQuery,travelDate:currentFlightDate()});
       state.searchFlights=(data.flights||[]).map(normalizeFlight);
       if(state.searchFlights.length){
         trackedFlightSearch={number:state.flightQuery,date:currentFlightDate(),started:Date.now(),checked:Date.now(),busy:false,flights:new Map(state.searchFlights.map(f=>[String(f.providerFlightId||f.id),f]))};
@@ -1362,7 +1368,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(Date.now()-tracked.checked<FLIGHT_REFRESH_MS)return;
     tracked.busy=true;tracked.checked=Date.now();
     try{
-      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:tracked.number,travelDate:tracked.date});
+      const data=await searchProviderFlights({flightNumber:tracked.number,travelDate:tracked.date});
       if(trackedFlightSearch!==tracked)return;
       const flights=(Array.isArray(data.flights)?data.flights:[]).map(normalizeFlight);
       for(const f of flights){
@@ -1386,7 +1392,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.flightSearchOpen=true;state.searchFlights=[];state.flightSearchError='';state.loading=true;render();
     try{
       if(!READY)throw new Error('Airport search needs the existing Songa Supabase connection.');
-      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{airport:state.flightQuery,direction:direction,travelDate:TODAY});
+      const data=await searchProviderFlights({airport:state.flightQuery,direction:direction,travelDate:TODAY});
       state.searchFlights=(data.flights||[]).map(normalizeFlight);
     }catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Airport board request failed.';}
     finally{
