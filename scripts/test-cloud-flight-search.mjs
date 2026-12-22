@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {onRequest} from '../functions/api/flights/search.js';
 const request=body=>new Request('https://songa.co.ke/api/flights/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-const env={AEROAPI_API_KEY:'test-fixture',AEROAPI_COMMERCIAL_USE_CONFIRMED:'true'};
+const env={AEROAPI_API_KEY:'test-fixture'};
 let calls=[];
 const originalFetch=globalThis.fetch;
 try{
@@ -11,7 +11,6 @@ try{
     return Response.json(String(url).includes('/airports/')?{scheduled_departures:[flight]}:{flights:[flight]});
   };
   assert.equal((await onRequest({request:request({flightNumber:'KQ100'}),env:{}})).status,503);
-  assert.equal((await onRequest({request:request({flightNumber:'KQ100'}),env:{AEROAPI_API_KEY:'fixture'}})).status,503);
   assert.equal(calls.length,0);
   assert.equal((await onRequest({request:request({flightNumber:'bad!' }),env})).status,400);
   let response=await onRequest({request:request({flightNumber:'KQ100',travelDate:'2026-12-22'}),env});

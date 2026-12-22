@@ -19,10 +19,6 @@ async function handleRequest(req) {
       return json({ error: "not_configured", message: "AEROAPI_API_KEY secret is not set. Flight data is unavailable until the provider key is added." }, 503);
     }
 
-    if (env.AEROAPI_COMMERCIAL_USE_CONFIRMED !== "true") {
-      return json({ error: "not_enabled", message: "Commercial flight data access has not been confirmed for Songa." }, 503);
-    }
-
     let body;
     try {
       body= await req.json();
