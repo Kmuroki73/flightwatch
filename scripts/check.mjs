@@ -41,7 +41,8 @@ if(!app.includes("state.feedLimit=6;")||!app.includes('Number(state.feedLimit)||
 if(!app.includes("['undefined','null','[object object]']"))errors.push('Undefined and object-object placeholders must be sanitized before display.');
 if(!app.includes("table:'songa_social_likes'")||!app.includes("table:'songa_home_messages'"))errors.push('Realtime subscriptions must cover social engagement and SongaHomes chat.');
 if(!css.includes('DM Serif Display')||!css.includes('Manrope'))errors.push('The shared editorial font system must load DM Serif Display and Manrope.');
-if(!app.includes('sb-planb-process')||!app.includes('sb-affiliate-overview')||!app.includes('Booking fee: $0 from Plan B.'))errors.push('Homes must explain Plan B pricing, process, zero booking commission and affiliate earnings.');
+if(!app.includes('sb-planb-process')||!app.includes('https://www.planbrentals.com/pricing'))errors.push('Homes must explain the Plan B process and link to pricing.');
+if(app.includes('Plan B affiliate commissions</summary>'))errors.push('Public Homes pages must not display publisher commission amounts.');
 if(!app.includes('function openHomeChat(propertyId,conversationId)')||!app.includes('sg-home-chat-form'))errors.push('SongaHomes private chat flow is missing.');
 const chatMigration=await readFile(path.join(ROOT,'supabase/migrations/20261221000600_songa_homes_private_chat.sql'),'utf8');
 if(!chatMigration.includes('songa_home_conversations')||!chatMigration.includes('songa_home_messages')||!chatMigration.includes('enable row level security'))errors.push('Private chat migration must create both tables with RLS.');
