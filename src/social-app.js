@@ -668,7 +668,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-flight-search-state"><b>No matching flight records</b><p>Try checking the flight number or airport code. Provider coverage varies by airline and route.</p></div>';
     return '<div class="sg-flight-search-backdrop"><section class="sg-flight-search-dialog" role="dialog" aria-modal="true" aria-labelledby="sg-flight-search-title">'+
       '<div class="sg-flight-search-heading"><div><span>SONGA · FLIGHT INTELLIGENCE</span><h2 id="sg-flight-search-title">'+(state.flightQuery?'Results for '+esc(state.flightQuery):'Flight search')+'</h2><p>Provider-supplied status and timings · '+esc(currentFlightDate())+(trackedFlightSearch&&trackedFlightSearch.number===state.flightQuery?' · Refreshes every 5 minutes while open':'')+'</p></div><button type="button" data-action="close-flight-results" aria-label="Close flight results">×</button></div>'+
-      body+'<div class="sg-flight-search-footer"><span>Flight data can change. Confirm operational instructions with your airline.</span><button type="button" data-action="close-flight-results">Back to videos</button></div></section></div>';
+      body+'<div class="sg-flight-search-footer"><span>Flight data can change. Confirm operational instructions with your airline.</span><button type="button" data-action="back-to-socials">Go back to socials</button></div></section></div>';
   }
   function flightSearchForm(){
     const isHomes=state.page==='homes'||state.page==='staysbnb';
@@ -1881,6 +1881,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         },err=>{action.disabled=false;action.textContent='⌖ Use my location';notify(err.code===1?'Location permission was not granted. You can enter a place manually.':'Could not get your location. Enter a place manually.',true);},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
       }
       else if(kind==='close-modal')$('#sg-modal').innerHTML='';
+      else if(kind==='back-to-socials'){const box=$('#sg-flight-results');if(box)box.innerHTML='';navigate('live','/social');}
       else if(kind==='close-flight-results'){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';}
       else if(kind==='watch-search-flight'){
         const f=state.searchFlights[Number(action.dataset.index)];
