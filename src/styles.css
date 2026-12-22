@@ -965,3 +965,40 @@ body{background:#080d16}
 .songa-v4-review-pending b{color:#ffbd8d;font-size:10px;text-transform:capitalize}
 .songa-v4-review-pending p{margin:5px 0 0;color:#aeb9c5;font-size:9px}
 @media(max-width:760px){.songa-v4-property-reviews{padding:14px}.songa-v4-review-card{padding:12px}}
+
+
+/* First-visit cinematic welcome experience */
+.songa-welcome-overlay{position:fixed;inset:0;z-index:100000;background:#06111f;color:#fff;opacity:1;transition:opacity .22s ease}
+.songa-welcome-overlay.is-closing{opacity:0;pointer-events:none}
+.songa-welcome-stage{position:relative;width:100%;height:100%;min-height:100svh;overflow:hidden;background:#06111f}
+.songa-welcome-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#06111f}
+.songa-welcome-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(3,12,24,.82) 0%,rgba(3,12,24,.42) 48%,rgba(3,12,24,.08) 100%),linear-gradient(0deg,rgba(3,12,24,.72) 0%,transparent 42%,rgba(3,12,24,.36) 100%)}
+.songa-welcome-content{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,4vw,54px);padding-bottom:max(clamp(20px,4vw,48px),env(safe-area-inset-bottom))}
+.songa-welcome-header,.songa-welcome-footer{display:flex;align-items:center;gap:18px}
+.songa-welcome-brand{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 12px 'Space Grotesk',sans-serif;letter-spacing:.2em}
+.songa-welcome-mark{display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(255,255,255,.55);border-radius:12px;font-size:21px;letter-spacing:-.08em}
+.songa-welcome-mark span{color:#f47b20}
+.songa-welcome-step{margin-left:auto;color:rgba(255,255,255,.8);font-size:10px;font-weight:800;letter-spacing:.18em}
+.songa-welcome-skip,.songa-welcome-sound{border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(5,17,31,.38);color:#fff;padding:10px 15px;font:700 11px inherit;backdrop-filter:blur(12px);cursor:pointer}
+.songa-welcome-skip span{margin-left:7px;color:#f47b20}
+.songa-welcome-message{width:min(680px,90%);margin:auto 0 9vh}
+.songa-welcome-kicker{display:block;margin-bottom:16px;color:#ff9a50;font-size:11px;font-weight:900;letter-spacing:.2em}
+.songa-welcome-message h1{max-width:680px;margin:0;color:#fff;font:800 clamp(38px,7vw,82px)/.98 'Space Grotesk',sans-serif;letter-spacing:-.055em;text-wrap:balance}
+.songa-welcome-message p{max-width:480px;margin:18px 0 0;color:rgba(255,255,255,.88);font-size:clamp(14px,1.5vw,18px);line-height:1.65}
+.songa-welcome-footer{justify-content:space-between}
+.songa-welcome-footer>span{color:rgba(255,255,255,.7);font-size:9px;font-weight:800;letter-spacing:.17em}
+.songa-welcome-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;border-radius:999px;background:#f47b20;color:#fff;padding:15px 24px;font-weight:800;box-shadow:0 12px 40px rgba(0,0,0,.35);cursor:pointer}
+.songa-welcome-start[hidden]{display:none}
+@media(max-width:640px){
+ .songa-welcome-shade{background:linear-gradient(0deg,rgba(3,12,24,.88) 0%,rgba(3,12,24,.26) 58%,rgba(3,12,24,.3) 100%)}
+ .songa-welcome-content{padding:calc(18px + env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}
+ .songa-welcome-brand{gap:7px;font-size:10px}
+ .songa-welcome-mark{width:34px;height:34px}
+ .songa-welcome-header{gap:10px}
+ .songa-welcome-skip{padding:9px 11px;font-size:10px}
+ .songa-welcome-message{width:100%;margin:auto 0 12vh}
+ .songa-welcome-message h1{font-size:clamp(38px,11vw,58px)}
+ .songa-welcome-message p{max-width:340px;font-size:14px}
+ .songa-welcome-footer>span{max-width:125px;text-align:right;font-size:8px;line-height:1.5}
+}
+@media(prefers-reduced-motion:reduce){.songa-welcome-overlay{transition:none}}
