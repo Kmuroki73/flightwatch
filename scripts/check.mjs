@@ -105,5 +105,7 @@ for(const marker of ['GROQ_API_KEY','GEMINI_API_KEY','requestWithFallback','/fun
   if(!aiFunction.includes(marker))errors.push('Missing Songa AI provider/AeroAPI integration: '+marker);
 }
 if(aiFunction.includes('/functions/v1/flightaware'))errors.push('Songa AI must use the current AeroAPI flight-search function, not the legacy FlightAware function.');
+const homesFeedTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-homes-feed.mjs')],{encoding:'utf8'});
+if(homesFeedTest.status!==0)errors.push('SongaHomes feed tests failed: '+(homesFeedTest.stderr||homesFeedTest.stdout));
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.3 checks passed: Songa social/Flight Watch, Staybnb routes and forms, affiliate attribution, admin workspaces, additive RLS migrations and Nashipai partner presentation.');
