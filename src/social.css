@@ -1303,8 +1303,8 @@ body,button,input,textarea,select{font-family:var(--sans)}
 
 @media (max-width: 760px) {
   .is-journey-feed .sg-feed .sg-post-card:has(video) {
-    padding: 0 0 10px;
-    background: #101a24;
+    padding: 0 0 10px !important;
+    background: #101a24 !important;
   }
   .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-head,
   .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-copy {
