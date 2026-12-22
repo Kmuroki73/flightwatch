@@ -1,0 +1,81 @@
+name: Optimise Songa welcome videos
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "public/ee683f0a-7b3e-40e9-bc24-924f84708192.mp4"
+      - "public/813c4046-899c-47b6-b562-93fb9f4d7b38.mp4"
+      - ".github/workflows/optimise-songa-welcome-videos.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: songa-welcome-video-optimisation
+  cancel-in-progress: false
+
+jobs:
+  optimise:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
+      - name: Inspect and optimise the two intro videos
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            "public/ee683f0a-7b3e-40e9-bc24-924f84708192.mp4"
+            "public/813c4046-899c-47b6-b562-93fb9f4d7b38.mp4"
+          )
+          mkdir -p /tmp/songa-video-optimised
+          for file in "${files[@]}"; do
+            echo "::group::Inspect $file"
+            before=$(stat -c%s "$file")
+            ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of default=noprint_wrappers=1 "$file"
+            output="/tmp/songa-video-optimised/$(basename "$file")"
+            ffmpeg -hide_banner -y -i "$file" \
+              -map 0:v:0 -map '0:a?' \
+              -vf "scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2" \
+              -c:v libx264 -preset medium -crf 27 -maxrate 1800k -bufsize 3600k \
+              -pix_fmt yuv420p -profile:v main -level 3.1 \
+              -c:a aac -b:a 96k -ac 2 \
+              -movflags +faststart -map_metadata -1 \
+              "$output"
+            after=$(stat -c%s "$output")
+            echo "Original bytes: $before"
+            echo "Optimised bytes: $after"
+            if [ "$after" -lt "$before" ]; then
+              cp "$output" "$file"
+              echo "Applied smaller optimised file."
+            else
+              echo "Kept original because transcoding did not reduce file size."
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Commit optimised assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/ee683f0a-7b3e-40e9-bc24-924f84708192.mp4 public/813c4046-899c-47b6-b562-93fb9f4d7b38.mp4
+          if git diff --cached --quiet; then
+            echo "No smaller files to commit."
+            exit 0
+          fi
+          git commit -m "Optimise Songa welcome videos for mobile"
+          git push origin HEAD:main
