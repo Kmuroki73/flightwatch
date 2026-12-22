@@ -1404,7 +1404,7 @@ function advanceSongaWelcome() {
 function startSongaWelcome() {
   let alreadySeen = false;
   try { alreadySeen = localStorage.getItem(SONGA_WELCOME_KEY) === 'seen'; } catch {}
-  if (state.route !== '/' || alreadySeen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (alreadySeen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   if (document.getElementById('songa-welcome-overlay')) return;
   songaWelcomeIndex = 0;
   const first = SONGA_WELCOME_VIDEOS[0];
@@ -1475,6 +1475,6 @@ function init() {
   state.session=getSession();state.theme=localStorage.getItem('songa-theme')||'dark';
   if(state.route==='/homes'){const initialQuery=new URLSearchParams(location.search).get('q');if(initialQuery)state.homeFilters.q=initialQuery.slice(0,100);}
   if(state.route.startsWith('/flights/')){try{state.selectedFlight=JSON.parse(sessionStorage.getItem('songa-selected-flight')||'null');}catch{state.selectedFlight=null;}}
-  (async()=>{try{await completeGoogleOAuth();}catch(e){state.notice=e.message||'Google sign-in could not be completed.';state.error=true;}await loadCurrentUser();await onRoute();startSongaWelcome();})();
+  (async()=>{try{await completeGoogleOAuth();}catch(e){state.notice=e.message||'Google sign-in could not be completed.';state.error=true;}await loadCurrentUser();startSongaWelcome();await onRoute();})();
 }
 init();
