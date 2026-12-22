@@ -145,7 +145,18 @@ if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(publicConfig.supabaseUrl.repla
 }
 await writeFile(path.join(DIST,'config.js'), `window.SONGA_CONFIG = ${JSON.stringify(publicConfig, null, 2)};\n`);
 
-const base = await readFile(path.join(DIST,'index.html'),'utf8');
+// Give each release a distinct application URL so browsers load matching assets.
+const { createHash } = await import('node:crypto');
+const revisionFor = bytes => createHash('sha256').update(bytes).digest('hex').slice(0,16);
+const scriptBytes = await readFile(path.join(ASSETS,'app.js'));
+const styleBytes = await readFile(path.join(ASSETS,'app.css'));
+const appScriptUrl = '/assets/app-' + revisionFor(scriptBytes) + '.js';
+const appStyleUrl = '/assets/app-' + revisionFor(styleBytes) + '.css';
+await writeFile(path.join(DIST, appScriptUrl.slice(1)), scriptBytes);
+await writeFile(path.join(DIST, appStyleUrl.slice(1)), styleBytes);
+const base = (await readFile(path.join(DIST,'index.html'),'utf8'))
+  .replace('/assets/app.js', appScriptUrl)
+  .replace('/assets/app.css', appStyleUrl);
 const escapeHtml = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fallback = (page) => {
   const links = (page.links||[]).map(([href,label]) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`).join('');
@@ -163,7 +174,7 @@ for (const page of pages) {
     .replace(/(<link rel="canonical" href=")[^"]*(">)/, `$1${escapeHtml(canonical)}$2`)
     .replace(/<meta name="robots"[^>]*>/i, `<meta name="robots" content="${page.noindex ? 'noindex,follow' : 'index,follow'}">`);
   const appStart = html.indexOf('<div id="app"');
-  const scriptMarker = '<script type="module" src="/assets/app.js"></script>';
+  const scriptMarker = `<script type="module" src="${appScriptUrl}"></script>`;
   const scriptIndex = html.indexOf(scriptMarker, appStart);
   if (appStart >= 0 && scriptIndex > appStart) {
     html = html.slice(0, appStart) + `<div id="app">${fallback(page)}</div>\n  ` + html.slice(scriptIndex);
@@ -198,13 +209,13 @@ const builtIndex = await readFile(path.join(DIST,'index.html'),'utf8');
 const builtApp = await readFile(path.join(ASSETS,'app.js'),'utf8');
 const builtCss = await readFile(path.join(ASSETS,'app.css'),'utf8');
 const builtVideos = JSON.parse(await readFile(path.join(DIST,'videos.json'),'utf8'));
-const moduleScript = '<script type="module" src="/assets/app.js"></script>';
+const moduleScript = `<script type="module" src="${appScriptUrl}"></script>`;
 const appOpen = builtIndex.indexOf('<div id="app">');
 const scriptAt = builtIndex.indexOf(moduleScript);
 const appContainer = appOpen >= 0 && scriptAt > appOpen ? builtIndex.slice(appOpen,scriptAt) : '';
 const smokeErrors = [];
 if (!appContainer.includes('class="seo-fallback"') || !appContainer.trimEnd().endsWith('</div>')) smokeErrors.push('Root app fallback container is missing or incomplete.');
-if (scriptAt < 0 || !builtIndex.includes('href="/assets/app.css"')) smokeErrors.push('Application JavaScript or CSS reference is missing.');
+if (scriptAt < 0 || !builtIndex.includes(`href="${appStyleUrl}"`)) smokeErrors.push('Application JavaScript or CSS reference is missing.');
 for (const marker of ['Songa 5.0','function shell()','function videoCard(','function homeCard(','function flightCard(','flight-search','flight_watches','flightSearchOverlay','watch-search-flight','songa_homes','songa_social_posts','sg-host-auth-form','saveHostProfile','sg-edit-home-form','openEditHome','updateHostHome','approveHome','songa_home_enquiries','data-enquiry-status','songa_homes_admins','pending_review','sg-homes-search-intro','whatsapp-link','IntersectionObserver']) {
   if (!builtApp.includes(marker)) smokeErrors.push('Active Songa 5.0 app missing: ' + marker);
 }
