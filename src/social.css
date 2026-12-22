@@ -1300,3 +1300,26 @@ body,button,input,textarea,select{font-family:var(--sans)}
     max-height: none;
   }
 }
+
+@media (max-width: 760px) {
+  .is-journey-feed .sg-feed .sg-post-card:has(video) {
+    padding: 0 0 10px;
+    background: #101a24;
+  }
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-head,
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-copy {
+    margin-inline: 16px;
+  }
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-head {
+    margin-top: 14px;
+  }
+  .is-journey-feed .sg-feed .sg-post-card:has(video) > .sg-action-rail {
+    padding-inline: 16px;
+  }
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-media,
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-stage {
+    width: 100% !important;
+    margin: 0;
+    border-radius: 0;
+  }
+}
