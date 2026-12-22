@@ -673,7 +673,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function staybnbPropertyCard(p){
     const isPartner=p.listing_kind==='partner_property';
     const isExternal=p.listing_kind==='external_property';
-    const image=(Array.isArray(p.image_urls)?p.image_urls:[])[0]||'';
+    const image=propertyImages(p)[0]||'';
     const imageUrl=image?safeUrl(image):'#';
     const badge=isPartner?'SONGA PARTNER':isExternal?'INDEPENDENT PROPERTY':'DESTINATION GUIDE';
     const destination=p.destination||p.country||'Kenya';
@@ -690,11 +690,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function staybnbPage(){return homesFeedPage();}
   function staybnbDetailPage(){
     const p=(state.staybnbProperties||[]).find(x=>x.slug==='nashipai-mara-river-view-villa');
-    const images=p&&Array.isArray(p.image_urls)?p.image_urls:[
-      'https://www.nashipaimara.com/images/property/nashipai-mara-river-view-villa-golden-hour.webp',
-      'https://www.nashipaimara.com/images/property/nashipai-mara-river-view-villa-daylight.webp',
-      'https://www.nashipaimara.com/images/suites/nashipai-mara-tent-suite-interior.webp'
-    ];
+    const images=p?propertyImages(p):[NASHIPAI_PHOTO];
     const email='info@nashipaimara.com';
     return '<section class="sb-page sb-detail-page"><a class="sb-back-link" href="/homes" data-route="/homes">← Back to SongaHomes</a>'+
       '<section class="sb-detail-heading"><div><span class="sb-eyebrow">FEATURED PARTNER PROPERTY · LEMEK CONSERVANCY</span><h1>Nashipai Mara<br><em>River View Villa.</em></h1><p>A private place to come home to the Mara.</p></div><span class="sb-detail-price">REQUEST RATES<br><b>On enquiry</b></span></section>'+
@@ -994,6 +990,12 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const a=Math.sin(rad(lat-pos.latitude)/2)**2+Math.cos(rad(pos.latitude))*Math.cos(rad(lat))*Math.sin(rad(lon-pos.longitude)/2)**2;
     return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(Math.max(0,1-a)));
   }
+  const NASHIPAI_PHOTO='/images/stays/nashipai-mara-river-view-villa-golden-hour.webp';
+  function propertyImages(p){
+    if(!p)return [];
+    if(p.slug==='nashipai-mara-river-view-villa')return [NASHIPAI_PHOTO];
+    return p.photo_permission_confirmed&&Array.isArray(p.image_urls)?p.image_urls:[];
+  }
   function homeFeedRows(){
     const direct=(state.homes||[]).filter(h=>!h.country||['kenya','ke'].includes(homeFeedText(h.country))).map(h=>({
       key:'host-'+h.id,title:h.title||'SongaHomes stay',area:[h.neighborhood,h.city,h.county].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '),
@@ -1007,7 +1009,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       return {key:'stay-'+p.slug,title:p.title,area:p.destination||p.country||'Kenya',description:p.description||'',property_type:p.property_type,
         types:known?known.types:undefined,source:p.listing_kind==='partner_property'?'Songa partner':'Independent property',
         kind:p.listing_kind==='partner_property'?'partner':'external',slug:p.slug,
-        images:p.photo_permission_confirmed&&Array.isArray(p.image_urls)?p.image_urls:[],
+        images:propertyImages(p),
         url:p.inquiry_url||p.source_url||'',sourceUrl:p.source_url||'',price:p.pricing_label||''};
     });
     const extras=KENYA_STAY_DIRECTORY.filter(d=>!partners.some(p=>homeFeedText(p.title).includes(homeFeedText(d.title))||String(p.sourceUrl||p.url||'').includes(new URL(d.url).hostname))).map(d=>({
@@ -2070,6 +2072,17 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       catch(err){notify(err.message||'The partner referral could not be opened.',true);}
     }
   }
+  document.addEventListener('error',e=>{
+    const image=e.target;if(!image||image.tagName!=='IMG')return;
+    const media=image.closest('.hf-media');
+    if(media){
+      image.insertAdjacentHTML('afterend',homeFeedArt(0));image.remove();
+      if(!media.querySelector('.hf-art-label'))media.insertAdjacentHTML('beforeend','<span class="hf-art-label">Illustration · photo unavailable</span>');
+      return;
+    }
+    const gallery=image.closest('.sb-detail-gallery');
+    if(gallery){image.remove();if(!gallery.querySelector('img'))gallery.insertAdjacentHTML('beforeend','<p>Property photos are temporarily unavailable.</p>');}
+  },true);
   document.addEventListener('click',handleClick);
   document.addEventListener('input',e=>{if(e.target.matches('#sg-community-form textarea[name=caption]')){const count=$('#sg-composer-count');if(count)count.textContent=e.target.value.length.toLocaleString()+' / 2,000';}});
   document.addEventListener('change',e=>{if(e.target.matches('#sg-community-form input[name=media]')){const file=e.target.files&&e.target.files[0],preview=$('#sg-composer-preview');if(preview){preview.hidden=!file;preview.textContent=file?file.name+' · '+(file.size/1024/1024).toFixed(1)+' MB':'';}}});
