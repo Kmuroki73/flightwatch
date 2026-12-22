@@ -20,6 +20,9 @@ for(const path of ['/about','/services','/connect','/privacy','/terms','/carpool
   assert.match(t.pageContent(),/<h1>/);
 }
 assert.equal(t.pageFromPath('/social'),'live');
+for(const path of ['/homes/','/homes/listings/','/homes/nairobi/'])assert.equal(t.pageFromPath(path),path==='/homes/'?'staysbnb':'homes');
+assert.equal(t.pageFromPath('/about/'),'info');
+assert.equal(t.pageFromPath('/homes/nashipai-mara-river-view-villa/'),'staysbnb-detail');
 t.applyHomesFeedRoute('/homes','?q=Nairobi');
 assert.equal(t.state.homeQuery,'Nairobi');
 t.applyHomesFeedRoute('/homes','?location=Diani');
