@@ -1359,11 +1359,112 @@ function handleInput(event) {
   }
   if(event.target.matches('[name=admin-home-search]')){state.adminHomeSearch=event.target.value;const list=document.getElementById('stay-admin-inventory');if(list)list.innerHTML=renderAdminHomeCards();}
 }
+
+const SONGA_WELCOME_KEY = 'songa-welcome-intro-v1';
+const SONGA_WELCOME_VIDEOS = [
+  { src: '/ee683f0a-7b3e-40e9-bc24-924f84708192.mp4', label: '01 / 02', kicker: 'WHEN YOUR FLIGHT IS DELAYED', title: 'Your journey doesn’t have to stop.', copy: 'Stay informed. Understand your options. Keep moving with Songa.' },
+  { src: '/813c4046-899c-47b6-b562-93fb9f4d7b38.mp4', label: '02 / 02', kicker: 'WELCOME TO SONGA', title: 'Your world. Your journey.', copy: 'Discover flights, stays and smarter ways to travel.' }
+];
+let songaWelcomeIndex = 0;
+function closeSongaWelcome() {
+  const overlay = document.getElementById('songa-welcome-overlay');
+  if (!overlay) return;
+  try { localStorage.setItem(SONGA_WELCOME_KEY, 'seen'); } catch {}
+  overlay.classList.add('is-closing');
+  window.setTimeout(() => overlay.remove(), 220);
+}
+function playSongaWelcomeVideo() {
+  const video = document.getElementById('songa-welcome-video');
+  const start = document.getElementById('songa-welcome-start');
+  if (!video) return;
+  const result = video.play();
+  if (result && typeof result.catch === 'function') result.catch(() => { if (start) start.hidden = false; });
+}
+function advanceSongaWelcome() {
+  const video = document.getElementById('songa-welcome-video');
+  const step = document.getElementById('songa-welcome-step');
+  const kicker = document.getElementById('songa-welcome-kicker');
+  const title = document.getElementById('songa-welcome-title');
+  const copy = document.getElementById('songa-welcome-copy');
+  const start = document.getElementById('songa-welcome-start');
+  if (!video) return;
+  songaWelcomeIndex += 1;
+  if (songaWelcomeIndex >= SONGA_WELCOME_VIDEOS.length) { closeSongaWelcome(); return; }
+  const item = SONGA_WELCOME_VIDEOS[songaWelcomeIndex];
+  if (step) step.textContent = item.label;
+  if (kicker) kicker.textContent = item.kicker;
+  if (title) title.textContent = item.title;
+  if (copy) copy.textContent = item.copy;
+  if (start) start.hidden = true;
+  video.pause();
+  video.src = item.src;
+  video.load();
+  playSongaWelcomeVideo();
+}
+function startSongaWelcome() {
+  if (state.route !== '/' || localStorage.getItem(SONGA_WELCOME_KEY) === 'seen') return;
+  if (document.getElementById('songa-welcome-overlay')) return;
+  songaWelcomeIndex = 0;
+  const first = SONGA_WELCOME_VIDEOS[0];
+  document.body.insertAdjacentHTML('beforeend', `
+    <section class="songa-welcome-overlay" id="songa-welcome-overlay" role="dialog" aria-modal="true" aria-label="Welcome to Songa">
+      <div class="songa-welcome-stage">
+        <video class="songa-welcome-video" id="songa-welcome-video" autoplay muted playsinline webkit-playsinline preload="auto">
+          <source src="${first.src}" type="video/mp4">
+        </video>
+        <div class="songa-welcome-shade"></div>
+        <div class="songa-welcome-content">
+          <header class="songa-welcome-header">
+            <a class="songa-welcome-brand" href="/" aria-label="Songa"><span class="songa-welcome-mark">S<span>.</span></span><span>SONGA</span></a>
+            <span class="songa-welcome-step" id="songa-welcome-step">${first.label}</span>
+            <button class="songa-welcome-skip" type="button" data-welcome-skip>Skip intro <span aria-hidden="true">↗</span></button>
+          </header>
+          <div class="songa-welcome-message">
+            <span class="songa-welcome-kicker" id="songa-welcome-kicker">${first.kicker}</span>
+            <h1 id="songa-welcome-title">${first.title}</h1>
+            <p id="songa-welcome-copy">${first.copy}</p>
+          </div>
+          <footer class="songa-welcome-footer">
+            <button class="songa-welcome-sound" type="button" data-welcome-sound>Turn sound on</button>
+            <span>YOUR JOURNEY. BETTER INFORMED.</span>
+          </footer>
+        </div>
+        <button class="songa-welcome-start" id="songa-welcome-start" type="button" data-welcome-start hidden>Tap to play intro</button>
+      </div>
+    </section>`);
+  const video = document.getElementById('songa-welcome-video');
+  if (video) {
+    video.addEventListener('ended', advanceSongaWelcome);
+    video.addEventListener('error', () => {
+      const start = document.getElementById('songa-welcome-start');
+      if (start) { start.textContent = 'Continue to Songa'; start.hidden = false; }
+    });
+  }
+  playSongaWelcomeVideo();
+}
+function handleSongaWelcomeClick(event) {
+  const skip = event.target.closest('[data-welcome-skip]');
+  if (skip) { event.preventDefault(); closeSongaWelcome(); return; }
+  const sound = event.target.closest('[data-welcome-sound]');
+  if (sound) {
+    const video = document.getElementById('songa-welcome-video');
+    if (video) { video.muted = !video.muted; sound.textContent = video.muted ? 'Turn sound on' : 'Mute sound'; }
+    return;
+  }
+  const start = event.target.closest('[data-welcome-start]');
+  if (start) {
+    if (start.textContent === 'Continue to Songa') { closeSongaWelcome(); return; }
+    start.hidden = true;
+    playSongaWelcomeVideo();
+  }
+}
+
 function init() {
   const hash = new URLSearchParams(location.hash.replace(/^#/,''));
   const accessToken=hash.get('access_token'); const refreshToken=hash.get('refresh_token'); const expiresIn=Number(hash.get('expires_in')||3600);
   if(accessToken){const s={access_token:accessToken,refresh_token:refreshToken,expires_at:Math.floor(Date.now()/1000)+expiresIn,user:null};localStorage.setItem(SESSION_KEY,JSON.stringify(s));state.session=s;history.replaceState({},'',location.pathname+location.search);}
   document.addEventListener('click',handleRouteClick);
+  document.addEventListener('click',handleSongaWelcomeClick);
   document.addEventListener('submit',handleSubmit);
   document.addEventListener('input',handleInput);
   document.addEventListener('change',handleInput);
@@ -1372,6 +1473,6 @@ function init() {
   state.session=getSession();state.theme=localStorage.getItem('songa-theme')||'dark';
   if(state.route==='/homes'){const initialQuery=new URLSearchParams(location.search).get('q');if(initialQuery)state.homeFilters.q=initialQuery.slice(0,100);}
   if(state.route.startsWith('/flights/')){try{state.selectedFlight=JSON.parse(sessionStorage.getItem('songa-selected-flight')||'null');}catch{state.selectedFlight=null;}}
-  (async()=>{try{await completeGoogleOAuth();}catch(e){state.notice=e.message||'Google sign-in could not be completed.';state.error=true;}await loadCurrentUser();await onRoute();})();
+  (async()=>{try{await completeGoogleOAuth();}catch(e){state.notice=e.message||'Google sign-in could not be completed.';state.error=true;}await loadCurrentUser();await onRoute();startSongaWelcome();})();
 }
 init();
