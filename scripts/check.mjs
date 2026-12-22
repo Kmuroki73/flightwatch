@@ -109,5 +109,7 @@ const homesFeedTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-hom
 if(homesFeedTest.status!==0)errors.push('SongaHomes feed tests failed: '+(homesFeedTest.stderr||homesFeedTest.stdout));
 const renderTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-render-navigation.mjs')],{encoding:'utf8'});
 if(renderTest.status!==0)errors.push('Rendering and navigation tests failed: '+(renderTest.stderr||renderTest.stdout));
+const flightRefreshTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-flight-refresh.mjs')],{encoding:'utf8'});
+if(flightRefreshTest.status!==0)errors.push('Flight refresh tests failed: '+(flightRefreshTest.stderr||flightRefreshTest.stdout));
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.3 checks passed: Songa social/Flight Watch, Staybnb routes and forms, affiliate attribution, admin workspaces, additive RLS migrations and Nashipai partner presentation.');

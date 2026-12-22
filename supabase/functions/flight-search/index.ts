@@ -170,7 +170,7 @@ async function callAeroApi(url: string): Promise<{ response: Response | { error:
 }
 
 function mapAeroFlight(f: Record<string, unknown>) {
-  const ident = typeof f.ident === "string" ? f.ident : typeof f.ident_iata === "string" ? f.ident_iata : null;
+  const ident = typeof f.ident_iata === "string" ? f.ident_iata : typeof f.ident === "string" ? f.ident : null;
   const origin = f.origin as Record<string, unknown> | undefined;
   const destination = f.destination as Record<string, unknown> | undefined;
   if (!ident || !origin || !destination) return null;
@@ -183,6 +183,7 @@ function mapAeroFlight(f: Record<string, unknown>) {
   const diverted = f.diverted === true || statusRaw.toLowerCase().includes("diverted");
   const date =
     (typeof f.day === "string" && f.day) ||
+    (typeof f.scheduled_out === "string" && f.scheduled_out.slice(0, 10)) ||
     (typeof f.scheduled_off === "string" && f.scheduled_off.slice(0, 10)) ||
     (typeof f.scheduled_departure === "string" && f.scheduled_departure.slice(0, 10)) ||
     "";
@@ -192,7 +193,7 @@ function mapAeroFlight(f: Record<string, unknown>) {
     : undefined;
   const lastUpdatedAt = typeof f.updated === "string"
     ? f.updated
-    : positionTimestamp ?? new Date().toISOString();
+    : positionTimestamp;
 
   return {
     id: (typeof f.fa_flight_id === "string" ? f.fa_flight_id : `${ident}-${date}`),
@@ -203,9 +204,9 @@ function mapAeroFlight(f: Record<string, unknown>) {
       code: (origin.code_iata ?? origin.code) as string,
       city: (origin.city ?? origin.code_iata ?? origin.code) as string,
       timezone: origin.timezone as string | undefined,
-      scheduledTime: (f.scheduled_off ?? f.scheduled_departure) as string | undefined,
-      estimatedTime: (f.estimated_off ?? f.estimated_departure) as string | undefined,
-      actualTime: (f.actual_off ?? f.actual_departure) as string | undefined,
+      scheduledTime: (f.scheduled_out ?? f.scheduled_off ?? f.scheduled_departure) as string | undefined,
+      estimatedTime: (f.estimated_out ?? f.estimated_off ?? f.estimated_departure) as string | undefined,
+      actualTime: (f.actual_out ?? f.actual_off ?? f.actual_departure) as string | undefined,
     },
     destination: {
       code: (destination.code_iata ?? destination.code) as string,
@@ -224,11 +225,11 @@ function mapAeroFlight(f: Record<string, unknown>) {
     gate: (origin.gate ?? origin.gate_origin) as string | undefined,
     aircraft: typeof f.aircraft_type === "string" ? f.aircraft_type : undefined,
     aircraftRegistration: typeof f.registration === "string" ? f.registration : undefined,
-    scheduledDeparture: (f.scheduled_off ?? f.scheduled_departure) as string | undefined,
+    scheduledDeparture: (f.scheduled_out ?? f.scheduled_off ?? f.scheduled_departure) as string | undefined,
     scheduledArrival: (f.scheduled_in ?? f.scheduled_arrival) as string | undefined,
-    estimatedDeparture: (f.estimated_off ?? f.estimated_departure) as string | undefined,
+    estimatedDeparture: (f.estimated_out ?? f.estimated_off ?? f.estimated_departure) as string | undefined,
     estimatedArrival: (f.estimated_in ?? f.estimated_arrival) as string | undefined,
-    actualDeparture: (f.actual_off ?? f.actual_departure) as string | undefined,
+    actualDeparture: (f.actual_out ?? f.actual_off ?? f.actual_departure) as string | undefined,
     actualArrival: (f.actual_in ?? f.actual_arrival) as string | undefined,
     departureDelayMinutes: toDelayMinutes(f.departure_delay),
     arrivalDelayMinutes: toDelayMinutes(f.arrival_delay),

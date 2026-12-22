@@ -28,7 +28,9 @@
     staybnbProperties:[], staybnbPropertiesLoaded:false, staybnbLoadError:'', stayDraft:{}, stayRequestDone:false, stayRequestId:'', stayHostLeadDone:false, stayHostLeadId:'',
     stayAdminLoaded:false, stayAdminLoading:false, isStayAdmin:false, stayAdminRole:'', stayAdminError:'', stayAdminRequests:[], stayAdminHostLeads:[], stayAdminMatches:[], stayAdminProperties:[], stayAdminClicks:[], stayAdminTransactions:[], stayAdminLinks:[], stayAdminCampaigns:[], stayAdminSpend:[], activeHomeConversation:null, homeChatMessages:[], homeChatLoading:false
   };
-  let realtimeClient=null,realtimeFallbackTimer=null,flightPollTimer=null;
+  let realtimeClient=null,realtimeFallbackTimer=null,flightPollTimer=null,trackedFlightSearch=null;
+  const FLIGHT_REFRESH_MS=300000, FLIGHT_TRACK_WINDOW_MS=6*60*60*1000;
+  function currentFlightDate(){return new Date().toISOString().slice(0,10)}
   const announcedPostIds=new Set();
   const app = $('#app');
 
@@ -431,7 +433,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return Object.assign({},f,{status:status,providerFlightId:f.providerFlightId||f.id,
       origin:Object.assign({code:'---',city:'Origin unavailable'},f.origin||{}),
       destination:Object.assign({code:'---',city:'Destination unavailable'},f.destination||{}),
-      source:f.source||'FlightAware AeroAPI',lastUpdatedAt:f.lastUpdatedAt||f.fetchedAt||new Date().toISOString()});
+      source:f.source||'FlightAware AeroAPI',lastUpdatedAt:f.lastUpdatedAt||f.fetchedAt||null});
   }
   function disrupted(f){return ['Delayed','Cancelled','Diverted'].includes(f.status)||Number(f.departureDelayMinutes||0)>0||Number(f.arrivalDelayMinutes||0)>0}
   function niceStatus(s){return !s||['undefined','null'].includes(String(s).trim().toLowerCase())?'Status unavailable':String(s)}
@@ -637,7 +639,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       state.searchFlights.length?'<div class="sg-flight-results-list">'+state.searchFlights.map((f,i)=>flightResultCard(f,i)).join('')+'</div>':
       '<div class="sg-flight-search-state"><b>No matching flight records</b><p>Try checking the flight number or airport code. Provider coverage varies by airline and route.</p></div>';
     return '<div class="sg-flight-search-backdrop"><section class="sg-flight-search-dialog" role="dialog" aria-modal="true" aria-labelledby="sg-flight-search-title">'+
-      '<div class="sg-flight-search-heading"><div><span>SONGA · FLIGHT INTELLIGENCE</span><h2 id="sg-flight-search-title">'+(state.flightQuery?'Results for '+esc(state.flightQuery):'Flight search')+'</h2><p>Provider-supplied status and timings · '+esc(TODAY)+'</p></div><button type="button" data-action="close-flight-results" aria-label="Close flight results">×</button></div>'+
+      '<div class="sg-flight-search-heading"><div><span>SONGA · FLIGHT INTELLIGENCE</span><h2 id="sg-flight-search-title">'+(state.flightQuery?'Results for '+esc(state.flightQuery):'Flight search')+'</h2><p>Provider-supplied status and timings · '+esc(currentFlightDate())+(trackedFlightSearch&&trackedFlightSearch.number===state.flightQuery?' · Refreshes every 5 minutes while open':'')+'</p></div><button type="button" data-action="close-flight-results" aria-label="Close flight results">×</button></div>'+
       body+'<div class="sg-flight-search-footer"><span>Flight data can change. Confirm operational instructions with your airline.</span><button type="button" data-action="close-flight-results">Back to videos</button></div></section></div>';
   }
   function flightSearchForm(){
@@ -713,7 +715,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sb-form-subtitle">What matters most?</div><div class="sb-choice-grid sb-amenities">'+[['wifi','Reliable Wi-Fi'],['pool','Pool'],['kitchen','Kitchen'],['parking','Parking'],['accessibility','Accessible spaces'],['family','Family friendly'],['pet_friendly','Pet friendly'],['beachfront','Near the beach'],['workspace','Work space'],['breakfast','Breakfast']].map(x=>'<label class="sb-choice"><input type="checkbox" name="amenities" value="'+x[0]+'"><span>'+x[1]+'</span></label>').join('')+'</div>'+
       '<label>Accessibility or additional needs<textarea name="accessibility_needs" rows="2" maxlength="800" placeholder="Anything we should take into account?"></textarea></label><label>Must-haves<textarea name="must_have" rows="2" maxlength="1200" placeholder="What would make this stay perfect?"></textarea></label><label>Deal-breakers<textarea name="deal_breakers" rows="2" maxlength="800" placeholder="Anything you want to avoid?"></textarea></label><label>Other details<textarea name="special_notes" rows="3" maxlength="1500" placeholder="Tell us a little more about your trip (optional)."></textarea></label></div>'+
       '<div class="sb-form-section"><span class="sb-step">04 · HOW TO REACH YOU</span><h2>Where should we reply?</h2><div class="sb-form-grid"><label>Name<input name="requester_name" required minlength="2" maxlength="120" autocomplete="name" value="'+esc(state.user?accountName():'')+'"></label><label>Email<input name="requester_email" type="email" required maxlength="254" autocomplete="email" value="'+esc(state.user?.email||'')+'"></label><label class="sb-span-2">Phone / WhatsApp (optional)<input name="requester_phone" type="tel" maxlength="32" placeholder="+254…"></label></div><label class="sb-consent"><input type="checkbox" name="contact_consent" value="true" required><span>I agree that Songa may use these details to respond to this stay request. I understand this form is a Songa enquiry, not a Plan B Dream or subscription.</span></label><button class="sb-primary sb-submit" type="submit">Send my stay request <span>↗</span></button><p class="sb-private-note">Your request is private. Songa does not collect payment details or book accommodation on your behalf.</p></div></form>'+
-      '<aside class="sb-form-aside"><div class="sb-aside-card"><span class="sb-eyebrow">A LITTLE MORE CHOICE</span><h3>Prefer to post directly on Plan B?</h3><p>Plan B Dreamers publish their request on the partner platform and hosts respond privately. Your account and any subscription are handled on Plan B.</p><button type="button" class="sb-secondary sb-wide" data-action="staysbnb-planb" data-role="dreamer">Continue to Plan B ↗</button><small class="sb-affiliate-disclosure">Songa may earn a commission if you sign up through this referral. Partner terms apply.</small></div><div class="sb-aside-card sb-aside-muted"><b>What happens next?</b><ol><li>We receive your stay brief.</li><li>Our team can follow up using your consent.</li><li>You can also continue to Plan B to complete its separate Dreamer signup.</li></ol></div></aside></div></section>';
+      '<aside class="sb-form-aside"><div class="sb-aside-card"><span class="sb-eyebrow">A LITTLE MORE CHOICE</span><h3>Prefer to post directly on Plan B?</h3><p>Plan B Dreamers publish their request on the partner platform and hosts respond privately. Your account and any subscription are handled on Plan B.</p><button type="button" class="sb-secondary sb-wide" data-action="staysbnb-planb" data-role="dreamer">Continue to Plan B ↗</button><small class="sb-affiliate-disclosure">Songa is a Plan B affiliate. Partner terms apply.</small></div><div class="sb-aside-card sb-aside-muted"><b>What happens next?</b><ol><li>We receive your stay brief.</li><li>Our team can follow up using your consent.</li><li>You can also continue to Plan B to complete its separate Dreamer signup.</li></ol></div></aside></div></section>';
   }
   function staybnbHostPage(){
     if(state.stayHostLeadDone)return '<section class="sb-page sb-result-page"><div class="sb-result-card"><div class="sb-success-mark">✓</div><span class="sb-eyebrow">HOST INTRODUCTION RECEIVED</span><h1>Let us bring the right guests <em>closer.</em></h1><p>Your host details have been saved with reference <b>'+esc(state.stayHostLeadId||'')+'</b>. Songa may contact you about your property. This does not create a Plan B Host account.</p><div class="sb-result-actions"><button type="button" class="sb-primary" data-action="staysbnb-planb" data-role="host" data-host-lead-id="'+esc(state.stayHostLeadId||'')+'">Continue to Plan B as a Host ↗</button><a class="sb-secondary" href="/homes" data-route="/homes">Back to SongaHomes</a></div><p class="sb-affiliate-disclosure">Disclosure: Songa may earn an affiliate commission if you choose to subscribe through this referral. Plan B handles its own account, payments and subscription terms.</p></div></section>';
@@ -1077,14 +1079,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       (count>homesFeed.limit?'<button class="hf-more" type="button" data-action="homes-feed-more">Show more stays ↓</button>':'')+
       '<section class="sb-planb-process hf-host"><div class="hf-kicker">SONGA × PLAN B RENTALS</div><h2>How Plan B works</h2>'+
       '<p>Dreamers describe their destination, dates, budget and requirements. Hosts browse requests and can subscribe to send private offers. Guests and hosts agree the stay and payment directly.</p>'+
-      '<p><b>Booking fee: $0 from Plan B.</b> Plan B describes its model as subscriptions without a booking commission. Check its current plans and terms before subscribing.</p>'+
+      '<p>Plan B offers subscription plans. Check its current plans and terms before subscribing.</p>'+
       '<div class="hf-host-actions"><button type="button" data-action="staysbnb-planb" data-role="dreamer">Explore Plan B as a Dreamer ↗</button><a class="hf-primary" href="https://www.planbrentals.com/pricing" target="_blank" rel="noopener noreferrer">Plan B pricing ↗</a></div></section>'+
-      '<section class="sb-affiliate-overview hf-host"><details><summary>Plan B affiliate commissions</summary>'+
-      '<p>TradeTracker lists these monthly-plan referral rates for eligible paid subscriptions. The amounts are potential publisher commissions. Validation, territory and payment timing depend on the campaign terms.</p>'+
-      '<ul><li>Dreamer · €5</li><li>Single-property host · €180</li><li>Portfolio host · €520</li></ul></details></section>'+
       '<section class="hf-host"><div class="hf-kicker">FOR PROPERTY OWNERS</div><h2>List your place.</h2><p>Publish a local listing on Songa, or explore Plan B Rentals’ host plans for single properties and portfolios.</p>'+
       '<div class="hf-host-actions"><a class="hf-primary" href="/host" data-route="/host">List on Songa ↗</a><button type="button" data-action="staysbnb-planb" data-role="host">Explore Plan B host plans ↗</button></div>'+
-      '<div class="hf-extra-links"><a href="/homes/request" data-route="/homes/request">Get help finding a stay</a><a href="/homes/host" data-route="/homes/host">Host enquiry</a></div><small>Affiliate disclosure · Songa may earn a commission from qualifying Plan B activity. Plan B sets its own terms and validates commissions.</small></section></section>';
+      '<div class="hf-extra-links"><a href="/homes/request" data-route="/homes/request">Get help finding a stay</a><a href="/homes/host" data-route="/homes/host">Host enquiry</a></div><small>Songa is a Plan B affiliate. Plan B sets its own terms.</small></section></section>';
   }
 
   function homesDirectoryPage(){return homesFeedPage();}
@@ -1248,12 +1247,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     finally{state.aiBusy=false;render();}
   }
   async function searchFlight(number){
+    trackedFlightSearch=null;
     state.flightQuery=String(number||'').trim().toUpperCase();
     state.flightSearchOpen=true;state.searchFlights=[];state.flightSearchError='';state.loading=true;render();
     try{
       if(!READY)throw new Error('Flight search needs the existing Songa Supabase connection.');
-      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:state.flightQuery,travelDate:TODAY});
+      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:state.flightQuery,travelDate:currentFlightDate()});
       state.searchFlights=(data.flights||[]).map(normalizeFlight);
+      if(state.searchFlights.length){
+        trackedFlightSearch={number:state.flightQuery,date:currentFlightDate(),started:Date.now(),checked:Date.now(),busy:false,flights:new Map(state.searchFlights.map(f=>[String(f.providerFlightId||f.id),f]))};
+      }
       state.searchFlights.filter(disrupted).forEach(f=>announce({type:'flight',flightNumber:f.flightNumber,title:(f.flightNumber||'Flight')+' · '+niceStatus(f.status),detail:'FlightAware currently reports '+niceStatus(f.status)+(Number(f.departureDelayMinutes||f.arrivalDelayMinutes||0)>0?' · delay '+Number(f.departureDelayMinutes||f.arrivalDelayMinutes)+' min':'')+'. Confirm with your airline.',cta:'Flight details'}));
     }catch(e){state.searchFlights=[];state.flightSearchError=e.message||'Flight search failed.';}
     finally{
@@ -1262,6 +1265,35 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(state.searchFlights.length)notify('Flight details loaded from FlightAware AeroAPI.');
       else notify('No provider flights matched '+state.flightQuery+'.');
     }
+  }
+  function flightUpdateSignature(f){
+    return JSON.stringify([f.status,f.departureDelayMinutes,f.arrivalDelayMinutes,f.estimatedDeparture,f.estimatedArrival,f.actualDeparture,f.actualArrival,f.gate,f.terminal]);
+  }
+  async function refreshTrackedFlightSearch(){
+    const tracked=trackedFlightSearch;
+    if(!tracked||tracked.busy||document.hidden)return;
+    if(Date.now()-tracked.started>FLIGHT_TRACK_WINDOW_MS||tracked.date!==currentFlightDate()){trackedFlightSearch=null;return;}
+    if(Date.now()-tracked.checked<FLIGHT_REFRESH_MS)return;
+    tracked.busy=true;tracked.checked=Date.now();
+    try{
+      const data=await fn(CONFIG.flightSearchFunction||'flight-search',{flightNumber:tracked.number,travelDate:tracked.date});
+      if(trackedFlightSearch!==tracked)return;
+      const flights=(Array.isArray(data.flights)?data.flights:[]).map(normalizeFlight);
+      for(const f of flights){
+        const key=String(f.providerFlightId||f.id),previous=tracked.flights.get(key);
+        if(previous&&flightUpdateSignature(previous)!==flightUpdateSignature(f)){
+          const delay=Math.max(0,Number(f.departureDelayMinutes||0),Number(f.arrivalDelayMinutes||0));
+          announce({type:'flight',flightNumber:f.flightNumber,title:(f.flightNumber||tracked.number)+' · '+niceStatus(f.status),detail:'FlightAware updated the flight details'+(delay?' · delay '+delay+' min':'')+'. Confirm instructions with your airline.',cta:'Flight details'});
+        }
+        tracked.flights.set(key,f);
+      }
+      if(state.flightSearchOpen&&state.flightQuery===tracked.number){
+        state.searchFlights=flights;state.flightSearchError='';render();
+      }
+      if(flights.length&&flights.every(f=>['Landed','Cancelled','Diverted'].includes(f.status)))trackedFlightSearch=null;
+    }catch(error){
+      if(state.flightSearchOpen&&state.flightQuery===tracked.number)notify('Flight refresh unavailable. Showing the last successful update.',true);
+    }finally{tracked.busy=false;}
   }
   async function searchAirport(code,direction){
     state.flightQuery=String(code||'').trim().toUpperCase();
@@ -1955,6 +1987,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(before!==JSON.stringify(state.staybnbProperties||[])&&['homes','staysbnb'].includes(state.page)&&!document.activeElement?.closest('.hf-search'))render();
     },300000);
     if(!flightPollTimer)flightPollTimer=setInterval(()=>{if(!document.hidden&&state.homeAirport)loadLive(true);},240000);
+    setInterval(refreshTrackedFlightSearch,FLIGHT_REFRESH_MS);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshTrackedFlightSearch();});
     if(oauthNotice)notify(oauthNotice,true);
     if(state.page==='live'||state.page==='flights')loadLive();
     await loadEngagement();
