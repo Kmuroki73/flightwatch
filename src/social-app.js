@@ -1155,7 +1155,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     welcomepickups:{name:'Welcome Pickups',category:'Airport transfers',description:'Check transfer availability in supported destinations.',fallback:'https://tpx.gr/DS8QIjeO'},
     kiwitaxi:{name:'Kiwitaxi',category:'Airport transfers',description:'Compare transfer options in supported destinations.',fallback:'https://kiwitaxi.tpx.gr/kXGnVh1E'}
   };
-  const fareState={origin:'NBO',destination:'MBA',date:new Date(Date.now()+86400000).toISOString().slice(0,10),fares:[],status:'',message:'',request:0};
+  // Campaign landing links may prefill a route and departure date.
+  const fareParams=new URLSearchParams(location.search);
+  const fareAirport=(key,fallback)=>/^[A-Z]{3}$/.test(String(fareParams.get(key)||'').toUpperCase())?fareParams.get(key).toUpperCase():fallback;
+  const fareDate=fareParams.get('date')||'';
+  const fareState={origin:fareAirport('origin','NBO'),destination:fareAirport('destination','MBA'),date:/^\d{4}-\d{2}-\d{2}$/.test(fareDate)&&fareDate>=today()?fareDate:new Date(Date.now()+86400000).toISOString().slice(0,10),fares:[],status:'',message:'',request:0};
   function travelPartnerLink(key,placement,extra=''){
     const p=travelPartners[key];
     return '<a class="sg-travel-link" href="'+esc(p.fallback)+'" rel="sponsored nofollow" data-travel-partner="'+esc(key)+'" data-travel-placement="'+esc(placement)+'"'+(extra?' data-fare-index="'+esc(extra)+'"':'')+'>Continue to '+esc(p.name)+' ↗</a>';
