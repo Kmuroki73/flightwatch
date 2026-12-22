@@ -202,7 +202,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://w
 await writeFile(path.join(DIST,'sitemap.xml'),sitemap);
 await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: https://songa.co.ke/sitemap.xml\n`);
 await writeFile(path.join(DIST,'_redirects'), `/staysbnb /homes 301\n/staysbnb/* /homes/:splat 301\n/flights /index.html 200\n/jetlag /index.html 200\n/community /jetlag 301\n/my-flights /index.html 200\n/search /flights 301\n/watchlist /my-flights 301\n/my-journeys /my-flights 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
-await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml'],exclude:[]},null,2)+'\n');
+await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml','/api/flights/search'],exclude:[]},null,2)+'\n');
 await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(self), microphone=(self)\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
 // Songa 5.0 release checks — active files are the video-first social app.
 const builtIndex = await readFile(path.join(DIST,'index.html'),'utf8');

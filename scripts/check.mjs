@@ -118,5 +118,7 @@ const communityNamesTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/tes
 if(communityNamesTest.status!==0)errors.push('Community display-name tests failed: '+(communityNamesTest.stderr||communityNamesTest.stdout));
 const cloudFlightTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-cloud-flight-search.mjs')],{encoding:'utf8'});
 if(cloudFlightTest.status!==0)errors.push('Cloudflare flight search tests failed: '+(cloudFlightTest.stderr||cloudFlightTest.stdout));
+const buildSource=await readFile(path.join(ROOT,'scripts/build.mjs'),'utf8');
+if(!buildSource.includes("'/api/flights/search'"))errors.push('Cloudflare flight search route must be included in Pages routing.');
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.3 checks passed: Songa social/Flight Watch, Staybnb routes and forms, affiliate attribution, admin workspaces, additive RLS migrations and Nashipai partner presentation.');
