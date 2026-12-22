@@ -976,3 +976,15 @@ body,button,input,textarea,select{font-family:var(--sans)}
   .hf-results-heading span{font-size:11px}
   .hf-host-actions>*{white-space:normal}
 }
+
+
+.sg-info-page{max-width:860px;margin:0 auto;padding:clamp(24px,5vw,64px) clamp(16px,3vw,36px);color:var(--ink)}
+.sg-info-page h1{font:400 clamp(34px,5vw,64px)/1.1 var(--display,Georgia,serif);letter-spacing:-.035em;margin:12px 0 18px}
+.sg-info-page p{font-size:clamp(15px,1.7vw,19px);line-height:1.65;color:var(--muted);max-width:680px}
+.sg-info-links,.sg-site-footer{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center}
+.sg-info-links{margin-top:26px}
+.sg-info-link{padding:10px 15px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700}
+.sg-info-page .sg-form{max-width:560px;margin-top:22px}
+.sg-site-footer{max-width:1100px;margin:28px auto 0;padding:18px clamp(16px,3vw,36px);border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.sg-site-footer a:hover,.sg-info-link:hover{color:var(--orange)}
+@media(max-width:700px){.sg-site-footer{padding-bottom:90px}}

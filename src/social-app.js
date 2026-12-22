@@ -15,6 +15,8 @@
   const READY = Boolean(BASE && ANON);
   const SESSION_KEY = 'songa-v40-session';
   const TODAY = new Date().toISOString().slice(0,10);
+  const PUBLIC_INFO={"/carpool":{"heading":"Share the road.","body":"Songa Carpool is a planned travel service. Booking and matching are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/cargo":{"heading":"Move what matters.","body":"Songa Cargo is a planned travel service. Shipment booking and tracking are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/disruptions":{"heading":"When plans change, get clarity.","body":"Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.","links":[["/flights/search","Search a flight"],["/services","Travel assistance"],["/ai","Ask Songa AI"]]},"/ai":{"heading":"A clearer next move for your journey.","body":"Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.","links":[["/flights/search","Flight search"],["/homes","Find a stay"],["/services","Travel services"]]},"/services":{"heading":"Helpful services for the moments around your flight.","body":"Explore travel assistance, accommodation discovery and approved partner services. Affiliate relationships are labelled, and referral clicks are not confirmed bookings or revenue.","links":[["/disruptions","Flight disruption information"],["/homes","SongaHomes"],["/flights/search","Flight search"]]},"/connect":{"heading":"A better arrival for every guest.","body":"Songa Connect is the partner layer for property hosts, accommodation providers and transfer businesses. Contact Songa to discuss a listing or a partner pilot.","links":[["/host","Host Studio"],["/homes","SongaHomes"],["mailto:partners@songa.co.ke","Contact Songa partnerships"]]},"/about":{"heading":"The journey is more than the flight.","body":"Songa brings together flight status information, travel guidance and accommodation discovery. The product is designed for travellers in Kenya and international markets, with free property listings during launch.","links":[["/flights/search","Flight intelligence"],["/homes","SongaHomes"],["/host","List a property"]]},"/privacy":{"heading":"Your journey information remains yours.","body":"Songa uses account details, saved flights, travel preferences, property listings and enquiries to provide the services requested. Personal itineraries are not sold to advertisers. Read the full privacy notice in the application and contact privacy@songa.co.ke for privacy requests.","links":[["/about","About Songa"],["/homes","SongaHomes"],["/account","Account"]]},"/terms":{"heading":"Using Songa.","body":"Songa provides flight information from configured third-party providers and property details supplied by hosts or approved partners. Songa does not guarantee flight operations, property availability, pricing or booking outcomes. Confirm important details with airlines, hosts and booking partners.","links":[["/privacy","Privacy"],["/flights/search","Flight search"],["/homes","SongaHomes"]]}};
+  function publicInfoPage(path){return PUBLIC_INFO[String(path||'').split('?')[0]]||null;}
   const state = {
     page: pageFromPath(location.pathname), route:location.pathname, session:getSession(), user:null,
     videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], hostConversations:[], guestConversations:[], guestConversationPreviews:{}, hostHomesLoaded:false, pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
@@ -34,7 +36,7 @@
   function accountName(){
     if(!state.user)return 'Traveller';
     const meta=state.user.user_metadata||{};
-    const identity=(state.user.identities||[]).map(x=>x.identity_data||{}).find(x=>x.full_name||x.name||x.given_name)||{};
+    const identity=(Array.isArray(state.user.identities)?state.user.identities:[]).map(x=>x.identity_data||{}).find(x=>x.full_name||x.name||x.given_name)||{};
     const emailPrefix=String(state.user.email||'').split('@')[0]||'Traveller';
     const raw=meta.full_name||meta.name||meta.display_name||meta.nickname||
       identity.full_name||identity.name||identity.given_name||meta.given_name||meta.first_name||emailPrefix;
@@ -65,7 +67,7 @@
   function esc(v){const raw=String(v==null?'':v);if(['undefined','null','[object object]'].includes(raw.trim().toLowerCase()))return '';return raw.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function safeUrl(v){try{const u=new URL(v,location.origin);return ['https:','http:','tel:','mailto:'].includes(u.protocol)?u.href:'#'}catch{return '#'}}
   function money(v,c='KES'){try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))}catch{return c+' '+Number(v||0).toLocaleString()}}
-  function pageFromPath(p){if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/homes/messages')return 'home-messages';if(p==='/homes'||p==='/staysbnb')return 'staysbnb';if(p==='/homes/request'||p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/homes/host'||p==='/staysbnb/host')return 'staysbnb-host';if(p==='/homes/listings')return 'homes';if(p==='/homes/nashipai-mara-river-view-villa'||p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(p))return 'homes';if(p.startsWith('/homes/'))return 'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
+  function pageFromPath(p){if(publicInfoPage(p))return 'info';if(p==='/social')return 'live';if(p==='/community'||p==='/jetlag')return 'live';if(p==='/flights'||p==='/flights/search'||p==='/flights/live')return 'flights';if(p==='/my-flights'||p==='/my-journeys'||p==='/watchlist')return 'my-flights';if(p==='/go/planb/dreamer')return 'affiliate-dreamer';if(p==='/go/planb/host')return 'affiliate-host';if(p==='/homes/messages')return 'home-messages';if(p==='/homes'||p==='/staysbnb')return 'staysbnb';if(p==='/homes/request'||p==='/staysbnb/request')return 'staysbnb-dream';if(p==='/homes/host'||p==='/staysbnb/host')return 'staysbnb-host';if(p==='/homes/listings')return 'homes';if(p==='/homes/nashipai-mara-river-view-villa'||p==='/staysbnb/nashipai-mara-river-view-villa')return 'staysbnb-detail';if(p==='/admin/staysbnb')return 'staysbnb-admin';if(p==='/admin/staysbnb/growth')return 'staysbnb-growth';if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(p))return 'homes';if(p.startsWith('/homes/'))return 'home-detail';if(p==='/host'||p==='/host/list-your-property')return 'host';if(p==='/account'||p==='/profile')return 'profile';return 'live'}
   function applyHomesRouteFilter(path){
     const slug=String(path||'').split('?')[0].split('/').filter(Boolean).pop()||'';
     const filters={kenya:'Kenya',nairobi:'Nairobi',mombasa:'Mombasa',meru:'Meru',kisumu:'Kisumu',nakuru:'Nakuru',kiambu:'Kiambu',nyeri:'Nyeri',tsavo:'Tsavo',nanyuki:'Nanyuki',naivasha:'Naivasha',kilifi:'Kilifi',diani:'Diani',watamu:'Watamu','maasai-mara':'Maasai Mara',samburu:'Samburu','short-stays':'short stay',rentals:'rental'};
@@ -234,7 +236,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.homesLoaded=true;
     if(!READY)return;
     try{
-      state.homes=await rest('songa_homes','select=id,owner_id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,latitude,longitude,amenities,host_display_name,contact_phone,whatsapp_number,slug,is_featured,listing_source,partner_listing_url,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=500');
+      const rows=await rest('songa_homes','select=id,owner_id,title,description,city,country,county,neighborhood,property_type,currency,nightly_rate,rental_period,bedrooms,bathrooms,max_guests,latitude,longitude,amenities,host_display_name,contact_phone,whatsapp_number,slug,is_featured,listing_source,partner_listing_url,images:songa_home_images(public_url,sort_order)&status=eq.published&available=eq.true&order=is_featured.desc,created_at.desc&limit=500');
+      if(!Array.isArray(rows))throw new Error('The homes response was not a list.');
+      state.homes=rows;
       await loadHomeReviews();
     }catch(e){state.notice=e.message}
   }
@@ -594,7 +598,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Add location</button></div>'+
       '<div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
       '<div class="sg-community-signin"><p>Share a flight delay, airport moment, travel tip or journey story.</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
-    return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h2>Every journey has a story.</h2><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
+    return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h1>Every journey has a story.</h1><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
   }
   function renderFeed(){
     const all=feedItems(state.page==='my-flights'?'my-flights':state.page);
@@ -637,7 +641,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       body+'<div class="sg-flight-search-footer"><span>Flight data can change. Confirm operational instructions with your airline.</span><button type="button" data-action="close-flight-results">Back to videos</button></div></section></div>';
   }
   function flightSearchForm(){
-    const isHomes=state.page==='homes';
+    const isHomes=state.page==='homes'||state.page==='staysbnb';
     return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(isHomes?state.homeQuery:state.flightQuery||'')+'" autocomplete="off" placeholder="'+(isHomes?'Search stays by name, location, amenities, view or experience':'Ask Songa, search a flight or find a stay')+'" aria-label="'+(isHomes?'Search all Songa homes by keywords':'Ask Songa or search flights and stays')+'"><button type="submit" aria-label="Search">↗</button></form>';
   }
 
@@ -658,7 +662,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     state.staybnbPropertiesLoaded=true;
     state.staybnbLoadError='';
     try{
-      state.staybnbProperties=await rest('songa_stay_partner_properties','select=id,slug,listing_kind,title,subtitle,destination,country,property_type,description,highlights,image_urls,contact_email,inquiry_url,pricing_label,is_bookable,photo_permission_confirmed,source_url,status,sort_rank,is_featured&status=eq.published&order=sort_rank.asc');
+      const rows=await rest('songa_stay_partner_properties','select=id,slug,listing_kind,title,subtitle,destination,country,property_type,description,highlights,image_urls,contact_email,inquiry_url,pricing_label,is_bookable,photo_permission_confirmed,source_url,status,sort_rank,is_featured&status=eq.published&order=sort_rank.asc');
+      if(!Array.isArray(rows))throw new Error('The property directory response was not a list.');
+      state.staybnbProperties=rows;
     }catch(err){state.staybnbProperties=[];state.staybnbLoadError=err.message||'Homes discovery is temporarily unavailable.'}
   }
   function staybnbPropertyCard(p){
@@ -945,7 +951,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
 
   function pageTitle(){
-    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES','home-messages':'MESSAGES',staysbnb:'SONGAHOMES','staysbnb-detail':'SONGAHOMES','staysbnb-dream':'STAY REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'HOMES OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
+    return ({live:'JETLAG',community:'JETLAG',flights:'FLIGHTS','my-flights':'MY FLIGHTS',homes:'HOMES','home-messages':'MESSAGES',staysbnb:'SONGAHOMES',info:'INFORMATION','staysbnb-detail':'SONGAHOMES','staysbnb-dream':'STAY REQUEST','staysbnb-host':'HOST INTRODUCTION','staysbnb-admin':'HOMES OPERATIONS','staysbnb-growth':'GROWTH & REVENUE',host:'HOST',profile:'PROFILE'}[state.page]||'JETLAG');
   }
 
   // Public property discovery. Links lead to the property operator for current rates.
@@ -1046,7 +1052,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function applyHomesFeedRoute(path,search){
     applyHomesRouteFilter(path);
-    const q=new URLSearchParams(search||'').get('location');
+    const params=new URLSearchParams(search||'');
+    const q=params.get('location')??params.get('q');
     if(q!==null)state.homeQuery=q.trim();
     homesFeed.type='all';homesFeed.nearby=false;homesFeed.position=null;homesFeed.limit=8;homesFeed.message='';
   }
@@ -1074,7 +1081,18 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
 
   function homesDirectoryPage(){return homesFeedPage();}
+  function publicInfoContent(){
+    const item=publicInfoPage(state.route);
+    if(!item)return '<section class="sg-panel"><h1>Page unavailable</h1><a href="/" data-route="/">Return to Songa</a></section>';
+    const links=(item.links||[]).map(([href,label])=>href.startsWith('mailto:')?
+      '<a class="sg-info-link" href="'+esc(href)+'">'+esc(label)+'</a>':
+      '<a class="sg-info-link" href="'+esc(href)+'" data-route="'+esc(href)+'">'+esc(label)+'</a>').join('');
+    const ai=String(state.route).split('?')[0]==='/ai'?
+      '<form id="sg-info-ai-form" class="sg-form"><label>Ask Songa<input name="question" required maxlength="1000" placeholder="Ask about your journey"></label><button class="sg-primary" type="submit">Ask Songa</button></form>':'';
+    return '<section class="sg-info-page"><span class="sg-host-kicker">SONGA · TRAVEL INFORMATION</span><h1>'+esc(item.heading)+'</h1><p>'+esc(item.body)+'</p>'+ai+'<nav class="sg-info-links" aria-label="Related pages">'+links+'</nav></section>';
+  }
   function pageContent(){
+    if(state.page==='info')return publicInfoContent();
     if(state.page==='homes')return homesDirectoryPage();
     if(state.page==='home-messages')return homeMessagesPage();
     if(state.page==='host')return hostPage();
@@ -1117,10 +1135,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       discoveryRail()+
       announcementMarkup()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':state.page==='staysbnb'?'HOMES · HOTELS · VILLAS · B&BS':'SONGA SOCIAL')+'</span></div>'+
-      '<main id="sg-main"></main>'+
+      '<main id="sg-main"></main><footer class="sg-site-footer"><a href="/about" data-route="/about">About</a><a href="/services" data-route="/services">Services</a><a href="/connect" data-route="/connect">Connect</a><a href="/privacy" data-route="/privacy">Privacy</a><a href="/terms" data-route="/terms">Terms</a></footer>'+
       '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',staysbnb:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
-      mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈',community:'☷',homes:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
+      mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',staysbnb:'⌂',host:'＋'}[t[0]]||'•')+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
       '<div id="sg-flight-results">'+flightSearchOverlay()+'</div><div id="sg-modal"></div><div id="sg-toast" role="status" aria-live="polite"></div></div>';
   }
   function hostPage(){
@@ -1202,9 +1220,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const airport=query.match(/\b(?:from|at|airport)\s+([A-Z]{3,4})\b/i);
     if(airport){state.flightQuery=airport[1].toUpperCase();await searchAirport(state.flightQuery,/arriv/i.test(query)?'arrivals':'departures');return}
     const aiIntent=/\b(what|how|why|when|can|should|explain|compare|plan|help|tell me|baggage|luggage|status|delay|delayed|cancelled|canceled|diverted|refund|compensation|fare|fares|price|prices|ticket|tickets|connection|transit|visa|weather|airport transfer|layover)\b/i.test(query);
-    if(aiIntent&&state.page!=='homes'){await askSongaAI(query);return}
+    if(aiIntent&&!['homes','staysbnb'].includes(state.page)){await askSongaAI(query);return}
     const parsed=parseHomeSearch(query);state.homeQuery=query;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
-    state.page='homes';state.route='/homes';history.pushState({},'','/homes?q='+encodeURIComponent(query));await loadHomes();render();
+    state.page='staysbnb';state.route='/homes?q='+encodeURIComponent(query);history.pushState({},'',state.route);await loadHomes();render();
   }
   async function askSongaAI(query){
     if(!READY)throw new Error('Songa AI is not connected. Check the existing Supabase project URL and public key.');
@@ -1517,20 +1535,39 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function currentBody(){
     return pageContent()+(state.page==='my-flights'?myFlightsExtras():'');
   }
+  function renderFailure(error,stage){
+    console.error('[Songa '+stage+'] '+String(error?.message||error),error);
+  }
+  function minimalShell(){
+    return '<div class="sg-app"><header class="sg-header"><a class="sg-brand" href="/" data-route="/">songa.</a>'+
+      '<nav class="sg-nav" aria-label="Main navigation">'+
+      [['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']].map(([page,label,path])=>
+        '<button type="button" data-page="'+page+'" data-path="'+path+'">'+label+'</button>').join('')+
+      '</nav></header><main id="sg-main"></main><div id="sg-modal"></div><div id="sg-toast" role="status"></div></div>';
+  }
   function render(){
     if(!app)return;
     const scrollX=window.scrollX||0,scrollY=window.scrollY||0;
+    let markup;
+    try{markup=shell();}catch(error){renderFailure(error,'navigation rendering failed');markup=minimalShell();}
     try{
-      app.innerHTML=shell();
+      app.innerHTML=markup;
       $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
-      const main=$('#sg-main');if(main)main.innerHTML=currentBody();
-      activateVideos();
+      const main=$('#sg-main');
+      if(main){
+        try{main.innerHTML=currentBody();}
+        catch(error){
+          renderFailure(error,'page rendering failed');
+          main.innerHTML='<section class="sg-panel" role="status"><h1>This page could not finish loading.</h1><p>You can still use the navigation or try this page again.</p><button type="button" class="sg-primary" data-action="recover-view">Reload view</button></section>';
+        }
+      }
       app.removeAttribute('data-render-error');
     }catch(error){
-      console.error('[Songa render error]',{page:state.page,route:state.route,error});
+      renderFailure(error,'view mounting failed');
       app.setAttribute('data-render-error','true');
-      app.innerHTML='<section class="sg-render-error" role="alert"><span>SONGA · RECOVERED VIEW</span><h2>This view hit a snag.</h2><p>Your account and saved information have not been deleted. Reload this view to try again.</p><button type="button" data-action="recover-view">Reload view</button></section>';
+      app.innerHTML='<section class="sg-render-error" role="alert"><h2>This view hit a snag.</h2><p>Please reload to try again.</p><button type="button" data-action="recover-view">Reload view</button></section>';
     }
+    try{activateVideos();}catch(error){renderFailure(error,'media playback setup failed');}
     if(scrollX||scrollY)window.scrollTo(scrollX,scrollY);
     if(state.page==='host'&&state.user)loadHostHomes();
     if(state.page==='my-flights'&&state.user&&!state.watches.length)loadWatches();
@@ -1634,7 +1671,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
     if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
-    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes/messages')navigate('home-messages',path);else if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('staysbnb',path);else if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(path))navigate('homes',path);else if(path==='/homes/request')navigate('staysbnb-dream',path);else if(path==='/homes/host')navigate('staysbnb-host',path);else if(path==='/homes/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
+    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes/messages')navigate('home-messages',path);else if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('staysbnb',path);else if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(path))navigate('homes',path);else if(path==='/homes/request')navigate('staysbnb-dream',path);else if(path==='/homes/host')navigate('staysbnb-host',path);else if(path==='/homes/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(publicInfoPage(path))navigate('info',path);else if(path==='/social')navigate('live',path);else if(path==='/account'||path==='/profile')navigate('profile',path);else if(path==='/host')navigate('host',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
     const kind=action.dataset.action;
     try{
@@ -1670,7 +1707,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='quick-stay'){
         navigate('staysbnb','/homes');
       }
-      else if(kind==='quick-planb')navigate('staysbnb','/homes');
+      else if(kind==='quick-planb')await openPlanBReferral('dreamer');
       else if(kind==='stay-property')navigate('staysbnb-detail','/homes/nashipai-mara-river-view-villa');
       else if(kind==='stay-inspiration'){
         state.stayDraft={destination:action.dataset.destination||'',destination_country:'Kenya'};
@@ -1741,13 +1778,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='retry-jetlag'){await loadPosts(true);render();}
       else if(kind==='retry-flight-search'){if(state.flightQuery)await searchFlight(state.flightQuery)}
       else if(kind==='retry-video'){const v=action.closest('.sg-card')&&$('.sg-video',action.closest('.sg-card'));if(v)v.play().catch(()=>{})}
-      else if(kind==='recover-view'){render();if(state.page==='live'||state.page==='community')Promise.allSettled([loadPosts(true),loadHomes(true)]).then(render)}
+      else if(kind==='recover-view'){location.reload();}
     }catch(err){const message=$('#sg-auth-message');if(message)message.textContent=err.message||'Sign-in could not be completed.';notify(err.message||'That action could not be completed.',true)}
   }
   async function handleSubmit(e){
     const f=e.target;
     try{
-      if(f.id==='sg-homes-feed-search'){e.preventDefault();const q=String(new FormData(f).get('location')||'').trim();state.homeQuery=q;homesFeed.limit=8;homesFeed.message='';homesFeed.nearby=false;homesFeed.position=null;state.page='staysbnb';state.route='/homes'+(q?'?location='+encodeURIComponent(q):'');history.pushState({},'',state.route);render();}
+      if(f.id==='sg-info-ai-form'){e.preventDefault();await askSongaAI(new FormData(f).get('question'));}
+      else if(f.id==='sg-homes-feed-search'){e.preventDefault();const q=String(new FormData(f).get('location')||'').trim();state.homeQuery=q;homesFeed.limit=8;homesFeed.message='';homesFeed.nearby=false;homesFeed.position=null;state.page='staysbnb';state.route='/homes'+(q?'?location='+encodeURIComponent(q):'');history.pushState({},'',state.route);render();}
       else if(f.id==='sg-stays-search'){e.preventDefault();const fd=new FormData(f);state.stayDraft={destination:String(fd.get('destination')||'').trim(),destination_country:'Kenya',travel_month:String(fd.get('travel_month')||'').trim(),guests:String(fd.get('guests')||'').trim()};state.stayRequestDone=false;navigate('staysbnb-dream','/homes/request')}
       else if(f.id==='sg-stay-request-form'){e.preventDefault();const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;await submitStayRequest(f)}
       else if(f.id==='sg-stay-host-form'){e.preventDefault();const b=f.querySelector('button[type=submit]');if(b)b.disabled=true;await submitStayHostLead(f)}
