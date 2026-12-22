@@ -46,6 +46,27 @@
     const name=String(raw).replace(/[._-]+/g,' ').replace(/\s+/g,' ').trim()||'Traveller';
     return name.split(' ').map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join(' ');
   }
+  function communityNameFields(){
+    const name=accountName().slice(0,40);
+    return '<details class="sg-community-name"><summary>Post name · Songa traveller</summary><label>Display name<select name="name_mode" aria-label="Post display name"><option value="anonymous" selected>Songa traveller</option><option value="account">My name · '+esc(name)+'</option><option value="nickname">A nickname</option></select></label><label class="sg-post-nickname" hidden>Nickname<input name="nickname" maxlength="40" minlength="2" placeholder="Enter a nickname" disabled></label><small>Your choice appears on this post. Your account remains linked for managing it.</small></details>';
+  }
+  function communityPostName(fd){
+    const mode=String(fd.get('name_mode')||'anonymous');
+    if(mode==='account')return accountName().slice(0,40);
+    if(mode==='nickname'){
+      const name=String(fd.get('nickname')||'').trim().replace(/\s+/g,' ');
+      if(name.length<2||name.length>40)throw new Error('Choose a nickname between 2 and 40 characters.');
+      return name;
+    }
+    return null;
+  }
+  function updateCommunityNameFields(select){
+    const details=select.closest('.sg-community-name');if(!details)return;
+    const label=details.querySelector('.sg-post-nickname'),input=label.querySelector('input'),summary=details.querySelector('summary');
+    const nickname=select.value==='nickname';
+    label.hidden=!nickname;input.disabled=!nickname;input.required=nickname;
+    if(summary)summary.textContent='Post name · '+(nickname?'Nickname':select.value==='account'?'My name':'Songa traveller');
+  }
   function greeting(){const h=new Date().getHours();return (h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', '+accountName()}
   function keyFor(kind,id){return kind+':'+String(id||'unknown')}
   function engagementFor(key){return state.engagement[key]||{likes:0,comments:0,reposts:0}}
@@ -269,7 +290,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function upsertPublicPost(row,announceNew){
     if(!row||row.status!=='published'||row.visibility!=='public'||!row.id)return;
-    const post={id:String(row.id),owner_id:row.owner_id||null,title:String(row.title||''),caption:String(row.caption||''),media_url:row.media_url||null,media_type:row.media_type||'text',post_type:row.post_type||'travel',moment_type:row.moment_type||'trip-update',destination:row.destination||'',repost_of_media_key:row.repost_of_media_key||null,created_at:row.created_at||new Date().toISOString(),property_id:row.property_id||null};
+    const post={id:String(row.id),owner_id:row.owner_id||null,author_display_name:row.author_display_name||null,title:String(row.title||''),caption:String(row.caption||''),media_url:row.media_url||null,media_type:row.media_type||'text',post_type:row.post_type||'travel',moment_type:row.moment_type||'trip-update',destination:row.destination||'',repost_of_media_key:row.repost_of_media_key||null,created_at:row.created_at||new Date().toISOString(),property_id:row.property_id||null};
     const existed=state.posts.some(p=>String(p.id)===String(post.id));
     state.posts=[post,...state.posts.filter(p=>String(p.id)!==String(post.id))].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,80);
     if(announceNew&&!existed&&!announcedPostIds.has(String(post.id))){
@@ -366,8 +387,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!READY){state.postsError='Songa community is not connected to its database.';state.posts=[];return;}
     state.postsError='';
     try{
-      const rows=await rest('songa_social_posts','select=id,owner_id,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
-      state.posts=(Array.isArray(rows)?rows:[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),owner_id:p.owner_id||null,title:String(p.title||''),caption:String(p.caption||''),media_url:p.media_url||null,media_type:p.media_type||'text',post_type:p.post_type||'travel',moment_type:p.moment_type||'trip-update',destination:p.destination||'',repost_of_media_key:p.repost_of_media_key||null,created_at:p.created_at||new Date().toISOString(),property_id:p.property_id||null}));
+      const rows=await rest('songa_social_posts','select=id,owner_id,author_display_name,title,caption,media_url,media_type,post_type,moment_type,destination,repost_of_media_key,created_at,property_id&status=eq.published&visibility=eq.public&order=created_at.desc&limit=80');
+      state.posts=(Array.isArray(rows)?rows:[]).filter(p=>p&&p.id).map(p=>({id:String(p.id),owner_id:p.owner_id||null,author_display_name:p.author_display_name||null,title:String(p.title||''),caption:String(p.caption||''),media_url:p.media_url||null,media_type:p.media_type||'text',post_type:p.post_type||'travel',moment_type:p.moment_type||'trip-update',destination:p.destination||'',repost_of_media_key:p.repost_of_media_key||null,created_at:p.created_at||new Date().toISOString(),property_id:p.property_id||null}));
       state.postsLoaded=true;
     }catch(error){
       state.posts=[];state.postsLoaded=false;
@@ -519,7 +540,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const textOnly=p.media_type==='text'||!p.media_url;
     const media=textOnly?'<div class="sg-text-stage sg-full-width"><span>SONGA COMMUNITY</span><p>'+esc(p.caption||'')+'</p></div>':
       '<div class="sg-stage sg-full-width">'+player(p.media_url,i<3)+'</div>';
-    return '<article class="sg-card sg-post-card sg-x-post"><header class="sg-x-post-head"><span class="sg-post-avatar">'+esc((p.owner_id===state.user?.id?accountName():'Songa traveller').slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.owner_id===state.user?.id?accountName():'Songa traveller')+'</b><small>'+esc(momentLabel)+' · '+esc(relativeTime(p.created_at))+'</small></div></header>'+
+    return '<article class="sg-card sg-post-card sg-x-post"><header class="sg-x-post-head"><span class="sg-post-avatar">'+esc((p.author_display_name||'Songa traveller').slice(0,1).toUpperCase())+'</span><div><b>'+esc(p.author_display_name||'Songa traveller')+'</b><small>'+esc(momentLabel)+' · '+esc(relativeTime(p.created_at))+'</small></div></header>'+
       '<div class="sg-x-post-copy">'+(textOnly?'<p>'+esc(p.caption||'')+'</p>':'<p>'+esc(p.caption||p.title||'A traveller moment')+'</p>')+
       (p.destination?'<span class="sg-post-meta">✈ '+esc(p.destination)+'</span>':'')+(p.location_label?'<span class="sg-post-meta">⌖ '+esc(p.location_label)+'</span>':'')+'</div>'+
       (textOnly?'':'<div class="sg-x-post-media">'+media+'</div>')+
@@ -595,11 +616,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       (state.aiProvider?'<small>Answered by '+esc(state.aiProvider.toUpperCase())+' · '+esc(state.aiModel||'')+(state.aiFallback?' · fallback used':'')+'</small>':'')+'</section>';
   }
   function communityComposer(){
-    const avatar=esc((state.user?accountName():'S').slice(0,1).toUpperCase());
+    const avatar='S';
     const prompt=state.user?
-      '<form id="sg-community-form" class="sg-community-form sg-jetlag-composer"><div class="sg-composer-main"><span class="sg-composer-avatar">'+avatar+'</span><div class="sg-composer-editor"><textarea name="caption" maxlength="2000" required placeholder="What’s your jetlag? Flight delay, airport moment, travel tip, connection or destination story…" aria-label="Write your Jetlag post"></textarea><div class="sg-composer-preview" id="sg-composer-preview" hidden></div><div class="sg-composer-count"><span>Share a moment with travellers everywhere</span><b id="sg-composer-count">0 / 2,000</b></div></div></div>'+
+      '<form id="sg-community-form" class="sg-community-form sg-jetlag-composer"><div class="sg-composer-main"><span class="sg-composer-avatar">'+avatar+'</span><div class="sg-composer-editor"><textarea name="caption" maxlength="2000" placeholder="What’s your jetlag? Flight delay, airport moment, travel tip, connection or destination story…" aria-label="Write your Jetlag post"></textarea><div class="sg-composer-preview" id="sg-composer-preview" hidden></div><div class="sg-composer-count"><span>Share a moment with travellers everywhere</span><b id="sg-composer-count">0 / 2,000</b></div></div></div>'+
       '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Add location</button></div>'+
-      '<div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
+      communityNameFields()+'<div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
       '<div class="sg-community-signin"><p>Share a flight delay, airport moment, travel tip or journey story.</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
     return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h1>Every journey has a story.</h1><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
   }
@@ -1262,7 +1283,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<form id="sg-post-form" class="sg-form sg-jetlag-modal-form"><label>Your Jetlag<textarea name="caption" maxlength="2000" required placeholder="What happened on your journey?"></textarea></label>'+
       '<label>Journey topic<select name="moment_type"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select></label>'+
       '<label>Destination (optional)<input name="destination" maxlength="100" placeholder="e.g. Nairobi, Doha or London"></label>'+
-      '<label>Add a photo or video (optional)<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" capture="environment"></label>'+
+      communityNameFields()+'<label>Add a photo or video (optional)<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>'+
       '<small class="sg-upload-note">Text-only posts are welcome. Photos and videos are optional, up to 50 MB.</small>'+
       '<button class="sg-primary">Post Jetlag ↗</button><p id="sg-post-message" class="sg-form-message"></p></form>');
   }
@@ -1534,7 +1555,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }
     const momentType=String(fd.get('moment_type')||'travel'),postType=momentType==='stay-request'?'stay':'travel';
     const title='Jetlag update';
-    const postBody={owner_id:state.user.id,title,caption,post_type:postType,moment_type:momentType,destination:String(fd.get('destination')||'').trim()||null,location_label:String(fd.get('location_label')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
+    const postBody={owner_id:state.user.id,author_display_name:communityPostName(fd),title,caption,post_type:postType,moment_type:momentType,destination:String(fd.get('destination')||'').trim()||null,location_label:String(fd.get('location_label')||'').trim()||null,media_type:mediaType,media_url:mediaUrl,status:'published',visibility:'public'};
     let inserted;
     // Retry only schema-compatibility failures, removing optional metadata one field at a time.
     // Permission, auth, network and RLS errors are surfaced immediately instead of being masked.
@@ -2083,6 +2104,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const gallery=image.closest('.sb-detail-gallery');
     if(gallery){image.remove();if(!gallery.querySelector('img'))gallery.insertAdjacentHTML('beforeend','<p>Property photos are temporarily unavailable.</p>');}
   },true);
+  document.addEventListener('change',e=>{if(e.target.matches('.sg-community-name select[name=name_mode]'))updateCommunityNameFields(e.target);});
   document.addEventListener('click',handleClick);
   document.addEventListener('input',e=>{if(e.target.matches('#sg-community-form textarea[name=caption]')){const count=$('#sg-composer-count');if(count)count.textContent=e.target.value.length.toLocaleString()+' / 2,000';}});
   document.addEventListener('change',e=>{if(e.target.matches('#sg-community-form input[name=media]')){const file=e.target.files&&e.target.files[0],preview=$('#sg-composer-preview');if(preview){preview.hidden=!file;preview.textContent=file?file.name+' · '+(file.size/1024/1024).toFixed(1)+' MB':'';}}});

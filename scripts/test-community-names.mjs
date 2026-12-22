@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../src/social-app.js',import.meta.url),'utf8');
+new vm.Script(source);
+const start=source.indexOf('  function communityNameFields()'),end=source.indexOf('  function greeting()',start);
+assert.ok(start>=0&&end>start);
+const context=vm.createContext({accountName:()=> 'Jane Traveller',esc:x=>x});
+vm.runInContext(source.slice(start,end)+';globalThis.names={communityPostName,communityNameFields};',context);
+const form=(mode,nickname)=>({get:k=>k==='name_mode'?mode:k==='nickname'?nickname:null});
+assert.equal(context.names.communityPostName(form('anonymous','')),null);
+assert.equal(context.names.communityPostName(form('account','')),'Jane Traveller');
+assert.equal(context.names.communityPostName(form('nickname','  Mara   Walker ')),'Mara Walker');
+assert.throws(()=>context.names.communityPostName(form('nickname','x')));
+assert.match(context.names.communityNameFields(),/Songa traveller/);
+assert.match(source,/author_display_name:communityPostName\(fd\)/);
+console.log('Community display-name tests passed.');
