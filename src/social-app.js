@@ -1437,7 +1437,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const scrollX=window.scrollX||0,scrollY=window.scrollY||0;
     try{
       app.innerHTML=shell();
-      $('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+      $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
       const main=$('#sg-main');if(main)main.innerHTML=currentBody();
       activateVideos();
       app.removeAttribute('data-render-error');
