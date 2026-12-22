@@ -1194,3 +1194,109 @@ body,button,input,textarea,select{font-family:var(--sans)}
 @media(min-width:1024px){
  .is-journey-feed .sg-feed .sg-flight-card{grid-column:1/-1}
 }
+
+
+/* Mobile Travel Moments */
+@media (max-width: 760px) {
+  .is-journey-feed .sg-feed .sg-video-card,
+  .is-journey-feed .sg-feed .sg-post-card:has(video) {
+    width: 100vw;
+    max-width: none;
+    margin-inline: calc(50% - 50vw);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    box-sizing: border-box;
+  }
+  .is-journey-feed .sg-feed .sg-video-card {
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    isolation: isolate;
+    background: #080e16;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-stage,
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-stage {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: 9 / 16;
+    background: radial-gradient(ellipse at 50% 35%, #263b4a, #080e16 75%);
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-stage {
+    position: absolute;
+    inset: 0;
+    height: 100% !important;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(0deg, rgba(4,9,15,.88), rgba(4,9,15,.36) 26%, transparent 54%, transparent 82%, rgba(4,9,15,.35));
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-stage .sg-video,
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-stage .sg-video {
+    object-fit: contain !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-card-caption {
+    position: absolute;
+    z-index: 3;
+    inset: auto 68px 15px 15px;
+    padding: 0;
+    background: transparent;
+    color: #fff;
+    text-shadow: 0 1px 5px #0009;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-card-caption h3 {
+    font-size: clamp(20px, 5.4vw, 28px);
+    line-height: 1.15;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-card-caption p {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #eef3f8;
+  }
+  .is-journey-feed .sg-feed .sg-video-card > .sg-action-rail {
+    position: absolute !important;
+    inset: auto 8px 24% auto !important;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-action-rail button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px;
+    color: white;
+    text-shadow: 0 1px 4px #000;
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-action-rail button i {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(12,22,31,.7);
+    border: 1px solid rgba(255,255,255,.35);
+    backdrop-filter: blur(8px);
+  }
+  .is-journey-feed .sg-feed .sg-video-card .sg-action-rail button span { display: none; }
+  .is-journey-feed .sg-feed .sg-video-card .sg-source-pill { z-index: 3; top: 12px; left: 12px; }
+  .is-journey-feed .sg-feed .sg-video-card .sg-sound-toggle {
+    z-index: 5;
+    top: 12px;
+    right: 12px;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+  .is-journey-feed .sg-feed .sg-post-card:has(video) .sg-x-post-media {
+    border-radius: 0;
+    max-height: none;
+  }
+}

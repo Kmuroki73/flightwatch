@@ -132,10 +132,13 @@
   }
   function fn(name,body){return api(BASE+'/functions/v1/'+name,{method:'POST',body:JSON.stringify(body||{})})}
   async function searchProviderFlights(body){
-    const response=await fetch('/api/flights/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+    let response;
+    const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})};
+    try{response=await fetch('/api/flights/search',options);}
+    catch{try{response=await fetch('/api/flights/search',options);}catch{throw new Error('Flight search could not connect. Please try again.');}}
     const data=await response.json().catch(()=>null);
     if(!response.ok){const error=new Error(data?.message||'Flight search is temporarily unavailable.');error.status=response.status;throw error;}
-    return data||{};
+    return {...(data||{}),flights:(data?.flights||[]).map(f=>({...f,dataMode:'live'}))};
   }
   async function auth(path,body){
     if(!READY)throw new Error('Songa sign-in is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Cloudflare Pages Preview environment, then rebuild.');
@@ -273,11 +276,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }catch(e){state.notice=e.message}
   }
   async function loadHomeReviews(){
-    state.reviewStats={};if(!READY)return;
-    try{
-      const rows=await rest('songa_home_reviews','select=home_id,rating&status=eq.published&limit=1000');
-      rows.forEach(r=>{const k=String(r.home_id);if(!state.reviewStats[k])state.reviewStats[k]={sum:0,count:0};state.reviewStats[k].sum+=Number(r.rating||0);state.reviewStats[k].count++});
-    }catch{state.reviewStats={}}
+    // No review records are available in this deployment.
+    state.reviewStats={};
   }
   function announcementMarkup(){
     const item=state.announcements[0]||{type:'explore',title:'Your next journey starts here',detail:'Flight updates, travel stories and places to stay — all in one place.',cta:'Explore'};
@@ -315,6 +315,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     else if(state.page==='homes')render();
     if(state.page==='staysbnb'||state.page==='homes')loadHomes(true).then(()=>render());
   }
+  let lastWatchRefresh=0;
   function startRealtimeFallback(){
     if(realtimeFallbackTimer||!READY)return;
     realtimeFallbackTimer=setInterval(async()=>{
@@ -324,10 +325,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       await Promise.allSettled([loadPosts(true),loadHomes(true)]);
       state.posts.filter(p=>!oldPosts.has(String(p.id))).forEach(p=>announce({type:'post',id:p.id,title:p.destination?'What is happening in '+String(p.destination)+'?':'A new community moment',detail:String(p.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'}));
       state.homes.filter(h=>!oldHomes.has(String(h.id))&&h.status==='published'&&h.available===true).forEach(h=>announce({type:'home',id:h.id,target:h.slug||h.id,title:(h.is_featured?'Festive stay pick · ':'New stay added · ')+String(h.city||h.neighborhood||'your destination'),detail:String(h.title||'A new Songa stay')+'. Check dates and contact the host to confirm current rates and reservation options.',cta:'Check dates & contact'}));
-      try{
-        const rows=await rest('songa_live_announcements','select=id,event_type,title,message,flight_ident,created_at&order=created_at.desc&limit=10');
-        rows.filter(row=>!oldAnnouncements.has(String(row.id))).reverse().forEach(row=>announce({id:row.id,type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,cta:'Flight details'}));
-      }catch(error){console.info('Shared announcement refresh skipped:',error.message||error);}
+      if(state.user){if(Date.now()-lastWatchRefresh>120000){lastWatchRefresh=Date.now();await loadWatches(true);}await loadJetlag().catch(()=>{});}
+      await loadAnnouncements();
       const changed=JSON.stringify(state.posts)!==oldPostsSnapshot||JSON.stringify(state.homes)!==oldHomesSnapshot;
       if(changed&&(state.page==='live'||state.page==='community'))refreshJourneyFeed();
       else if(changed&&state.page==='homes')render();
@@ -350,9 +349,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           if(row.status==='published'&&row.available===true)upsertPublicHome(row,true);
           else {state.homes=state.homes.filter(h=>String(h.id)!==String(row.id));if(state.page==='homes'||state.page==='staysbnb')render();}
         })
-        .on('postgres_changes',{event:'INSERT',schema:'public',table:'songa_live_announcements'},payload=>{
-          const row=payload.new||{};
-          announce({type:'flight',flightNumber:row.flight_ident||'',title:row.title||'Flight update',detail:row.message||'FlightAware reported a new event.',cta:'Flight details'});
+        .on('postgres_changes',{event:'UPDATE',schema:'public',table:'flights'},()=>{
+          if(state.user)void loadWatches(true).then(()=>loadAnnouncements());
         })
         .on('postgres_changes',{event:'*',schema:'public',table:'songa_social_likes'},()=>{loadEngagement().then(()=>{if(state.page==='live'||state.page==='community')render()}).catch(error=>console.warn('[Jetlag] Like refresh failed',error))})
         .on('postgres_changes',{event:'*',schema:'public',table:'songa_social_comments'},()=>{loadEngagement().then(()=>{if(state.page==='live'||state.page==='community')render()}).catch(error=>console.warn('[Jetlag] Comment refresh failed',error))})
@@ -385,10 +383,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function loadAnnouncements(){
     if(!READY)return;
     try{
-      const rows=await rest('songa_live_announcements','select=id,event_type,title,message,flight_ident,created_at&order=created_at.desc&limit=10');
-      state.announcements=rows.map(row=>({id:row.id,type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,created_at:row.created_at,cta:'Flight details'}));
+      const updates=state.watches.filter(disrupted).map(f=>({
+        id:'watch-'+String(f.providerFlightId||f.id),type:'flight',flightNumber:f.flightNumber||'',
+        title:(f.flightNumber||'Flight')+' · '+niceStatus(f.status),
+        detail:'Latest saved FlightAware status. Confirm operational instructions with your airline.',
+        created_at:f.lastUpdatedAt||null,cta:'Flight details'
+      }));
+      const ids=new Set(updates.map(x=>x.id));
+      state.announcements=[...updates,...state.announcements.filter(x=>!ids.has(x.id))].slice(0,12);
       renderAnnouncementTicker();
-    }catch(error){console.info('Shared FlightAware ticker is not enabled yet:',error.message||error);}
+    }catch(error){console.info('Flight updates are temporarily unavailable.',error.message||error);}
   }
   async function loadPosts(force){
     if(state.postsLoaded&&!force)return;
@@ -409,6 +413,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!READY)return;
     try{
       const rows=await rest('songa_social_engagement_counts','select=media_key,like_count,comment_count,repost_count&limit=1500');
+      if(state.user)void loadJetlag().catch(()=>{});
       rows.forEach(r=>{state.engagement[r.media_key]={likes:Number(r.like_count||0),comments:Number(r.comment_count||0),reposts:Number(r.repost_count||0)}});
       if(state.user){const mine=await rest('songa_social_likes','select=media_key&limit=1500');state.likedKeys=mine.map(r=>r.media_key)}
     }catch(e){state.engagementError=e.message||'Social engagement is not configured yet.'}
@@ -433,20 +438,26 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }catch(e){state.liveFlights=[];state.liveError=e.message||'Live flights could not load.'}
     if(state.page==='live'||state.page==='flights')render();
   }
-  async function loadWatches(){
-    state.watches=[];if(!state.user||!READY){state.watchesLoaded=true;render();return}
+  function watchFlightFromRow(r){
+    return normalizeFlight({
+      id:r.provider_flight_id||r.id,providerFlightId:r.provider_flight_id||r.id,
+      flightNumber:r.flight_number,airline:r.airline,airlineCode:r.airline_code,
+      origin:{code:r.origin_code,city:r.origin_city||r.origin_code,scheduledTime:r.departure_time},
+      destination:{code:r.destination_code,city:r.destination_city||r.destination_code,scheduledTime:r.arrival_time},
+      date:r.travel_date,scheduledDeparture:r.departure_time,scheduledArrival:r.arrival_time,
+      status:r.status,duration:r.duration,terminal:r.terminal,gate:r.gate,aircraft:r.aircraft,
+      aircraftRegistration:r.aircraft_registration,source:r.provider_source,lastUpdatedAt:r.last_updated_at,
+      _watchId:r.id,dataMode:'live'
+    });
+  }
+  async function loadWatches(silent=false){
+    const previous=JSON.stringify(state.watches);
+    if(!state.user||!READY){state.watches=[];state.watchesLoaded=true;if(!silent)render();return}
     try{
-      const sel='id,user_id,flight_id,active,watched_at,flights(id,provider,provider_flight_id,ident,origin,destination,scheduled_departure,scheduled_arrival,estimated_departure,estimated_arrival,actual_departure,actual_arrival,status,airline,airline_code,origin_city,destination_city,duration,terminal,gate,last_provider_update,last_checked_at,aircraft,aircraft_registration)';
-      const rows=await rest('flight_watches','select='+encodeURIComponent(sel)+'&active=eq.true&order=watched_at.desc');
-      state.watches=rows.map(w=>{const f=Array.isArray(w.flights)?w.flights[0]:w.flights;if(!f)return null;return normalizeFlight({
-        id:f.provider_flight_id||f.id,providerFlightId:f.provider_flight_id||f.id,flightNumber:f.ident,airline:f.airline,airlineCode:f.airline_code,
-        origin:{code:f.origin,city:f.origin_city,scheduledTime:f.scheduled_departure,estimatedTime:f.estimated_departure,actualTime:f.actual_departure},
-        destination:{code:f.destination,city:f.destination_city,scheduledTime:f.scheduled_arrival,estimatedTime:f.estimated_arrival,actualTime:f.actual_arrival},
-        date:(f.scheduled_departure||f.watched_at||'').slice(0,10),status:f.status,duration:f.duration,terminal:f.terminal,gate:f.gate,
-        source:f.provider,lastUpdatedAt:f.last_provider_update||f.last_checked_at||w.watched_at,_watchId:w.id
-      })}).filter(Boolean);
-    }catch(e){notify('Saved flights could not load: '+e.message,true)}
-    state.watchesLoaded=true;render();
+      const result=await fn('watch-flight',{operation:'list'});
+      state.watches=(result.rows||[]).map(watchFlightFromRow);
+    }catch(e){if(!silent)notify('Saved flights could not load. Please try again.',true)}
+    state.watchesLoaded=true;if(!silent||previous!==JSON.stringify(state.watches))render();
   }
   function normalizeFlight(f){
     f=f&&typeof f==='object'?f:{};
@@ -1586,32 +1597,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function addWatch(f){
     if(!state.user){loginModal();notify('Sign in to add this flight to My Flights.');return}
-    const provider=f.source||'FlightAware AeroAPI';
-    let existing=await rest('flights','select=id&provider=eq.'+encodeURIComponent(provider)+'&provider_flight_id=eq.'+encodeURIComponent(f.providerFlightId||f.id)+'&limit=1');
-    let flightId=existing[0]&&existing[0].id;
-    if(!flightId){
-      const body={provider:provider,provider_flight_id:f.providerFlightId||f.id||null,ident:f.flightNumber,origin:f.origin.code,destination:f.destination.code,
-        scheduled_departure:f.scheduledDeparture||f.origin.scheduledTime||null,scheduled_arrival:f.scheduledArrival||f.destination.scheduledTime||null,
-        estimated_departure:f.estimatedDeparture||null,estimated_arrival:f.estimatedArrival||null,actual_departure:f.actualDeparture||null,actual_arrival:f.actualArrival||null,
-        status:f.status,delay_minutes:f.departureDelayMinutes==null?null:f.departureDelayMinutes,diverted:f.status==='Diverted',cancelled:f.status==='Cancelled',
-        last_provider_update:f.lastUpdatedAt,last_checked_at:new Date().toISOString(),airline:f.airline,airline_code:f.airlineCode,
-        origin_city:f.origin.city,destination_city:f.destination.city,duration:f.duration,terminal:f.terminal,gate:f.gate,aircraft:f.aircraft,aircraft_registration:f.aircraftRegistration};
-      const created=await rest('flights','',{method:'POST',body:body});flightId=created[0]&&created[0].id;
-    }
-    if(!flightId)throw new Error('The flight could not be saved.');
-    const dupe=await rest('flight_watches','select=id&user_id=eq.'+encodeURIComponent(state.user.id)+'&flight_id=eq.'+encodeURIComponent(flightId)+'&active=eq.true&limit=1');
-    let watchId=dupe[0]&&dupe[0].id;
-    if(!watchId){const createdWatch=await rest('flight_watches','',{method:'POST',body:{user_id:state.user.id,flight_id:flightId,whatsapp_contact_id:null,email_enabled:true,whatsapp_enabled:false,alert_on_delay:true,alert_on_cancellation:true,alert_on_diversion:true,alert_on_schedule_change:true,active:true,watched_at:new Date().toISOString(),stopped_at:null}});watchId=createdWatch[0]&&createdWatch[0].id;}
-    await loadWatches();
-    try{
-      if(watchId){
-        const alert=await fn(CONFIG.flightAlertFunction||'flight-alert-register',{watchId:watchId,flightNumber:f.flightNumber,origin:f.origin.code,destination:f.destination.code,travelDate:f.date||TODAY});
-        notify(alert&&alert.ok?'Flight saved · instant FlightAware alerts are active.':'Flight saved · instant FlightAware alerts could not be confirmed.',!(alert&&alert.ok));
-      }else notify('Flight added to My Flights.');
-    }catch(error){
-      console.warn('FlightAware push alert registration is unavailable:',error.message||error);
-      notify('Flight saved. Instant FlightAware alerts are not active yet.',true);
-    }
+    f=normalizeFlight(f);
+    if(f.dataMode!=='live')throw new Error('Search for a live flight before saving it.');
+    const result=await fn('watch-flight',{operation:'add',flight:f});
+    if(!result.row?.id)throw new Error('The flight watch could not be saved. Please try again.');
+    const saved=watchFlightFromRow(result.row);
+    state.watches=[saved,...state.watches.filter(w=>w._watchId!==saved._watchId)];
+    await loadWatches(true);
+    notify('Flight saved to My Flights. Live alert delivery is not yet confirmed.');
   }
   async function loadHostHomes(force){
     if(state.hostHomesLoaded&&!force)return;
@@ -2205,28 +2198,49 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }
     render();
   }
-  async function recordJetlag(key,type){
-    if(!state.user||!String(key).startsWith('post:'))return;
-    try{await api(BASE+'/rest/v1/rpc/songa_record_jetlag_activity',{method:'POST',body:JSON.stringify({p_media_key:key,p_activity_type:type,p_actor_name:accountName()})});}
-    catch(e){console.warn('Jetlag activity could not be recorded:',e.message||e);}
+  let jetlagPending=null,jetlagLastLoad=0;
+  function jetlagReadKey(){return 'songa-jetlag-read:'+String(state.user?.id||'');}
+  function jetlagReadSnapshot(){
+    try{return JSON.parse(localStorage.getItem(jetlagReadKey())||'{}')||{}}catch{return {}}
+  }
+  async function loadJetlag(force=false){
+    if(!state.user||!READY)return [];
+    if(jetlagPending)return jetlagPending;
+    if(!force&&Date.now()-jetlagLastLoad<15000)return state.jetlagActivity||[];
+    jetlagPending=(async()=>{
+      const posts=await rest('songa_social_posts','select=id,title&owner_id=eq.'+encodeURIComponent(state.user.id)+'&repost_of_media_key=is.null&order=created_at.desc&limit=80');
+      const byKey=new Map(posts.map(p=>['post:'+p.id,p]));
+      const keys=[...byKey.keys()];
+      const counts=keys.length?await rest('songa_social_engagement_counts','select=media_key,like_count,comment_count,repost_count&media_key=in.('+keys.map(encodeURIComponent).join(',')+')'):[];
+      const read=jetlagReadSnapshot();
+      const items=counts.filter(c=>byKey.has(c.media_key)).map(c=>{
+        const totals=[Number(c.like_count)||0,Number(c.comment_count)||0,Number(c.repost_count)||0];
+        const prior=read[c.media_key]||[0,0,0];
+        return {key:c.media_key,title:byKey.get(c.media_key).title||'Your travel moment',totals,unread:totals.some((n,i)=>n>Number(prior[i]||0))};
+      }).filter(x=>x.totals.some(n=>n>0));
+      state.jetlagActivity=items;state.jetlagUnread=items.filter(x=>x.unread).length;jetlagLastLoad=Date.now();renderJetlagBadge();return items;
+    })();
+    try{return await jetlagPending;}catch(error){state.jetlagActivityError=error;throw error;}finally{jetlagPending=null;}
+  }
+  async function recordJetlag(){
+    if(state.user){jetlagLastLoad=0;try{await loadJetlag(true)}catch{}}
   }
   async function openJetlag(){
     if(!state.user){loginModal();return}
-    const rows=await rest('songa_jetlag_activity','select=id,actor_name,activity_type,media_key,created_at,read_at&order=created_at.desc&limit=50');
-    const items=rows.length?rows.map(x=>'<article class="sg-jetlag-item"><span class="sg-jetlag-glyph">✦</span><div><b>'+esc(x.actor_name||'A traveller')+'</b> '+esc(x.activity_type==='like'?'liked':x.activity_type==='comment'?'commented on':'reposted')+' your moment.<small>'+esc(when(x.created_at))+'</small></div></article>').join(''):'<p class="sg-muted">Your travel conversations will show up here when someone interacts with your posts.</p>';
-    const unread=rows.filter(x=>!x.read_at).map(x=>x.id);
-    if(unread.length)await rest('songa_jetlag_activity','id=in.('+unread.join(',')+')',{method:'PATCH',body:{read_at:new Date().toISOString()},prefer:'return=minimal'});
-    state.jetlagUnread=0;
-    modal('<div class="sg-modal-kicker">SONGA SOCIAL SIGNALS</div><h2>Jetlag ✦</h2><p>See who is interacting with your travel moments.</p><div class="sg-jetlag-list">'+items+'</div>');
-    renderJetlagBadge();
+    modal('<div class="sg-modal-kicker">SONGA SOCIAL SIGNALS</div><h2>Jetlag ✦</h2><p>Loading activity on your moments…</p>');
+    try{
+      const items=await loadJetlag(true);
+      const list=items.length?items.map(x=>'<article class="sg-jetlag-item"><span class="sg-jetlag-glyph">✦</span><div><b>'+esc(x.title)+'</b><small>'+x.totals[0]+' likes · '+x.totals[1]+' comments · '+x.totals[2]+' reposts</small></div></article>').join(''):'<p class="sg-muted">Activity on your posts will appear here when travellers interact.</p>';
+      const snapshot=jetlagReadSnapshot();items.forEach(x=>{snapshot[x.key]=x.totals;});
+      try{localStorage.setItem(jetlagReadKey(),JSON.stringify(snapshot));}catch{}
+      state.jetlagUnread=0;renderJetlagBadge();
+      modal('<div class="sg-modal-kicker">SONGA SOCIAL SIGNALS</div><h2>Jetlag ✦</h2><p>Activity on your travel moments.</p><div class="sg-jetlag-list">'+list+'</div>');
+    }catch{
+      modal('<div class="sg-modal-kicker">SONGA SOCIAL SIGNALS</div><h2>Jetlag ✦</h2><p>Activity could not be loaded. Please try again.</p><button type="button" class="sg-primary" data-action="jetlag">Try again</button>');
+    }
   }
   function renderJetlagBadge(){
     const b=document.querySelector('.sg-jetlag-button');if(b)b.innerHTML='✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'');
-  }
-  async function loadJetlag(){
-    if(!state.user)return;
-    try{const rows=await rest('songa_jetlag_activity','select=id&read_at=is.null&limit=50');state.jetlagUnread=rows.length;renderJetlagBadge();}
-    catch{state.jetlagUnread=0;}
   }
   async function openComments(key){
     const rows=await rest('songa_social_comments_public','select=id,author_name,body,created_at&media_key=eq.'+encodeURIComponent(key)+'&order=created_at.desc&limit=40');
@@ -2262,7 +2276,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     let oauthNotice='';
     try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
     await Promise.all([loadVideos(),loadHomes(),loadPosts(),loadUser()]);
-    if(state.user)await Promise.all([loadWatches(),loadHostHomes(),loadJetlag()]);
+    if(state.user)await Promise.allSettled([loadWatches(),loadHostHomes(),loadJetlag()]);
     state.page=pageFromPath(location.pathname);
     if(state.page==='homes'||state.page==='staysbnb'){applyHomesFeedRoute(location.pathname,location.search);await loadSongaHomesProperties(true);}
     if(state.page==='home-messages'&&state.user)await loadGuestConversations(true);
@@ -2274,7 +2288,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       const form=$('#sg-fare-form');if(form)void searchRecentFares(form);
     }
     const incomingFlight=new URLSearchParams(location.search).get('flight')||'';
-    if(location.pathname==='/flights/search'&&/^[A-Z]{1,3}\d{1,4}[A-Z]?$/i.test(incomingFlight))await searchFlight(incomingFlight);
+    if(cleanPagePath(location.pathname)==='/flights/search'&&/^[A-Z]{1,3}\d{1,4}[A-Z]?$/i.test(incomingFlight))await searchFlight(incomingFlight);
     await loadAnnouncements();
     startRealtime();
     setInterval(async()=>{
