@@ -15,7 +15,7 @@
   const READY = Boolean(BASE && ANON);
   const SESSION_KEY = 'songa-v40-session';
   const TODAY = new Date().toISOString().slice(0,10);
-  const PUBLIC_INFO={"/carpool":{"heading":"Share the road.","body":"Songa Carpool is a planned travel service. Booking and matching are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/cargo":{"heading":"Move what matters.","body":"Songa Cargo is a planned travel service. Shipment booking and tracking are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/disruptions":{"heading":"When plans change, get clarity.","body":"Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.","links":[["/flights/search","Search a flight"],["/services","Travel assistance"],["/ai","Ask Songa AI"]]},"/ai":{"heading":"A clearer next move for your journey.","body":"Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.","links":[["/flights/search","Flight search"],["/homes","Find a stay"],["/services","Travel services"]]},"/services":{"heading":"Helpful services for the moments around your flight.","body":"Explore travel assistance, accommodation discovery and approved partner services. Affiliate relationships are labelled, and referral clicks are not confirmed bookings or revenue.","links":[["/disruptions","Flight disruption information"],["/homes","SongaHomes"],["/flights/search","Flight search"]]},"/connect":{"heading":"A better arrival for every guest.","body":"Songa Connect is the partner layer for property hosts, accommodation providers and transfer businesses. Contact Songa to discuss a listing or a partner pilot.","links":[["/host","Host Studio"],["/homes","SongaHomes"],["mailto:partners@songa.co.ke","Contact Songa partnerships"]]},"/about":{"heading":"The journey is more than the flight.","body":"Songa brings together flight status information, travel guidance and accommodation discovery. The product is designed for travellers in Kenya and international markets, with free property listings during launch.","links":[["/flights/search","Flight intelligence"],["/homes","SongaHomes"],["/host","List a property"]]},"/privacy":{"heading":"Your journey information remains yours.","body":"Songa uses account details, saved flights, travel preferences, property listings and enquiries to provide the services requested. Personal itineraries are not sold to advertisers. Songa records travel partner clicks and campaign labels to measure referrals. Read the full privacy notice in the application and contact privacy@songa.co.ke for privacy requests.","links":[["/about","About Songa"],["/homes","SongaHomes"],["/account","Account"]]},"/terms":{"heading":"Using Songa.","body":"Songa provides flight information from configured third-party providers and property details supplied by hosts or approved partners. Songa does not guarantee flight operations, property availability, pricing or booking outcomes. Confirm important details with airlines, hosts and booking partners.","links":[["/privacy","Privacy"],["/flights/search","Flight search"],["/homes","SongaHomes"]]}};
+  const PUBLIC_INFO={"/carpool":{"heading":"Share the road.","body":"Songa Carpool is a planned travel service. Booking and matching are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/cargo":{"heading":"Move what matters.","body":"Songa Cargo is a planned travel service. Shipment booking and tracking are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/disruptions":{"heading":"When plans change, get clarity.","body":"Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.","links":[["/flights/search","Search a flight"],["/services","Travel assistance"],["/ai","Ask Songa AI"]]},"/ai":{"heading":"A clearer next move for your journey.","body":"Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.","links":[["/flights/search","Flight search"],["/homes","Find a stay"],["/services","Travel services"]]},"/services":{"heading":"Helpful services for the moments around your flight.","body":"Explore travel assistance, accommodation discovery and approved partner services. Affiliate relationships are labelled, and referral clicks are not confirmed bookings or revenue.","links":[["/disruptions","Flight disruption information"],["/homes","SongaHomes"],["/flights/search","Flight search"]]},"/connect":{"heading":"A better arrival for every guest.","body":"Songa Connect is the partner layer for property hosts, accommodation providers and transfer businesses. Contact Songa to discuss a listing or a partner pilot.","links":[["/host","Host Studio"],["/homes","SongaHomes"],["mailto:partners@songa.co.ke","Contact Songa partnerships"]]},"/about":{"heading":"The journey is more than the flight.","body":"Songa brings together flight status information, travel guidance and accommodation discovery. The product is designed for travellers in Kenya and international markets, with free property listings during launch.","links":[["/flights/search","Flight intelligence"],["/homes","SongaHomes"],["/host","List a property"]]},"/privacy":{"heading":"Your journey information remains yours.","body":"Songa uses account details, saved flights, travel preferences, property listings and enquiries to provide the services requested. Personal itineraries are not sold to advertisers. Essential storage supports requested services. If you allow analytics, Songa can store campaign labels and measure partner clicks. If you allow travel partner tracking, Travelpayouts Drive and affiliate links may be used. You can change your choices with Cookie settings in the footer. Partner sites have their own privacy notices. Contact privacy@songa.co.ke for privacy requests.","links":[["/about","About Songa"],["/homes","SongaHomes"],["/account","Account"]]},"/terms":{"heading":"Using Songa.","body":"Songa provides flight information from configured third-party providers and property details supplied by hosts or approved partners. Songa does not guarantee flight operations, property availability, pricing or booking outcomes. Confirm important details with airlines, hosts and booking partners.","links":[["/privacy","Privacy"],["/flights/search","Flight search"],["/homes","SongaHomes"]]}};
   function cleanPagePath(path){return String(path||'/').split('?')[0].replace(/\/+$/,'')||'/';}
   function publicInfoPage(path){return PUBLIC_INFO[cleanPagePath(path)]||null;}
   const state = {
@@ -511,25 +511,26 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function flightCard(f,i){
     f=normalizeFlight(f);
-    const v=state.videos.length?state.videos[i%state.videos.length]:null;
+    const films=state.videos.filter(v=>v.category==='flight');
+    const fallback=state.videos.filter(v=>v.category==='travel');
+    const available=films.length?films:fallback;
+    const v=available.length?available[i%available.length]:null;
     const depDelay=f.departureDelayMinutes==null?null:Number(f.departureDelayMinutes),arrDelay=f.arrivalDelayMinutes==null?null:Number(f.arrivalDelayMinutes);
     const date=f.date||String(f.scheduledDeparture||f.origin.scheduledTime||'').slice(0,10);
     const delayLabel='Dep '+(depDelay==null?'—':depDelay>0?'+'+depDelay+' min':'On time')+' · Arr '+(arrDelay==null?'—':arrDelay>0?'+'+arrDelay+' min':'On time');
-    const aircraft=[f.aircraft,f.aircraftRegistration].filter(Boolean).join(' · ')||'—';
-    const facts='<div class="sg-facts">'+
-      '<span>Departure <b>'+esc(flightTimeSummary(f,'departure'))+'</b></span>'+
-      '<span>Arrival <b>'+esc(flightTimeSummary(f,'arrival'))+'</b></span>'+
-      '<span>Flight date <b>'+esc(date||'—')+'</b></span>'+
-      '<span>Delay <b>'+esc(delayLabel)+'</b></span>'+
-      '<span>Gate / terminal <b>'+esc([f.gate,f.terminal].filter(Boolean).join(' / ')||'—')+'</b></span>'+
-      '<span>Aircraft · duration <b>'+esc(aircraft+' · '+(f.duration||'—'))+'</b></span>'+
-      '<span>Updated <b>'+esc(when(f.lastUpdatedAt))+'</b></span></div>';
-    const aid=disrupted(f)&&CONFIG.airhelpUrl?'<a class="sg-airhelp" href="'+esc(safeUrl(CONFIG.airhelpUrl))+'" target="_blank" rel="noopener sponsored nofollow" data-partner="airhelp">Disruption support ↗</a>':'';
     const key=keyFor('flight',f.id||f.flightNumber);
-    return '<article class="sg-card sg-flight-card" data-flight-id="'+esc(f.id||'')+'"><div class="sg-stage">'+(v?player(v.url,i<3):'<div class="sg-flight-art"><span>✈</span></div>')+'</div>'+
-      '<span class="sg-source-pill">FLIGHTAWARE · LIVE DATA</span><div class="sg-overlay"><div class="sg-overlay-top"><span class="sg-creator">'+esc(f.airline||'Flight intelligence')+'</span><span class="sg-status '+(disrupted(f)?'is-alert':'')+'">'+esc(niceStatus(f.status))+'</span></div>'+
-      '<h3>'+esc(f.flightNumber||'Flight')+' · '+routeLine(f)+'</h3><p>'+esc((f.origin&&f.origin.city||'')+' → '+(f.destination&&f.destination.city||''))+'</p>'+facts+
-      '<div class="sg-actions"><button data-action="watch" data-id="'+esc(f.id||'')+'">＋ My Flights</button>'+aid+'</div></div>'+engagementRail(key,f.id)+'</article>';
+    const aid=disrupted(f)?travelPartnerLink('airhelp','flight-delay'):'';
+    const art='<div class="sg-flight-route-art" aria-hidden="true"><svg viewBox="0 0 300 110" preserveAspectRatio="xMidYMid meet"><path d="M22 86 Q140 -20 278 55" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 7"/><circle cx="22" cy="86" r="5" fill="currentColor"/><circle cx="278" cy="55" r="5" fill="currentColor"/><path d="m142 28 20 8-9 3-6 12-5-2 3-12-11-6z" fill="currentColor"/></svg></div>';
+    const more='<details class="sg-flight-more"><summary>More flight details</summary><div class="sg-facts">'+
+      '<span>Flight date <b>'+esc(date||'—')+'</b></span><span>Delay <b>'+esc(delayLabel)+'</b></span>'+
+      '<span>Gate / terminal <b>'+esc([f.gate,f.terminal].filter(Boolean).join(' / ')||'—')+'</b></span>'+
+      '<span>Aircraft <b>'+esc(f.aircraft||'—')+'</b></span><span>Updated <b>'+esc(when(f.lastUpdatedAt))+'</b></span></div></details>';
+    return '<article class="sg-card sg-flight-card" data-flight-id="'+esc(f.id||'')+'" data-flight-tone="'+(i%3)+'">'+
+      '<div class="sg-stage sg-flight-media">'+(v?player(v.url,i<3):art)+'<span class="sg-source-pill">'+(v?'SONGA TRAVEL FILM':'FLIGHT ROUTE')+'</span></div>'+
+      '<div class="sg-flight-info"><div class="sg-flight-heading"><span class="sg-creator">'+esc(f.airline||'Flight intelligence')+'</span><span class="sg-status '+(disrupted(f)?'is-alert':'')+'">'+esc(niceStatus(f.status))+'</span></div>'+
+      '<h3>'+esc(f.flightNumber||'Flight')+'</h3><div class="sg-flight-route"><div><b>'+esc(f.origin.code)+'</b><small>'+esc(f.origin.city)+'</small></div><span aria-hidden="true">✈</span><div><b>'+esc(f.destination.code)+'</b><small>'+esc(f.destination.city)+'</small></div></div>'+
+      '<div class="sg-flight-times"><div><small>Departure</small><b>'+esc(flightTimeSummary(f,'departure'))+'</b></div><div><small>Arrival</small><b>'+esc(flightTimeSummary(f,'arrival'))+'</b></div></div>'+
+      more+'<div class="sg-actions"><button data-action="watch" data-id="'+esc(f.id||'')+'">＋ My Flights</button>'+aid+'</div></div>'+engagementRail(key,f.id)+'</article>';
   }
   function homeCard(h,i){
     const url=mediaForHome(h),title=h.title||'SongaHomes stay',price=h.price_note||(h.nightly_rate!=null?money(h.nightly_rate,h.currency||'KES')+' / '+(h.rental_period||'night'):'Contact host for rates'),holidayPick=h.is_featured?'<span class="sg-holiday-pick">✦ FESTIVE PICK</span>':'';
@@ -724,7 +725,11 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return '<form id="sg-search-form" class="sg-search"><span class="sg-search-icon">⌕</span><input id="sg-search-input" name="query" value="'+esc(isHomes?state.homeQuery:state.flightQuery||'')+'" autocomplete="off" placeholder="'+(isHomes?'Search stays by name, location, amenities, view or experience':'Ask Songa, search a flight or find a stay')+'" aria-label="'+(isHomes?'Search all Songa homes by keywords':'Ask Songa or search flights and stays')+'"><button type="submit" aria-label="Search">↗</button></form>';
   }
 
+  function makeAttributionId(){
+    try{return crypto.randomUUID()}catch{return 'sb-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)}
+  }
   function stayAttribution(){
+    if(!privacyAllows('analytics'))return {session_id:makeAttributionId()};
     const keys=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','ad_id','creative_id'];
     let stored={};
     try{stored=JSON.parse(sessionStorage.getItem('songa-stay-attribution')||'{}')||{}}catch{}
@@ -863,6 +868,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     render();
   }
   async function openPlanBReferral(role,requestId,hostLeadId){
+    if(!privacyAllows('marketing')){location.assign(role==='host'?'https://planbrentals.com/opportunity':'https://www.planbrentals.com/');return;}
     const raw=String(role==='host'?(CONFIG.planBHostUrl||CONFIG.planBHomesUrl||''):(CONFIG.planBDreamerUrl||CONFIG.planBHomesUrl||'')).trim();
     const href=safeUrl(raw);
     if(!href||href==='#')throw new Error('The approved Plan B affiliate destination is not configured in this build.');
@@ -876,7 +882,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const at=stayAttribution();
     const network=host==='tt.planbrentals.com'?'tradetracker':host.includes('awin1.com')?'awin':'other';
     try{
-      await rest('songa_affiliate_clicks','',{method:'POST',prefer:'return=minimal',body:{
+      if(privacyAllows('analytics'))await rest('songa_affiliate_clicks','',{method:'POST',prefer:'return=minimal',body:{
         partner:'planb',network,role:role==='host'?'host':'dreamer',session_id:at.session_id,
         request_id:requestId||null,host_lead_id:hostLeadId||null,
         source:at.utm_source||'staysbnb',medium:at.utm_medium||'referral',campaign:at.utm_campaign||null,
@@ -1204,6 +1210,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     saily:{"name":"Saily","category":"Travel eSIM","description":"Explore travel data plans."},
     kkday:{"name":"KKday","category":"Tours & activities","description":"Explore tours and experiences."}
   };
+  const travelDirect = {"aviasales":"https://www.aviasales.com/","airhelp":"https://www.airhelp.com/","compensair":"https://compensair.com/","airalo":"https://www.airalo.com/","klook":"https://www.klook.com/","welcomepickups":"https://welcomepickups.com/","kiwitaxi":"https://kiwitaxi.com/","yesim":"https://yesim.tech","localrent":"https://localrent.com/en","tiqets":"https://tiqets.com","kiwi":"https://kiwi.com","gigsky":"https://app.gigsky.com","gettransfer":"https://gettransfer.com","drimsim":"https://w1.drimsim.com","getrentacar":"https://getrentacar.com","gocity":"https://gocity.com","economybookings":"https://www.economybookings.com","bikesbooking":"https://bikesbooking.com","qeeq":"https://qeeq.com","wegotrip":"https://wegotrip.com","autoeurope":"https://autoeurope.eu","radicalstorage":"https://radicalstorage.com","intui":"https://intui.travel","saily":"https://saily.com","kkday":"https://kkday.com"};
+  const privacyAllows = category => !!window.SongaPrivacy?.allows(category);
   // Campaign landing links may prefill a route and departure date.
   const fareParams=new URLSearchParams(location.search);
   const fareAirport=(key,fallback)=>/^[A-Z]{3}$/.test(String(fareParams.get(key)||'').toUpperCase())?fareParams.get(key).toUpperCase():fallback;
@@ -1211,11 +1219,15 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   const fareState={origin:fareAirport('origin','NBO'),destination:fareAirport('destination','MBA'),date:/^\d{4}-\d{2}-\d{2}$/.test(fareDate)&&fareDate>=today()?fareDate:new Date(Date.now()+86400000).toISOString().slice(0,10),fares:[],status:'',message:'',request:0};
   function travelPartnerLink(key,placement,extra=''){
     const p=travelPartners[key];
-    return '<a class="sg-travel-link" href="'+esc(p.fallback||'/travel-offers')+'" rel="sponsored nofollow" data-travel-partner="'+esc(key)+'" data-travel-placement="'+esc(placement)+'"'+(extra?' data-fare-index="'+esc(extra)+'"':'')+'>Continue to '+esc(p.name)+' ↗</a>';
+    return '<a class="sg-travel-link" href="'+esc(travelDirect[key]||'/travel-offers')+'" rel="sponsored nofollow" data-travel-partner="'+esc(key)+'" data-travel-placement="'+esc(placement)+'"'+(extra?' data-fare-index="'+esc(extra)+'"':'')+'>Continue to '+esc(p.name)+' ↗</a>';
   }
+  let travelCategory='All';
   function travelOffersPage(){
+    const categories=['All','Flights','Flight disruption','Travel eSIM','Airport transfers','Tours & activities','Car rentals','Bike rentals','Luggage storage'];
+    const offers=Object.entries(travelPartners).filter(([,p])=>travelCategory==='All'||p.category===travelCategory);
     return '<section class="sg-travel-page"><div class="sg-travel-heading"><span class="sg-host-kicker">SONGA · TRAVEL PARTNERS</span><h1>Plan the rest of your trip.</h1><p>Explore travel services from our partners. Songa may earn a commission when a qualifying purchase is made through these links.</p></div>'+
-      '<div class="sg-travel-grid">'+Object.entries(travelPartners).map(([key,p])=>
+      '<nav class="sg-offer-filters" aria-label="Filter travel partners">'+categories.map(c=>'<button type="button" data-action="travel-category" data-category="'+esc(c)+'" aria-pressed="'+(travelCategory===c)+'">'+esc(c)+'</button>').join('')+'</nav>'+
+      '<div class="sg-travel-grid">'+offers.map(([key,p])=>
         '<article class="sg-travel-card"><span class="sg-host-kicker">'+esc(p.category)+'</span><h2>'+esc(p.name)+'</h2><p>'+esc(p.description)+'</p>'+
         (key==='aviasales'?'<a class="sg-travel-link" href="/flights/fares" data-route="/flights/fares">Compare recent fares →</a>':travelPartnerLink(key,'travel-offers'))+'</article>'
       ).join('')+'</div><p><a href="/homes" data-route="/homes">Explore SongaHomes →</a> · <a href="/go/planb/dreamer" rel="sponsored nofollow">Explore Plan B Rentals →</a></p></section>';
@@ -1230,7 +1242,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       (f.status==='loading'?'<p role="status">Checking recent fares…</p>':'')+
       (f.message?'<p role="status">'+esc(f.message)+'</p>':'')+
       '<div class="sg-travel-grid">'+results+'</div><p>Prices are in USD. Check the partner for the final fare and baggage terms. Songa may earn a commission from qualifying bookings.</p>'+
-      travelPartnerLink('aviasales','fare-search')+'</section>';
+      travelPartnerLink('aviasales','fare-search')+
+      '<section class="sg-trip-extras"><h2>Finish planning your trip</h2><p>Explore optional services for your destination.</p><div>'+
+      travelPartnerLink('airalo','fare-extras')+travelPartnerLink('welcomepickups','fare-extras')+
+      travelPartnerLink('klook','fare-extras')+'</div></section></section>';
   }
   async function searchRecentFares(form){
     const fd=new FormData(form),f=fareState;
@@ -1250,7 +1265,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     return String(value||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32);
   }
   function recordTravelClick(key,placement,at){
-    if(!READY)return;
+    if(!READY||!privacyAllows('analytics'))return;
     const clean=v=>String(v||'').slice(0,100);
     const body={partner:key,network:'travelpayouts',role:'dreamer',source:clean(at.utm_source)||'songa',
       medium:clean(at.utm_medium)||'referral',campaign:clean(at.utm_campaign)||null,
@@ -1261,6 +1276,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   async function openTravelPartner(anchor){
     const key=anchor.dataset.travelPartner,p=travelPartners[key];if(!p)return;
+    if(!privacyAllows('marketing')){if(travelDirect[key])location.assign(travelDirect[key]);return;}
     const placement=anchor.dataset.travelPlacement||'travel-offers',at=stayAttribution();
     recordTravelClick(key,placement,at);
     const index=anchor.dataset.fareIndex,selected=index===undefined?null:fareState.fares[Number(index)];
@@ -1337,7 +1353,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<nav class="sg-travel-shortcuts" aria-label="Travel booking tools"><a href="/flights/fares" data-route="/flights/fares">Compare flight prices ↗</a><a href="/travel-offers" data-route="/travel-offers">Travel partners ↗</a></nav>'+
       announcementMarkup()+
       '<div class="sg-context"><span>'+(state.page==='live'&&state.user?esc(greeting()):pageTitle())+'</span><span class="sg-context-right">'+(state.page==='live'?'TRAVEL · FLIGHTS · STAYS':state.page==='flights'?'FLIGHTAWARE · LIVE DATA':state.page==='homes'?'HOSTS · HOMES · STAYS':state.page==='staysbnb'?'HOMES · HOTELS · VILLAS · B&BS':'SONGA SOCIAL')+'</span></div>'+
-      '<main id="sg-main"></main><section class="sg-partnership" aria-labelledby="sg-partnership-title"><div><span class="sg-partnership-label">PARTNER WITH SONGA</span><h2 id="sg-partnership-title">Let’s work together.</h2><p>Are you in aviation, hospitality or travel? We’d love to hear how we can partner.</p></div><a class="sg-partnership-link" href="mailto:owenroki73@gmail.com,25lingtech@gmai.com?subject=Partner%20with%20Songa">Email the partnership team <span aria-hidden="true">↗</span></a></section><footer class="sg-site-footer"><a href="/about" data-route="/about">About</a><a href="/services" data-route="/services">Services</a><a href="/connect" data-route="/connect">Connect</a><a href="/privacy" data-route="/privacy">Privacy</a><a href="/terms" data-route="/terms">Terms</a><a href="/travel-offers" data-route="/travel-offers">Travel partners</a></footer>'+
+      '<main id="sg-main"></main><section class="sg-partnership" aria-labelledby="sg-partnership-title"><div><span class="sg-partnership-label">PARTNER WITH SONGA</span><h2 id="sg-partnership-title">Let’s work together.</h2><p>Are you in aviation, hospitality or travel? We’d love to hear how we can partner.</p></div><a class="sg-partnership-link" href="mailto:owenroki73@gmail.com,25lingtech@gmai.com?subject=Partner%20with%20Songa">Email the partnership team <span aria-hidden="true">↗</span></a></section><footer class="sg-site-footer"><a href="/about" data-route="/about">About</a><a href="/services" data-route="/services">Services</a><a href="/connect" data-route="/connect">Connect</a><a href="/privacy" data-route="/privacy">Privacy</a><a href="/terms" data-route="/terms">Terms</a><a href="/travel-offers" data-route="/travel-offers">Travel partners</a><button type="button" data-privacy-open>Cookie settings · Your Privacy</button></footer>'+
       '<nav class="sg-bottom-nav" aria-label="Mobile navigation">'+mobileTabs.slice(0,2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',staysbnb:'⌂',host:'＋'}[t[0]])+'</i><span>'+t[1]+'</span></button>').join('')+
       '<button class="sg-post-tab" data-action="post" aria-label="Post a Moment"><i>＋</i><span>Post</span></button>'+
       mobileTabs.slice(2).map(t=>'<button data-page="'+t[0]+'" data-path="'+t[2]+'"><i>'+({live:'◉',flights:'✈','my-flights':'◷',community:'☷',homes:'⌂',staysbnb:'⌂',host:'＋'}[t[0]]||'•')+'</i><span>'+t[1]+'</span></button>').join('')+'</nav>'+
@@ -1975,7 +1991,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const action=e.target.closest('[data-action]');if(!action)return;
     const kind=action.dataset.action;
     try{
-      if(kind==='homes-feed-type'){homesFeed.type=action.dataset.type||'all';homesFeed.limit=8;render();}
+      if(kind==='travel-category'){travelCategory=action.dataset.category||'All';render();}
+      else if(kind==='homes-feed-type'){homesFeed.type=action.dataset.type||'all';homesFeed.limit=8;render();}
       else if(kind==='homes-feed-reset'){state.homeQuery='';homesFeed.type='all';homesFeed.nearby=false;homesFeed.position=null;homesFeed.message='';homesFeed.limit=8;state.page='staysbnb';state.route='/homes';history.pushState({},'',state.route);render();}
       else if(kind==='homes-feed-more'){homesFeed.limit+=8;render();}
       else if(kind==='homes-photo-next'){const key=action.dataset.key,count=Number(action.dataset.count)||1;homesFeed.photos[key]=((homesFeed.photos[key]||0)+1)%count;render();}
@@ -2018,8 +2035,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='staysbnb-refresh-admin')await loadSongaHomesAdmin(true).then(()=>render());
       else if(kind==='staysbnb-export')staybnbCsv(action.dataset.exportKind||'requests');
       else if(kind==='quick-compensation'){
-        const raw=String(CONFIG.airhelpUrl||'').trim(),partner=raw?safeUrl(raw):'#';
-        if(partner!=='#')window.open(partner,'_blank','noopener,noreferrer');
+        if(travelPartners.airhelp)await openTravelPartner({dataset:{travelPartner:'airhelp',travelPlacement:'flight-compensation'}});
         else{
           if(READY)await askSongaAI('What compensation, refunds or practical assistance may be available for a delayed or cancelled flight, and what flight and journey details do you need to assess the situation?');
           else{const input=$('#sg-search-input');if(input){input.placeholder='Enter your delayed flight, e.g. KQ100';input.focus();}notify('Enter your delayed flight above to review its disruption status.');}
@@ -2294,7 +2310,23 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   document.addEventListener('click',handleClick);
   document.addEventListener('input',e=>{if(e.target.matches('#sg-community-form textarea[name=caption]')){const count=$('#sg-composer-count');if(count)count.textContent=e.target.value.length.toLocaleString()+' / 2,000';}});
   document.addEventListener('change',e=>{if(e.target.matches('#sg-community-form input[name=media]')){const file=e.target.files&&e.target.files[0],preview=$('#sg-composer-preview');if(preview){preview.hidden=!file;preview.textContent=file?file.name+' · '+(file.size/1024/1024).toFixed(1)+' MB':'';}}});
+  function installScrollTools(){
+    const progress=document.createElement('div');progress.className='sg-scroll-progress';progress.setAttribute('aria-hidden','true');
+    const bar=document.createElement('span');progress.appendChild(bar);document.body.appendChild(progress);
+    const top=document.createElement('button');top.type='button';top.className='sg-scroll-top';top.textContent='↑ Top';top.setAttribute('aria-label','Back to top');top.hidden=true;document.body.appendChild(top);
+    let pending=false;
+    function update(){
+      pending=false;const height=document.documentElement.scrollHeight-window.innerHeight;
+      bar.style.transform='scaleX('+(height>0?Math.min(1,Math.max(0,window.scrollY/height)):0)+')';
+      top.hidden=window.scrollY<700;
+    }
+    window.addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(update);}},{passive:true});
+    window.addEventListener('resize',update);
+    top.addEventListener('click',()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+    update();
+  }
   document.addEventListener('submit',handleSubmit);
   window.addEventListener('popstate',handlePop);
+  installScrollTools();
   init();
 })();

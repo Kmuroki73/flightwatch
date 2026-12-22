@@ -32,14 +32,99 @@
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/config.js"></script>
   <script type="application/ld+json" id="songa-jsonld">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://songa.co.ke/#organization","name":"Songa","url":"https://songa.co.ke/","logo":"https://songa.co.ke/songa-logo-192.png"},{"@type":"WebSite","@id":"https://songa.co.ke/#website","url":"https://songa.co.ke/","name":"Songa","publisher":{"@id":"https://songa.co.ke/#organization"},"potentialAction":{"@type":"SearchAction","target":"https://songa.co.ke/homes?q={search_term_string}","query-input":"required name=search_term_string"}},{"@type":"WebApplication","name":"Songa","url":"https://songa.co.ke/","applicationCategory":"TravelApplication","operatingSystem":"Any","description":"Flight intelligence, travel alerts and accommodation discovery."}]}</script>
-  <script data-cmp-ab="2">
-    (function () {
-      var script = document.createElement("script");
+  <script>
+  (function () {
+    var key = 'songa-privacy-v1', choices = { analytics: false, marketing: false }, saved = false, driveLoaded = false;
+    function read() {
+      try {
+        var value = JSON.parse(localStorage.getItem(key) || 'null');
+        if (value && value.version === 1 && typeof value.analytics === 'boolean' && typeof value.marketing === 'boolean') {
+          choices = { analytics: value.analytics, marketing: value.marketing }; saved = true;
+        }
+      } catch (_) {}
+    }
+    function loadDrive() {
+      if (!choices.marketing || driveLoaded) return;
+      driveLoaded = true;
+      var script = document.createElement('script');
       script.async = true;
-      script.setAttribute("data-cmp-ab", "2");
-      script.src = "https://emrld.ltd/NjIyNDE3.js?t=622417";
+      script.setAttribute('data-cmp-ab', '2');
+      script.src = 'https://emrld.ltd/NjIyNDE3.js?t=622417';
       document.head.appendChild(script);
-    })();
+    }
+    function clearAttribution() {
+      if (!choices.analytics) {
+        try { sessionStorage.removeItem('songa-stay-attribution'); } catch (_) {}
+      }
+    }
+    function updateUI() {
+      var banner = document.getElementById('songa-privacy-banner');
+      if (banner) banner.hidden = saved;
+      var a = document.getElementById('songa-privacy-analytics');
+      var m = document.getElementById('songa-privacy-marketing');
+      if (a) a.checked = choices.analytics;
+      if (m) m.checked = choices.marketing;
+    }
+    function save(analytics, marketing) {
+      var reload = driveLoaded && !marketing;
+      choices = { analytics: !!analytics, marketing: !!marketing }; saved = true;
+      try { localStorage.setItem(key, JSON.stringify({ version: 1, analytics: choices.analytics, marketing: choices.marketing })); } catch (_) {}
+      clearAttribution(); loadDrive(); updateUI();
+      var dialog = document.getElementById('songa-privacy-dialog');
+      if (dialog && dialog.open) dialog.close();
+      window.dispatchEvent(new CustomEvent('songa-privacy-change', { detail: { analytics: choices.analytics, marketing: choices.marketing } }));
+      if (reload) window.location.reload();
+    }
+    function open() {
+      updateUI();
+      var dialog = document.getElementById('songa-privacy-dialog');
+      if (dialog && !dialog.open) dialog.showModal();
+    }
+    read(); clearAttribution(); loadDrive();
+    window.SongaPrivacy = { allows: function (category) { return choices[category] === true; }, open: open };
+    document.addEventListener('DOMContentLoaded', function () {
+      var root = document.createElement('div');
+      root.id = 'songa-privacy';
+      root.innerHTML =
+        '<section id="songa-privacy-banner" class="sp-banner" aria-label="Cookie choices" hidden>' +
+          '<div class="sp-banner-copy"><span class="sp-eyebrow">SONGA PRIVACY</span><h2>Your privacy matters.</h2>' +
+          '<p>We use essential storage to run Songa. With your permission, we also use analytics and travel partner tracking to improve the experience and earn commissions.</p>' +
+          '<a href="/privacy">Read our privacy notice</a></div>' +
+          '<div class="sp-banner-actions"><button type="button" data-sp="essential">Essential only</button>' +
+          '<button type="button" data-sp="manage">Manage choices</button><button type="button" class="sp-primary" data-sp="all">Accept all</button></div>' +
+        '</section>' +
+        '<dialog id="songa-privacy-dialog" class="sp-dialog" aria-labelledby="sp-title">' +
+          '<div class="sp-dialog-head"><div><span class="sp-eyebrow">COOKIE SETTINGS</span><h2 id="sp-title">Your Privacy</h2></div>' +
+          '<button type="button" class="sp-close" data-sp="close" aria-label="Close privacy settings">×</button></div>' +
+          '<p>Choose what Songa may use. You can change these choices any time from the footer.</p>' +
+          '<div class="sp-option"><div><b>Essential</b><small>Needed for sign-in, saved settings and requested services.</small></div><span class="sp-required">Always on</span></div>' +
+          '<label class="sp-option"><div><b>Analytics</b><small>Measure campaign visits and partner clicks on Songa.</small></div><input type="checkbox" id="songa-privacy-analytics"></label>' +
+          '<label class="sp-option"><div><b>Travel partner tracking</b><small>Enable Travelpayouts Drive and commission tracking when you follow partner offers.</small></div><input type="checkbox" id="songa-privacy-marketing"></label>' +
+          '<p class="sp-note">If you decline partner tracking, you can still visit partner sites through ordinary links. Partners have their own privacy notices.</p>' +
+          '<div class="sp-dialog-actions"><button type="button" data-sp="essential">Essential only</button><button type="button" class="sp-primary" data-sp="save">Save choices</button></div>' +
+        '</dialog>';
+      document.body.appendChild(root);
+      updateUI();
+      document.addEventListener('click', function (event) {
+        var target = event.target.closest('[data-sp], [data-privacy-open]');
+        if (!target) return;
+        if (target.hasAttribute('data-privacy-open')) { event.preventDefault(); open(); return; }
+        var action = target.getAttribute('data-sp');
+        if (action === 'manage') open();
+        if (action === 'close') document.getElementById('songa-privacy-dialog').close();
+        if (action === 'essential') save(false, false);
+        if (action === 'all') save(true, true);
+        if (action === 'save') save(document.getElementById('songa-privacy-analytics').checked, document.getElementById('songa-privacy-marketing').checked);
+      });
+    });
+    window.addEventListener('storage', function (event) {
+      if (event.key !== key) return;
+      var wasLoaded = driveLoaded;
+      saved = false; choices = { analytics: false, marketing: false }; read(); clearAttribution(); updateUI();
+      if (wasLoaded && !choices.marketing) { window.location.reload(); return; }
+      loadDrive();
+    });
+  })();
   </script>
 </head>
 <body>
