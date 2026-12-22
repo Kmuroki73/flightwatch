@@ -18,6 +18,8 @@ for (const target of syntaxTargets) {
 }
 
 const pages = [
+  {path:'/flights/fares',title:'Compare Recent Flight Prices | Songa',description:'Explore recently observed flight fares and check current prices with travel partners.',heading:'Compare recent flight prices.',body:'Search recent one-way fares by airport and date.',links:[['/travel-offers','Travel partners']]},
+  {path:'/travel-offers',title:'Travel Partners | Songa',description:'Discover flight assistance, airport transfers, activities and travel eSIM partners.',heading:'Plan the rest of your trip.',body:'Explore travel services from Songa partner programmes.',links:[['/flights/fares','Compare flight prices']]},
   { path: '/', title: 'Songa | Live Flights, Flight Delays, Travel Stories & Homes', description: 'Track live flight status, discover flight delays and airport updates, share Jetlag travel stories, and find stays with Songa.', heading: 'Travel in motion.', body: 'Explore live flight updates, flight delays, airport experiences, traveller Jetlag stories and stays shared by hosts. Search a flight or share your journey.', links: [['/jetlag','Jetlag travel community'],['/flights/search','Search a flight'],['/homes','Homes'],['/host','Become a host']] },
   { path: '/flights/live', title: 'Live Airport Board & Flight Activity | Songa', description: 'Review provider-reported airport departures and arrivals, watch flights and understand disruption changes with Songa.', heading: 'Right now, around the world.', body: 'Explore provider-backed airport activity and search live departures or arrivals where FlightAware AeroAPI coverage is available.', links: [['/flights/search','Search by flight number'],['/disruptions','Disruption guidance'],['/my-journeys','My Flight Watch']] },
   { path: '/jetlag', title: 'Jetlag Travel Community | Flight Delays, Airport Experiences & Travel Stories | Songa', description: 'Share and discover flight delay updates, airport experiences, layovers, travel tips, destination stories and real traveller moments in Songa Jetlag.', heading: 'Every journey has a story.', body: 'Songa Jetlag is a travel community for flight updates, flight delays, airport experiences, layovers, missed connections, travel tips and destination stories. Share a text update in seconds, or add a photo or video when it helps tell your story.', links: [['/flights/search','Search live flight status'],['/disruptions','Flight delay and disruption guidance'],['/homes','Find a stay'],['/my-flights','My saved flights']] },
@@ -119,7 +121,7 @@ const publicConfig = {
   planBHomesUrl: process.env.VITE_PLANB_HOMES_URL || 'https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u=',
   planBDreamerUrl: process.env.VITE_PLANB_DREAMER_URL || process.env.VITE_PLANB_HOMES_URL || 'https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u=',
   planBHostUrl: process.env.VITE_PLANB_HOST_URL || process.env.VITE_PLANB_HOMES_URL || 'https://tt.planbrentals.com/c?c=41255&m=12&a=512363&r=&u=',
-  airhelpUrl: process.env.VITE_AIRHELP_URL || '',
+  airhelpUrl: process.env.VITE_AIRHELP_URL || 'https://airhelp.tpx.gr/n7vOlnPq',
   bookingAffiliateUrl: process.env.VITE_BOOKING_AFFILIATE_URL || '',
   carpoolingUrl: process.env.VITE_CARPOOLING_URL || '',
   cargoUrl: process.env.VITE_CARGO_URL || '',
@@ -202,7 +204,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://w
 await writeFile(path.join(DIST,'sitemap.xml'),sitemap);
 await writeFile(path.join(DIST,'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: https://songa.co.ke/sitemap.xml\n`);
 await writeFile(path.join(DIST,'_redirects'), `/staysbnb /homes 301\n/staysbnb/* /homes/:splat 301\n/flights /index.html 200\n/jetlag /index.html 200\n/community /jetlag 301\n/my-flights /index.html 200\n/search /flights 301\n/watchlist /my-flights 301\n/my-journeys /my-flights 301\n/copilot /ai 301\n/host/list-your-property /host 301`);
-await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml','/api/flights/search'],exclude:[]},null,2)+'\n');
+await writeFile(path.join(DIST,'_routes.json'), JSON.stringify({version:1,include:['/homes/*','/sitemap.xml','/api/flights/search','/api/travel/*'],exclude:[]},null,2)+'\n');
 await writeFile(path.join(DIST,'_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(self), microphone=(self)\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains\n/assets/*\n  Cache-Control: public, max-age=0, must-revalidate\n/config.js\n  Cache-Control: no-store\n/*.html\n  Cache-Control: public, max-age=0, must-revalidate\n/sitemap.xml\n  Cache-Control: public, max-age=300, s-maxage=1800\n`);
 // Songa 5.0 release checks — active files are the video-first social app.
 const builtIndex = await readFile(path.join(DIST,'index.html'),'utf8');
