@@ -996,3 +996,12 @@ body,button,input,textarea,select{font-family:var(--sans)}
 .sg-community-name select,.sg-community-name input{width:100%;min-height:40px;border:1px solid #53616e;border-radius:8px;background:#172430;color:#fff;padding:8px 10px}
 .sg-community-name .sg-post-nickname[hidden]{display:none}
 .sg-community-name small{display:block;opacity:.75;font-size:.75rem}
+
+/* Partnership invitation above the site footer */
+.sg-partnership{box-sizing:border-box;max-width:1100px;margin:36px auto 0;padding:clamp(22px,4vw,42px);display:flex;align-items:center;justify-content:space-between;gap:20px;border:1px solid var(--line);border-radius:20px;background:var(--panel,#171d27);color:var(--text,#f5f6f8)}
+.sg-partnership-label{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--orange,#ffad64)}
+.sg-partnership h2{font-size:clamp(25px,4vw,40px);line-height:1.12;margin:8px 0}
+.sg-partnership p{margin:0;line-height:1.55;color:var(--muted,#aeb7c5)}
+.sg-partnership-link{display:inline-flex;align-items:center;gap:10px;flex-shrink:0;padding:13px 18px;border-radius:12px;background:var(--orange,#ffad64);color:#17120e;font-weight:700;text-decoration:none}
+.sg-partnership-link:hover,.sg-partnership-link:focus-visible{text-decoration:underline}
+@media(max-width:700px){.sg-partnership{margin:24px 16px 0;align-items:flex-start;flex-direction:column}.sg-partnership-link{flex-shrink:1}}
