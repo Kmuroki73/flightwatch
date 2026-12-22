@@ -1402,7 +1402,9 @@ function advanceSongaWelcome() {
   playSongaWelcomeVideo();
 }
 function startSongaWelcome() {
-  if (state.route !== '/' || localStorage.getItem(SONGA_WELCOME_KEY) === 'seen') return;
+  let alreadySeen = false;
+  try { alreadySeen = localStorage.getItem(SONGA_WELCOME_KEY) === 'seen'; } catch {}
+  if (state.route !== '/' || alreadySeen || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   if (document.getElementById('songa-welcome-overlay')) return;
   songaWelcomeIndex = 0;
   const first = SONGA_WELCOME_VIDEOS[0];
