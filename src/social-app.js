@@ -1075,6 +1075,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="hf-results-heading"><b>'+count+' '+(count===1?'stay':'stays')+'</b><span>'+ (homesFeed.nearby?'Nearest first':'Explore the collection')+'</span></div>'+
       (visible||'<div class="hf-empty"><h2>No matching stays yet</h2><p>Try another area or accommodation type.</p><button type="button" data-action="homes-feed-reset">Show all stays</button></div>')+
       (count>homesFeed.limit?'<button class="hf-more" type="button" data-action="homes-feed-more">Show more stays ↓</button>':'')+
+      '<section class="sb-planb-process hf-host"><div class="hf-kicker">SONGA × PLAN B RENTALS</div><h2>How Plan B works</h2>'+
+      '<p>Dreamers describe their destination, dates, budget and requirements. Hosts browse requests and can subscribe to send private offers. Guests and hosts agree the stay and payment directly.</p>'+
+      '<p><b>Booking fee: $0 from Plan B.</b> Plan B describes its model as subscriptions without a booking commission. Check its current plans and terms before subscribing.</p>'+
+      '<div class="hf-host-actions"><button type="button" data-action="staysbnb-planb" data-role="dreamer">Explore Plan B as a Dreamer ↗</button><a class="hf-primary" href="https://www.planbrentals.com/pricing" target="_blank" rel="noopener noreferrer">Plan B pricing ↗</a></div></section>'+
+      '<section class="sb-affiliate-overview hf-host"><details><summary>Plan B affiliate commissions</summary>'+
+      '<p>TradeTracker lists these monthly-plan referral rates for eligible paid subscriptions. The amounts are potential publisher commissions. Validation, territory and payment timing depend on the campaign terms.</p>'+
+      '<ul><li>Dreamer · €5</li><li>Single-property host · €180</li><li>Portfolio host · €520</li></ul></details></section>'+
       '<section class="hf-host"><div class="hf-kicker">FOR PROPERTY OWNERS</div><h2>List your place.</h2><p>Publish a local listing on Songa, or explore Plan B Rentals’ host plans for single properties and portfolios.</p>'+
       '<div class="hf-host-actions"><a class="hf-primary" href="/host" data-route="/host">List on Songa ↗</a><button type="button" data-action="staysbnb-planb" data-role="host">Explore Plan B host plans ↗</button></div>'+
       '<div class="hf-extra-links"><a href="/homes/request" data-route="/homes/request">Get help finding a stay</a><a href="/homes/host" data-route="/homes/host">Host enquiry</a></div><small>Affiliate disclosure · Songa may earn a commission from qualifying Plan B activity. Plan B sets its own terms and validates commissions.</small></section></section>';
