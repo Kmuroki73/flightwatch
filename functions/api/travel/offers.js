@@ -6,7 +6,25 @@ const PARTNERS = {
   klook: {url:'https://www.klook.com/',fallback:'https://klook.tpx.gr/SyWm87CA'},
   welcomepickups: {url:'https://welcomepickups.com/',fallback:'https://tpx.gr/DS8QIjeO'},
   kiwitaxi: {url:'https://kiwitaxi.com/',fallback:'https://kiwitaxi.tpx.gr/kXGnVh1E'},
-  compensair: {url:'https://compensair.com/',fallback:'https://compensair.tpx.gr/KXgE2hel'}
+  compensair: {url:'https://compensair.com/',fallback:'https://compensair.tpx.gr/KXgE2hel'},
+  yesim: {url:"https://yesim.tech",fallback:null},
+  localrent: {url:"https://localrent.com/en",fallback:null},
+  tiqets: {url:"https://tiqets.com",fallback:null},
+  kiwi: {url:"https://kiwi.com",fallback:null},
+  gigsky: {url:"https://app.gigsky.com",fallback:null},
+  gettransfer: {url:"https://gettransfer.com",fallback:null},
+  drimsim: {url:"https://w1.drimsim.com",fallback:null},
+  getrentacar: {url:"https://getrentacar.com",fallback:null},
+  gocity: {url:"https://gocity.com",fallback:null},
+  economybookings: {url:"https://www.economybookings.com",fallback:null},
+  bikesbooking: {url:"https://bikesbooking.com",fallback:null},
+  qeeq: {url:"https://qeeq.com",fallback:null},
+  wegotrip: {url:"https://wegotrip.com",fallback:null},
+  autoeurope: {url:"https://autoeurope.eu",fallback:null},
+  radicalstorage: {url:"https://radicalstorage.com",fallback:null},
+  intui: {url:"https://intui.travel",fallback:null},
+  saily: {url:"https://saily.com",fallback:null},
+  kkday: {url:"https://kkday.com",fallback:null}
 };
 const reply = (data,status=200) => new Response(JSON.stringify(data),{
   status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}

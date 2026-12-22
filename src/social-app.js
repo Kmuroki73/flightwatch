@@ -302,7 +302,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(announceNew&&!existed&&!announcedPostIds.has(String(post.id))){
       announce({type:'post',id:post.id,title:post.destination?'What is happening in '+String(post.destination)+'?':'A new community moment',detail:String(post.caption||'A traveller just shared an update.').slice(0,100),cta:'Join in'});
     }
-    if(state.page==='live'||state.page==='community')render();
+    if(state.page==='live'||state.page==='community')refreshJourneyFeed();
   }
   function upsertPublicHome(row,announceNew){
     if(!row||row.status!=='published'||row.available!==true)return;
@@ -311,7 +311,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(announceNew&&!existed){
       announce({type:'home',id:row.id,target:row.slug||row.id,title:(row.is_featured?'Festive stay pick · ':'New stay added · ')+String(row.city||row.neighborhood||'your destination'),detail:String(row.title||'A new Songa stay')+'. Check dates and contact the host to confirm current rates and reservation options.',cta:'Check dates & contact'});
     }
-    if(state.page==='live'||state.page==='community'||state.page==='homes')render();
+    if(state.page==='live'||state.page==='community')refreshJourneyFeed();
+    else if(state.page==='homes')render();
     if(state.page==='staysbnb'||state.page==='homes')loadHomes(true).then(()=>render());
   }
   function startRealtimeFallback(){
@@ -328,7 +329,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         rows.filter(row=>!oldAnnouncements.has(String(row.id))).reverse().forEach(row=>announce({id:row.id,type:'flight',flightNumber:row.flight_ident||'',title:row.title,detail:row.message,cta:'Flight details'}));
       }catch(error){console.info('Shared announcement refresh skipped:',error.message||error);}
       const changed=JSON.stringify(state.posts)!==oldPostsSnapshot||JSON.stringify(state.homes)!==oldHomesSnapshot;
-      if(changed&&(state.page==='live'||state.page==='community'||state.page==='homes'))render();
+      if(changed&&(state.page==='live'||state.page==='community'))refreshJourneyFeed();
+      else if(changed&&state.page==='homes')render();
     },30000);
   }
   async function startRealtime(){
@@ -585,12 +587,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     }
     if(page==='live'){
       // Community updates lead the Live stream; new posts arrive over Realtime without a refresh.
-      posts.forEach(p=>out.push({type:'post',v:p}));
-      videos.forEach((v,i)=>{
-        out.push({type:'video',v:v});
+      // Keep community stories and the travel video catalogue visible together.
+      for(let i=0;i<Math.max(posts.length,videos.length);i++){
+        if(posts[i])out.push({type:'post',v:posts[i]});
+        if(videos[i])out.push({type:'video',v:videos[i]});
         if(i%4===2&&homes.length)out.push({type:'home',v:homes[(i/4|0)%homes.length]});
         if(i%5===3&&flights.length)out.push({type:'flight',v:flights[(i/5|0)%flights.length],i:i});
-      });
+      }
       if(state.postsError)out.unshift({type:'notice',text:state.postsError,action:'retry-jetlag'});
       if(state.liveError)out.unshift({type:'notice',text:'Live flight board unavailable: '+state.liveError,action:'retry-live'});
       if(!out.length)out.push({type:'notice',text:'The Songa travel feed is ready for its first moments.'});
@@ -628,16 +631,34 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Add location</button></div>'+
       communityNameFields()+'<div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
       '<div class="sg-community-signin"><p>Share a flight delay, airport moment, travel tip or journey story.</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
-    return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h1>Every journey has a story.</h1><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
+    return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h2>Every journey has a story.</h2><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
   }
 
   function desktopJourneyHero(){
     return '<section class="sg-desktop-hero" aria-label="Explore Songa"><div class="sg-desktop-hero-copy">'+
-      '<span class="sg-desktop-kicker"><i></i> SONGA TRAVEL</span><h1>Your journey, in one place.</h1>'+
-      '<p>Explore flights, discover stays and follow stories from travellers.</p>'+
-      '<form id="sg-desktop-search-form" class="sg-desktop-search"><label class="sg-desktop-sr" for="sg-desktop-query">Search Songa</label><input id="sg-desktop-query" name="query" placeholder="Search flights, stays or ask Songa" required><button type="submit">Search ↗</button></form>'+
-      '<div class="sg-desktop-hero-actions"><a href="/flights/fares" data-route="/flights/fares">Compare fares</a><a href="/homes" data-route="/homes">Explore stays</a></div></div>'+
+      '<span class="sg-desktop-kicker"><i></i> SONGA TRAVEL</span><h1>Travel stories &amp; flight prices.</h1>'+
+      '<form id="sg-desktop-search-form" class="sg-desktop-search"><label class="sg-desktop-sr" for="sg-desktop-query">Search Songa</label><input id="sg-desktop-query" name="query" placeholder="Search flights, stays or ask Songa" required><button type="submit">Search ↗</button></form></div>'+
       '<a class="sg-desktop-photo-credit" href="/homes/nashipai-mara-river-view-villa" data-route="/homes/nashipai-mara-river-view-villa">Nashipai Mara River View Villa ↗</a></section>';
+  }
+  function journeyFareWidget(){
+    const f=fareState;
+    const airports=[['NBO','Nairobi'],['MBA','Mombasa'],['KIS','Kisumu'],['EDL','Eldoret'],['DXB','Dubai'],['DOH','Doha'],['LHR','London Heathrow'],['JNB','Johannesburg'],['ADD','Addis Ababa'],['JFK','New York'],['DAR','Dar es Salaam'],['EBB','Entebbe'],['IST','Istanbul']];
+    return '<section class="sg-journey-fares" aria-labelledby="sg-journey-fares-title">'+
+      '<div class="sg-journey-fare-heading"><div><span class="sg-desktop-kicker">FLIGHT PRICES</span><h2 id="sg-journey-fares-title">Compare flights</h2></div><a href="/flights/fares" data-route="/flights/fares">Fare explorer ↗</a></div>'+
+      '<form id="sg-hero-fare-form" class="sg-journey-fare-form">'+
+      '<label>From<input name="origin" aria-label="Departure airport code" list="sg-journey-airports" maxlength="3" minlength="3" pattern="[A-Za-z]{3}" required value="'+esc(f.origin)+'"></label>'+
+      '<label>To<input name="destination" aria-label="Arrival airport code" list="sg-journey-airports" maxlength="3" minlength="3" pattern="[A-Za-z]{3}" required value="'+esc(f.destination)+'"></label>'+
+      '<datalist id="sg-journey-airports">'+airports.map(([code,city])=>'<option value="'+code+'">'+esc(city)+'</option>').join('')+'</datalist>'+
+      '<label>Depart<input type="date" name="date" required min="'+today()+'" value="'+esc(f.date)+'"></label>'+
+      '<button class="sg-primary" type="submit">Compare prices ↗</button></form>'+
+      '<p>Recent one-way prices from Aviasales. Confirm availability and the final price with the partner.</p></section>';
+  }
+  function journeyPartnerLinks(){
+    return '<nav class="sg-journey-partners" aria-label="Travel partners"><span>Travel partners</span>'+
+      travelPartnerLink('airhelp','jetlag-landing')+
+      '<a class="sg-travel-link" href="/go/planb/dreamer" rel="sponsored nofollow">Plan B Rentals ↗</a>'+
+      '<a class="sg-travel-link" href="/travel-offers" data-route="/travel-offers">All travel offers ↗</a>'+
+      '<small>Songa may earn a commission on qualifying referrals.</small></nav>';
   }
   function desktopTravelSidebar(){
     const links=[['/flights/fares','Compare flight prices','Recent fares by route'],['/my-flights','My flight watch','Saved flight updates'],['/homes','SongaHomes','Find a place to stay'],['/travel-offers','Travel partners','Transfers, activities and eSIMs']];
@@ -646,6 +667,16 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-desktop-side-note"><span class="sg-desktop-kicker">JETLAG COMMUNITY</span><h2>Share a travel moment</h2><p>Ask a question or share a tip with other travellers.</p><button type="button" data-action="post">＋ Write a post</button></div></aside>';
   }
 
+  function refreshJourneyFeed(){
+    const current=$('#sg-feed');if(!current){render();return;}
+    const holder=document.createElement('div');holder.innerHTML=renderFeed();
+    const next=holder.querySelector('#sg-feed');if(!next)return;
+    const previousMore=$('.sg-feed-more');const nextMore=holder.querySelector('.sg-feed-more');
+    current.replaceWith(next);
+    if(previousMore){if(nextMore)previousMore.replaceWith(nextMore);else previousMore.remove();}
+    else if(nextMore)next.after(nextMore);
+    activateVideos();
+  }
   function renderFeed(){
     const all=feedItems(state.page==='my-flights'?'my-flights':state.page);
     const limit=Math.max(1,Number(state.feedLimit)||6);
@@ -656,7 +687,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const homeIntro=state.page==='homes'?'<section class="sg-homes-search-intro"><span class="sg-host-kicker">SONGA HOMES · STAY DISCOVERY</span><h1>Find a stay that feels right.</h1><p>Search by property name, destination, neighbourhood, amenities, experience or host. Try “villa in Diani with pool”, “safari camp Maasai Mara” or “apartment Nairobi Wi-Fi”.</p></section><div class="sg-homes-search-meta"><span>'+filteredHomes().length+' matching published stays</span><button class="sg-link-button" data-page="host" data-path="/host">Become a host ↗</button></div>':'';
     const more=all.length>list.length?'<div class="sg-feed-more"><button class="sg-secondary" type="button" data-action="load-more-feed">Load more moments <span aria-hidden="true">↓</span></button><small>Showing '+list.length+' of '+all.length+'</small></div>':'';
     const feed='<section class="sg-feed" id="sg-feed">'+list.map((item,i)=>item.type==='video'?videoCard(item.v,i):item.type==='flight'?flightCard(item.v,item.i??i):item.type==='home'?homeCard(item.v,i):item.type==='post'?postCard(item.v,i):noticeCard(item.text,item.action)).join('')+'</section>'+more;
-    if(state.page==='live')return '<div class="sg-desktop-layout">'+desktopJourneyHero()+'<div class="sg-desktop-column">'+ai+composer+'<div class="sg-desktop-feed-heading"><div><span class="sg-desktop-kicker">JETLAG COMMUNITY</span><h2>Travel moments</h2></div></div>'+feed+'</div>'+desktopTravelSidebar()+'</div>';
+    if(state.page==='live')return '<div class="sg-desktop-layout">'+desktopJourneyHero()+'<div class="sg-desktop-column">'+ai+composer+journeyFareWidget()+journeyPartnerLinks()+'<div class="sg-desktop-feed-heading"><div><span class="sg-desktop-kicker">JETLAG COMMUNITY</span><h2>Travel moments</h2></div></div>'+feed+'</div>'+desktopTravelSidebar()+'</div>';
     return shortcut+ai+composer+homeIntro+feed;
   }
   function flightIsWatched(f){
@@ -1153,7 +1184,25 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     airalo:{name:'Airalo',category:'Travel eSIM',description:'Find mobile data plans for your destination.',fallback:'https://airalo.tpx.gr/RewXMDOO'},
     klook:{name:'Klook',category:'Tours & activities',description:'Discover activities and experiences for your trip.',fallback:'https://klook.tpx.gr/SyWm87CA'},
     welcomepickups:{name:'Welcome Pickups',category:'Airport transfers',description:'Check transfer availability in supported destinations.',fallback:'https://tpx.gr/DS8QIjeO'},
-    kiwitaxi:{name:'Kiwitaxi',category:'Airport transfers',description:'Compare transfer options in supported destinations.',fallback:'https://kiwitaxi.tpx.gr/kXGnVh1E'}
+    kiwitaxi:{name:'Kiwitaxi',category:'Airport transfers',description:'Compare transfer options in supported destinations.',fallback:'https://kiwitaxi.tpx.gr/kXGnVh1E'},
+    yesim:{"name":"Yesim","category":"Travel eSIM","description":"Find mobile data plans for your destination."},
+    localrent:{"name":"Localrent.com","category":"Car rentals","description":"Explore local car rentals in supported destinations."},
+    tiqets:{"name":"Tiqets","category":"Tours & activities","description":"Find museum and attraction tickets."},
+    kiwi:{"name":"Kiwi.com","category":"Flights","description":"Explore flight itineraries with Kiwi.com."},
+    gigsky:{"name":"GigSky","category":"Travel eSIM","description":"Explore international mobile data plans."},
+    gettransfer:{"name":"GetTransfer.com","category":"Airport transfers","description":"Find private transfer options."},
+    drimsim:{"name":"Drimsim","category":"Travel eSIM","description":"Explore mobile data options for travel."},
+    getrentacar:{"name":"GetRentacar.com","category":"Car rentals","description":"Explore car hire options in supported locations."},
+    gocity:{"name":"Go City","category":"Tours & activities","description":"Explore attraction passes in participating cities."},
+    economybookings:{"name":"Economybookings.com","category":"Car rentals","description":"Compare car hire options."},
+    bikesbooking:{"name":"BikesBooking.com","category":"Bike rentals","description":"Explore motorcycle and scooter rentals."},
+    qeeq:{"name":"QEEQ","category":"Car rentals","description":"Explore car rental options for your trip."},
+    wegotrip:{"name":"WeGoTrip","category":"Tours & activities","description":"Explore self-guided audio tours."},
+    autoeurope:{"name":"AutoEurope","category":"Car rentals","description":"Explore car hire in supported destinations."},
+    radicalstorage:{"name":"Radical Storage","category":"Luggage storage","description":"Find luggage storage locations."},
+    intui:{"name":"intui.travel","category":"Airport transfers","description":"Explore transfer services at your destination."},
+    saily:{"name":"Saily","category":"Travel eSIM","description":"Explore travel data plans."},
+    kkday:{"name":"KKday","category":"Tours & activities","description":"Explore tours and experiences."}
   };
   // Campaign landing links may prefill a route and departure date.
   const fareParams=new URLSearchParams(location.search);
@@ -1162,14 +1211,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   const fareState={origin:fareAirport('origin','NBO'),destination:fareAirport('destination','MBA'),date:/^\d{4}-\d{2}-\d{2}$/.test(fareDate)&&fareDate>=today()?fareDate:new Date(Date.now()+86400000).toISOString().slice(0,10),fares:[],status:'',message:'',request:0};
   function travelPartnerLink(key,placement,extra=''){
     const p=travelPartners[key];
-    return '<a class="sg-travel-link" href="'+esc(p.fallback)+'" rel="sponsored nofollow" data-travel-partner="'+esc(key)+'" data-travel-placement="'+esc(placement)+'"'+(extra?' data-fare-index="'+esc(extra)+'"':'')+'>Continue to '+esc(p.name)+' ↗</a>';
+    return '<a class="sg-travel-link" href="'+esc(p.fallback||'/travel-offers')+'" rel="sponsored nofollow" data-travel-partner="'+esc(key)+'" data-travel-placement="'+esc(placement)+'"'+(extra?' data-fare-index="'+esc(extra)+'"':'')+'>Continue to '+esc(p.name)+' ↗</a>';
   }
   function travelOffersPage(){
     return '<section class="sg-travel-page"><div class="sg-travel-heading"><span class="sg-host-kicker">SONGA · TRAVEL PARTNERS</span><h1>Plan the rest of your trip.</h1><p>Explore travel services from our partners. Songa may earn a commission when a qualifying purchase is made through these links.</p></div>'+
       '<div class="sg-travel-grid">'+Object.entries(travelPartners).map(([key,p])=>
         '<article class="sg-travel-card"><span class="sg-host-kicker">'+esc(p.category)+'</span><h2>'+esc(p.name)+'</h2><p>'+esc(p.description)+'</p>'+
         (key==='aviasales'?'<a class="sg-travel-link" href="/flights/fares" data-route="/flights/fares">Compare recent fares →</a>':travelPartnerLink(key,'travel-offers'))+'</article>'
-      ).join('')+'</div><p><a href="/homes" data-route="/homes">Explore SongaHomes →</a> · <a href="/go/planb/dreamer" data-route="/go/planb/dreamer">Explore Plan B Rentals →</a></p></section>';
+      ).join('')+'</div><p><a href="/homes" data-route="/homes">Explore SongaHomes →</a> · <a href="/go/planb/dreamer" rel="sponsored nofollow">Explore Plan B Rentals →</a></p></section>';
   }
   function fareComparePage(){
     const f=fareState;
@@ -1222,6 +1271,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         body:JSON.stringify({partner:key,subId,farePath:selected?.link||null})});
       if(res.ok){const data=await res.json();if(typeof data.url==='string'&&data.url.startsWith('https://'))destination=data.url;}
     }catch{}
+    if(!destination){notify("This partner link is temporarily unavailable. Please try again.",true);return;}
     location.assign(destination);
   }
   function travelCampaignReport(){
@@ -2039,6 +2089,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const f=e.target;
     try{
       if(f.id==='sg-desktop-search-form'){e.preventDefault();await handleSearch(new FormData(f).get('query'));}
+      else if(f.id==='sg-hero-fare-form'){
+        e.preventDefault();const fd=new FormData(f);
+        fareState.origin=String(fd.get('origin')).toUpperCase();fareState.destination=String(fd.get('destination')).toUpperCase();fareState.date=String(fd.get('date'));
+        const query=new URLSearchParams({origin:fareState.origin,destination:fareState.destination,date:fareState.date});
+        navigate('fare-compare','/flights/fares?'+query);
+        const form=$('#sg-fare-form');if(form)await searchRecentFares(form);
+      }
       else if(f.id==='sg-fare-form'){e.preventDefault();await searchRecentFares(f);}
       else if(f.id==='sg-info-ai-form'){e.preventDefault();await askSongaAI(new FormData(f).get('question'));}
       else if(f.id==='sg-homes-feed-search'){e.preventDefault();const q=String(new FormData(f).get('location')||'').trim();state.homeQuery=q;homesFeed.limit=8;homesFeed.message='';homesFeed.nearby=false;homesFeed.position=null;state.page='staysbnb';state.route='/homes'+(q?'?location='+encodeURIComponent(q):'');history.pushState({},'',state.route);render();}
@@ -2188,8 +2245,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     app.innerHTML='<div class="sg-boot"><div class="sg-boot-plane"><img src="/songa-logo.svg" alt="Songa aeroplane"></div><b>songa<span>.</span></b><i>Getting your journey ready…</i></div>';
     let oauthNotice='';
     try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
-    await Promise.all([loadVideos(),loadHomes(),loadPosts()]);
-    await loadUser();
+    await Promise.all([loadVideos(),loadHomes(),loadPosts(),loadUser()]);
     if(state.user)await Promise.all([loadWatches(),loadHostHomes(),loadJetlag()]);
     state.page=pageFromPath(location.pathname);
     if(state.page==='homes'||state.page==='staysbnb'){applyHomesFeedRoute(location.pathname,location.search);await loadSongaHomesProperties(true);}
@@ -2198,6 +2254,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop())||String(h.slug)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop()))||null;
     render();
+    if(state.page==='fare-compare'&&fareParams.has('origin')&&fareParams.has('destination')&&fareParams.has('date')){
+      const form=$('#sg-fare-form');if(form)void searchRecentFares(form);
+    }
     const incomingFlight=new URLSearchParams(location.search).get('flight')||'';
     if(location.pathname==='/flights/search'&&/^[A-Z]{1,3}\d{1,4}[A-Z]?$/i.test(incomingFlight))await searchFlight(incomingFlight);
     await loadAnnouncements();
