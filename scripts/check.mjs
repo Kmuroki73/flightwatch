@@ -112,5 +112,7 @@ const renderTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-render
 if(renderTest.status!==0)errors.push('Rendering and navigation tests failed: '+(renderTest.stderr||renderTest.stdout));
 const flightRefreshTest=spawnSync(process.execPath,[path.join(ROOT,'scripts/test-flight-refresh.mjs')],{encoding:'utf8'});
 if(flightRefreshTest.status!==0)errors.push('Flight refresh tests failed: '+(flightRefreshTest.stderr||flightRefreshTest.stdout));
+const staysWhatsAppTest=spawnSync(process.execPath,['--experimental-strip-types',path.join(ROOT,'scripts/check-stays-whatsapp.mjs')],{encoding:'utf8'});
+if(staysWhatsAppTest.status!==0)errors.push('Stay requests and WhatsApp tests failed: '+(staysWhatsAppTest.stderr||staysWhatsAppTest.stdout));
 if(errors.length){console.error(errors.join('\n'));process.exit(1)}
 console.log('Songa 5.3 checks passed: Songa social/Flight Watch, Staybnb routes and forms, affiliate attribution, admin workspaces, additive RLS migrations and Nashipai partner presentation.');

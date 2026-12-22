@@ -5,6 +5,7 @@ const corsHeaders = {
 };
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { parseStayCommand, stayCommandReply } from "./stay-commands.ts";
 
 const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID") ?? "";
 const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN") ?? "";
@@ -18,7 +19,7 @@ const adminClient = createClient(
 
 type InboundFields = Record<string, string>;
 
-function json(payload: unknown, status: number): Response {
+function json(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -114,6 +115,9 @@ function parseFlightNumber(text: string): string | null {
 }
 
 async function lookupFlight(ident: string): Promise<{ reply: string } | { error: string }> {
+  if (Deno.env.get("SONGA_COMMERCIAL_FLIGHT_DATA_ENABLED") !== "true") {
+    return { error: "Live flight lookups are not available on Songa right now. Please check with your airline." };
+  }
   if (!AEROAPI_KEY) {
     return { error: "Flight data is not configured on our side right now. Please try again later." };
   }
@@ -247,7 +251,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (upper === "HELP") {
-      const reply = "Songa Flight Watch: send a flight number (e.g. KQ100) for status. Reply SERVICES to explore Premium, Trip Rescue, Family Watch, Gift Watch and Airside. Reply MYSONGA for your linked account summary, or STOP to unsubscribe.";
+      const reply = "Songa help\nSTAYS Nairobi — find stays\nMY STAYS — your requests\nMY FLIGHTS — saved flight status\nTRACK KQ100 — open flight tracking\nSERVICES — travel services\nMYSONGA — account summary\nSTOP — unsubscribe";
       const send = await sendWhatsApp(from, reply);
       await logMessage({
         direction: "outbound",
@@ -270,6 +274,22 @@ Deno.serve(async (req: Request) => {
         errorMessage: send.error,
       });
       return json({ ok: true });
+    }
+
+    const stayCommand = parseStayCommand(bodyText);
+    if (stayCommand) {
+      let reply: string;
+      let userId: string | undefined;
+      try {
+        const result = await stayCommandReply(stayCommand, from, adminClient);
+        reply = result.reply;
+        userId = result.userId;
+      } catch {
+        reply = "Songa could not load that information just now. Please try again later.";
+      }
+      const send = await sendWhatsApp(from, reply);
+      await logMessage({ userId, direction: "outbound", to: from, body: reply, deliveryStatus: send.ok ? "sent" : "failed", errorMessage: send.error });
+      return json({ ok: true }, 200);
     }
 
     if (upper === "SERVICES" || upper === "BUY" || upper === "PRICES") {

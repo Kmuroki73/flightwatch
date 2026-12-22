@@ -20,7 +20,7 @@
   function publicInfoPage(path){return PUBLIC_INFO[cleanPagePath(path)]||null;}
   const state = {
     page: pageFromPath(location.pathname), route:cleanPagePath(location.pathname), session:getSession(), user:null,
-    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], hostConversations:[], guestConversations:[], guestConversationPreviews:{}, hostHomesLoaded:false, pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
+    videos:[], homes:[], posts:[], hostHomes:[], hostEnquiries:[], hostConversations:[], guestConversations:[], guestBookingRequests:[], hostBookingMonth:'', guestConversationPreviews:{}, hostHomesLoaded:false, pendingHomes:[], isHomesAdmin:false, watches:[], liveFlights:[], searchFlights:[], reviewStats:{},
     flightQuery:'', homeQuery:'', homeBudget:null, homeCurrency:'USD', homeGuests:null,
     loading:false, notice:'', error:'', whatsapp:null, whatsappMessage:'', whatsappPhone:'', watchesLoaded:false, loginMode:'signin', soundEnabled:(()=>{try{return localStorage.getItem('songa-sound-enabled')==='true'}catch{return false}})(), flightSearchOpen:false,
     aiMessages:[], aiQuery:'', aiAnswer:'', aiProvider:'', aiModel:'', aiBusy:false, aiError:'',
@@ -1165,7 +1165,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<button class="sg-primary" type="submit">Create my listing ↗</button><p id="sg-host-msg" class="sg-form-message" aria-live="polite"></p></form></div>'+
       '<div class="sg-panel sg-host-listings"><div class="sg-panel-head"><span>YOUR HOST DASHBOARD</span><h2>Your properties</h2></div><div id="sg-host-list">'+(state.hostHomes.length?state.hostHomes.map(hostMini).join(''):'<p class="sg-muted">Your properties will appear here.</p>')+'</div>'+(state.hostHomesError?'<p class="sg-form-message">'+esc(state.hostHomesError)+'</p>':'')+
       '<div class="sg-host-inbox"><div class="sg-panel-head"><span>PRIVATE CONVERSATIONS</span><h2>Guest chat</h2></div>'+(state.hostConversations.length?state.hostConversations.map(c=>'<article class="sg-host-enquiry"><b>'+esc(state.hostHomes.find(h=>String(h.id)===String(c.property_id))?.title||'Your property')+'</b><small>Guest conversation · '+esc(when(c.last_message_at))+'</small><button type="button" data-action="open-home-chat" data-id="'+esc(c.property_id)+'" data-conversation-id="'+esc(c.id)+'">Open conversation ↗</button></article>').join(''):'<p class="sg-muted">Private guest conversations will appear here when travellers message your published properties.</p>')+'</div>'+
-      '<div class="sg-host-inbox"><div class="sg-panel-head"><span>GUEST MESSAGES</span><h2>Enquiries inbox</h2></div>'+(state.hostEnquiries.length?state.hostEnquiries.map(enq=>'<article class="sg-host-enquiry"><b>'+esc(enq.sender_name)+'</b><small>'+esc(state.hostHomes.find(h=>h.id===enq.property_id)?.title||'Your property')+' · '+esc(when(enq.created_at))+'</small><p>'+esc(enq.message)+'</p><a href="mailto:'+encodeURIComponent(enq.sender_email)+'">'+esc(enq.sender_email)+'</a>'+(enq.sender_phone?'<span> · '+esc(enq.sender_phone)+'</span>':'')+'<label>Status <select data-enquiry-status="'+esc(enq.id)+'"><option value="new"'+(enq.status==='new'?' selected':'')+'>New</option><option value="contacted"'+(enq.status==='contacted'?' selected':'')+'>Contacted</option><option value="qualified"'+(enq.status==='qualified'?' selected':'')+'>Qualified</option><option value="closed"'+(enq.status==='closed'?' selected':'')+'>Closed</option></select></label></article>').join(''):'<p class="sg-muted">Guest enquiries will appear here.</p>')+'</div>'+
+      hostBookingCalendar()+
+      '<div class="sg-host-inbox"><div class="sg-panel-head"><span>GUEST MESSAGES</span><h2>Enquiries inbox</h2></div>'+(state.hostEnquiries.length?state.hostEnquiries.map(enq=>bookingFromEnquiry(enq)?bookingHostCard(enq):'<article class="sg-host-enquiry"><b>'+esc(enq.sender_name)+'</b><small>'+esc(state.hostHomes.find(h=>h.id===enq.property_id)?.title||'Your property')+' · '+esc(when(enq.created_at))+'</small><p>'+esc(enq.message)+'</p><a href="mailto:'+encodeURIComponent(enq.sender_email)+'">'+esc(enq.sender_email)+'</a>'+(enq.sender_phone?'<span> · '+esc(enq.sender_phone)+'</span>':'')+'<label>Status <select data-enquiry-status="'+esc(enq.id)+'"><option value="new"'+(enq.status==='new'?' selected':'')+'>New</option><option value="contacted"'+(enq.status==='contacted'?' selected':'')+'>Contacted</option><option value="qualified"'+(enq.status==='qualified'?' selected':'')+'>Qualified</option><option value="closed"'+(enq.status==='closed'?' selected':'')+'>Closed</option></select></label></article>').join(''):'<p class="sg-muted">Guest enquiries will appear here.</p>')+'</div>'+
       (state.isHomesAdmin?'<div class="sg-host-inbox"><div class="sg-panel-head"><span>SONGA HOMES MODERATION</span><h2>Pending approvals ('+state.pendingHomes.length+')</h2></div>'+(state.pendingHomes.length?state.pendingHomes.map(h=>'<article class="sg-host-enquiry"><b>'+esc(h.title)+'</b><small>'+esc(h.host_display_name||'Host')+' · '+esc([h.city,h.country].filter(Boolean).join(', '))+'</small><button type="button" data-action="approve-home" data-id="'+esc(h.id)+'">Approve & publish</button></article>').join(''):'<p class="sg-muted">No properties awaiting review.</p>')+'</div>':'')+'</div></section>';
   }
   function hostMini(h){const s=h.status==='published'?'Live on Songa Homes':h.status==='pending_review'?'Under review':h.status==='paused'?'Paused':'Draft';return '<article class="sg-host-mini"><div><b>'+esc(h.title)+'</b><small>'+esc(h.city||'')+' · '+esc(s)+'</small><div class="sg-host-row-actions"><button type="button" data-action="edit-home" data-id="'+esc(h.id)+'">Edit details</button></div></div><span>'+(h.status==='published'?'● Live':'◷ '+esc(s))+'</span></article>'}
@@ -1178,13 +1179,74 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<section class="sg-profile-posts"><div class="sg-profile-posts-head"><span>YOUR COMMUNITY PAGE</span><h2>Your published moments</h2></div>'+
       (mine.length?mine.map((p,i)=>postCard(p,i)).join(''):'<p class="sg-muted">Your travel stories and updates will appear here after you publish them.</p>')+'</section>';
   }
+  const BOOKING_SOURCE='songa-booking-request', BOOKING_PREFIX='SONGA_BOOKING_V1\n';
+  function bookingFromEnquiry(row){
+    if(!row||row.enquiry_source!==BOOKING_SOURCE||!String(row.message||'').startsWith(BOOKING_PREFIX))return null;
+    try{const b=JSON.parse(row.message.slice(BOOKING_PREFIX.length));return b&&typeof b.checkIn==='string'&&typeof b.checkOut==='string'?b:null}catch{return null}
+  }
+  function bookingNights(start,end){
+    const parse=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return NaN;const t=Date.parse(d+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===d?t:NaN};
+    return (parse(end)-parse(start))/86400000;
+  }
+  function bookingMoney(amount,currency){return amount!==null&&Number.isFinite(Number(amount))?String(currency||'KES')+' '+Number(amount).toLocaleString('en-KE',{maximumFractionDigits:2}):'Price to be agreed'}
+  function bookingStatus(row){return row.status==='qualified'?'Request accepted':row.status==='closed'?'Request closed':row.status==='contacted'?'In discussion':'Awaiting host response'}
+  function bookingHostCard(row){
+    const b=bookingFromEnquiry(row), h=state.hostHomes.find(x=>String(x.id)===String(row.property_id));
+    return '<article class="sg-host-enquiry"><b>'+esc(h?.title||'Property')+' · '+esc(row.sender_name)+'</b><small>'+esc(bookingStatus(row))+'</small><p>'+esc(b.checkIn+' → '+b.checkOut+' · '+b.guests+' guests')+'</p><p>Estimated stay total · '+esc(bookingMoney(b.estimatedTotal,b.currency))+'</p>'+(b.notes?'<p>'+esc(b.notes)+'</p>':'')+'<a href="mailto:'+encodeURIComponent(row.sender_email)+'">'+esc(row.sender_email)+'</a><label>Request status <select data-enquiry-status="'+esc(row.id)+'">'+[['new','Awaiting response'],['contacted','In discussion'],['qualified','Accept request'],['closed','Close request']].map(([v,l])=>'<option value="'+v+'"'+(row.status===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label></article>';
+  }
+  function hostBookingCalendar(){
+    const month=state.hostBookingMonth||currentFlightDate().slice(0,7),first=new Date(month+'-01T00:00:00Z');
+    if(!Number.isFinite(first.getTime()))return '';
+    const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+    const requests=state.hostEnquiries.map(row=>({row,b:bookingFromEnquiry(row)})).filter(x=>x.b&&x.row.status!=='closed');
+    const cells=Array.from({length:count},(_,i)=>{
+      const day=month+'-'+String(i+1).padStart(2,'0'),hits=requests.filter(x=>x.b.checkIn<=day&&day<x.b.checkOut);
+      return '<div style="min-height:42px;padding:4px;border:1px solid #d8dfe5;border-radius:5px"><b>'+String(i+1)+'</b>'+(hits.length?'<small style="display:block">'+hits.length+' req.</small>':'')+'</div>';
+    }).join('');
+    return '<div class="sg-host-inbox"><div class="sg-panel-head"><span>REQUEST SCHEDULE</span><h2>Stay calendar</h2><p>Requested nights across your listings. This does not reserve inventory.</p></div><div><button type="button" data-action="booking-month-prev">←</button> <b>'+esc(first.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}))+'</b> <button type="button" data-action="booking-month-next">→</button></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px">'+Array.from({length:(first.getUTCDay()+6)%7},()=>'<div></div>').join('')+cells+'</div></div>';
+  }
+  function shiftBookingMonth(delta){const d=new Date((state.hostBookingMonth||currentFlightDate().slice(0,7))+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+delta);state.hostBookingMonth=d.toISOString().slice(0,7);render()}
+  function bookingModal(id){
+    const h=state.homes.find(x=>String(x.id)===String(id));
+    if(!h)return notify('This stay is no longer available.',true);
+    if(!state.user){loginModal();notify('Sign in to request a stay.');return}
+    if(String(h.owner_id||'')===String(state.user.id))return notify('This is your own listing.',true);
+    if((h.rental_period||'night')!=='night'||!(Number(h.nightly_rate)>0)||h.available===false)return notify('Ask the host about availability and pricing.',true);
+    modal('<div class="sg-modal-kicker">SONGAHOMES · STAY REQUEST</div><h2>Request '+esc(h.title)+'</h2><p>Nightly rate · '+esc(bookingMoney(h.nightly_rate,h.currency))+' · Up to '+esc(h.max_guests||1)+' guests</p><form id="sg-booking-form" class="sg-form" data-id="'+esc(h.id)+'"><label>Check-in<input name="check_in" type="date" min="'+currentFlightDate()+'" required></label><label>Check-out<input name="check_out" type="date" min="'+currentFlightDate()+'" required></label><label>Guests<input name="guests" type="number" min="1" max="'+esc(h.max_guests||1)+'" value="1" required></label><label>Message to host<textarea name="notes" maxlength="2000" rows="3"></textarea></label><p id="sg-booking-estimate" aria-live="polite">Choose dates to see the estimate.</p><small>Price is an estimate before fees. The host must confirm availability and final terms.</small><button class="sg-primary" type="submit">Send stay request</button></form>');
+  }
+  function bookingEstimate(form){
+    const h=state.homes.find(x=>String(x.id)===String(form.dataset.id)),fd=new FormData(form),a=String(fd.get('check_in')||''),z=String(fd.get('check_out')||''),n=bookingNights(a,z);
+    const total=h&&n>0&&n<=90?Math.round(n*Number(h.nightly_rate)*100)/100:null;
+    const label=$('#sg-booking-estimate');if(label)label.textContent=total===null?'Choose a valid stay of 1–90 nights.':n+' nights · Estimated total '+bookingMoney(total,h.currency);
+    return {h,a,z,n,total,guests:Number(fd.get('guests')),notes:String(fd.get('notes')||'').trim()};
+  }
+  async function submitBooking(form){
+    if(!state.user)throw new Error('Sign in to request a stay.');
+    const {h,a,z,n,total,guests,notes}=bookingEstimate(form);
+    if(!h||(h.rental_period||'night')!=='night'||h.available===false||!(Number(h.nightly_rate)>0)||!Number.isInteger(n)||n<1||n>90||a<currentFlightDate()||total===null||!Number.isInteger(guests)||guests<1||guests>Number(h.max_guests||1))throw new Error('Check your dates and guest count.');
+    const body={checkIn:a,checkOut:z,guests,estimatedTotal:total,currency:h.currency||'KES',notes};
+    await rest('songa_home_enquiries','',{method:'POST',body:{property_id:h.id,user_id:state.user.id,sender_name:accountName(),sender_email:state.user.email||'',sender_phone:'',message:BOOKING_PREFIX+JSON.stringify(body),enquiry_source:BOOKING_SOURCE}});
+    $('#sg-modal').innerHTML='';notify('Stay request sent to the host. View it in your stay messages.');
+  }
+  async function loadGuestBookings(){
+    state.guestBookingRequests=[];if(!state.user||!READY)return;
+    try{state.guestBookingRequests=await rest('songa_home_enquiries','select=id,property_id,message,enquiry_source,status,created_at&user_id=eq.'+encodeURIComponent(state.user.id)+'&enquiry_source=eq.'+BOOKING_SOURCE+'&order=created_at.desc&limit=100')}
+    catch(error){console.warn('[SongaHomes] Stay requests unavailable',error)}
+  }
+  function guestBookingPanel(){
+    const rows=(state.guestBookingRequests||[]).filter(bookingFromEnquiry);
+    return '<div class="sb-message-list"><h2>Your stay requests</h2>'+(rows.length?rows.map(row=>{
+      const b=bookingFromEnquiry(row),h=state.homes.find(x=>String(x.id)===String(row.property_id));
+      return '<article class="sb-message-card"><div class="sb-message-copy"><b>'+esc(h?.title||'Songa stay')+'</b><small>'+esc(bookingStatus(row))+'</small><p>'+esc(b.checkIn+' → '+b.checkOut+' · '+b.guests+' guests')+'</p><p>Estimated total · '+esc(bookingMoney(b.estimatedTotal,b.currency))+'</p></div></article>';
+    }).join(''):'<p>No stay requests yet.</p>')+'</div>';
+  }
   function homeDetail(){
     const h=state.selectedHome||state.homes.find(x=>String(x.id)===decodeURIComponent(state.route.split('/').pop())||String(x.slug)===decodeURIComponent(state.route.split('/').pop()));
     if(!h)return '<section class="sg-panel"><p>Loading this stay…</p></section>';
     return '<section class="sg-detail"><button data-action="back-homes" class="sg-back">← Homes</button>'+homeCard(h,0)+
       '<section class="sg-panel"><h2>Amenities</h2><p>'+esc((h.amenities||[]).join(' · ')||'Ask the host for details.')+'</p><p>'+esc(h.description||'')+'</p>'+
       '<p>Guest reviews are shown on verified listings when available.</p>'+
-      '<button class="sg-primary" data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></section></section>';
+      '<button class="sg-primary" data-action="request-home-booking" data-id="'+esc(h.id)+'">Request a stay</button> <button class="sg-secondary" data-action="contact-home" data-id="'+esc(h.id)+'">Contact host</button></section></section>';
   }
   function modal(content){const m=$('#sg-modal');if(m)m.innerHTML='<div class="sg-modal-backdrop"><div class="sg-modal" role="dialog" aria-modal="true">'+content+'<button class="sg-modal-close" type="button" data-action="close-modal" aria-label="Close dialog">×</button></div></div>'}
   function authConfigNotice(){return READY?'':'<p class="sg-form-message" role="alert">Sign-in is not configured for this preview. In Cloudflare Pages → Settings → Variables and Secrets, add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Preview environment, then rebuild. Use only the public anon/publishable key, never a service-role key.</p>'}
@@ -1351,10 +1413,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       state.isHomesAdmin=membership.length>0;
       if(state.isHomesAdmin){
         state.pendingHomes=await rest('songa_homes','select=id,title,city,country,host_display_name,created_at,status&status=eq.pending_review&order=created_at.asc&limit=100');
-        state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,status,created_at&order=created_at.desc&limit=100');
+        state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,enquiry_source,status,created_at&order=created_at.desc&limit=100');
       }else if(state.hostHomes.length){
         const ids=state.hostHomes.map(h=>h.id).join(',');
-        state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,status,created_at&property_id=in.('+ids+')&order=created_at.desc&limit=100');
+        state.hostEnquiries=await rest('songa_home_enquiries','select=id,property_id,sender_name,sender_email,sender_phone,message,enquiry_source,status,created_at&property_id=in.('+ids+')&order=created_at.desc&limit=100');
       }
       state.hostConversations=await rest('songa_home_conversations','select=id,property_id,guest_user_id,last_message_at,status&host_user_id=eq.'+encodeURIComponent(state.user.id)+'&order=last_message_at.desc&limit=100');
     }catch(e){state.hostHomesError=e.message||'Could not load host properties or enquiries.'}
@@ -1501,6 +1563,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<form id="sg-enquiry-form" class="sg-form" data-id="'+esc(h.id)+'"><label>Your name<input name="name" required minlength="2" maxlength="120" value="'+esc(state.user?accountName():'')+'"></label><label>Email<input name="email" type="email" required maxlength="254" value="'+esc(state.user?.email||'')+'"></label><label>Phone (optional)<input name="phone" maxlength="30"></label><label>Message<textarea name="message" required minlength="5" maxlength="3000">Is this stay available for my dates?</textarea></label><button class="sg-primary">Send enquiry</button></form>');
   }
   async function loadGuestConversations(force){
+    await loadGuestBookings();
     if(!state.user||!READY){state.guestConversations=[];state.guestConversationPreviews={};return;}
     try{
       const rows=await rest('songa_home_conversations','select=id,property_id,host_user_id,last_message_at,status&guest_user_id=eq.'+encodeURIComponent(state.user.id)+'&order=last_message_at.desc&limit=100');
@@ -1521,7 +1584,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       const preview=state.guestConversationPreviews[c.id];
       return '<article class="sb-message-card"><div class="sb-message-avatar">⌂</div><div class="sb-message-copy"><b>'+esc(h?.title||'SongaHomes property')+'</b><small>'+esc([h?.city,h?.country].filter(Boolean).join(' · ')||'Private host conversation')+' · '+esc(when(c.last_message_at))+'</small><p>'+esc(preview?.body||'Conversation started. Send a message to continue.')+'</p></div><button type="button" data-action="open-home-chat" data-id="'+esc(c.property_id)+'" data-conversation-id="'+esc(c.id)+'">Open chat ↗</button></article>';
     }).join('');
-    return '<section class="sb-page sb-messages-page"><header class="sb-directory-hero"><span class="sb-eyebrow">SONGAHOMES · PRIVATE INBOX</span><h1>Every stay chat.<br><em>In one place.</em></h1><p>Ask hosts about availability, pricing, amenities and house rules. Keep the conversation in Songa while you decide.</p><div class="sb-directory-actions"><a href="/homes" data-route="/homes">Explore stays ↗</a><a href="/homes/listings" data-route="/homes/listings">Browse properties ↗</a></div></header><div class="sb-message-list">'+(cards||'<div class="sb-empty-state"><b>No conversations yet.</b><span>Open a SongaHomes listing and choose Message host to start a private conversation.</span><a href="/homes/listings" data-route="/homes/listings">Find a property ↗</a></div>')+'</div></section>';
+    return '<section class="sb-page sb-messages-page"><header class="sb-directory-hero"><span class="sb-eyebrow">SONGAHOMES · PRIVATE INBOX</span><h1>Every stay chat.<br><em>In one place.</em></h1><p>Ask hosts about availability, pricing, amenities and house rules. Keep the conversation in Songa while you decide.</p><div class="sb-directory-actions"><a href="/homes" data-route="/homes">Explore stays ↗</a><a href="/homes/listings" data-route="/homes/listings">Browse properties ↗</a></div></header>'+guestBookingPanel()+'<div class="sb-message-list">'+(cards||'<div class="sb-empty-state"><b>No conversations yet.</b><span>Open a SongaHomes listing and choose Message host to start a private conversation.</span><a href="/homes/listings" data-route="/homes/listings">Find a property ↗</a></div>')+'</div></section>';
   }
   async function loadHomeChatMessages(conversationId){
     state.homeChatLoading=true;
@@ -1799,6 +1862,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='toggle-auth'){state.loginMode=state.loginMode==='signin'?'signup':'signin';modal('<div class="sg-modal-kicker">YOUR SONGA ACCOUNT</div><h2>'+(state.loginMode==='signup'?'Create your account.':'Welcome back.')+'</h2>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="6" required></label><button class="sg-primary" type="submit">'+(state.loginMode==='signup'?'Create account':'Sign in')+'</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><div class="sg-auth-divider"><span>OR</span></div><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="toggle-auth">'+(state.loginMode==='signup'?'Already have an account? Sign in':'Create an account instead')+'</button>')}
       else if(kind==='logout'){if(READY&&state.session)await fetch(BASE+'/auth/v1/logout',{method:'POST',headers:{apikey:ANON,Authorization:'Bearer '+state.session.access_token}});state.session=null;state.user=null;localStorage.removeItem(SESSION_KEY);navigate('live','/');notify('Signed out.')}
       else if(kind==='watch'){const f=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(action.dataset.id));if(f)await addWatch(f)}
+      else if(kind==='request-home-booking')bookingModal(action.dataset.id);
+      else if(kind==='booking-month-prev')shiftBookingMonth(-1);
+      else if(kind==='booking-month-next')shiftBookingMonth(1);
       else if(kind==='contact-home')await contactHome(action.dataset.id);
       else if(kind==='open-home-chat')await openHomeChat(action.dataset.id,action.dataset.conversationId);
       else if(kind==='refresh-home-chat'){const c=state.activeHomeConversation;if(c){await loadHomeChatMessages(c.id);const h=state.homes.concat(state.hostHomes).find(x=>String(x.id)===String(c.property_id));if(h)modal(homeChatMarkup(h,c));}}
@@ -1836,6 +1902,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(f.id==='sg-search-form'){e.preventDefault();await handleSearch(new FormData(f).get('query'))}
       else if(f.id==='sg-auth-form'||f.id==='sg-host-auth-form'){e.preventDefault();await submitAuth(f)}
       else if(f.id==='sg-comment-form'){e.preventDefault();await submitComment(f)}
+      else if(f.id==='sg-booking-form'){e.preventDefault();await submitBooking(f)}
       else if(f.id==='sg-home-chat-form'){e.preventDefault();await submitHomeChat(f)}
       else if(f.id==='sg-preferences-form'){e.preventDefault();await savePreferences(f)}
       else if(f.id==='sg-host-profile-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await saveHostProfile(f)}
@@ -1855,8 +1922,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!['new','contacted','qualified','closed'].includes(status))throw new Error('Invalid enquiry status.');
     await rest('songa_home_enquiries','id=eq.'+encodeURIComponent(id),{method:'PATCH',body:{status}});
     const item=state.hostEnquiries.find(x=>String(x.id)===String(id));if(item)item.status=status;
+    if(item&&bookingFromEnquiry(item))render();
     notify('Enquiry status updated.');
   }
+  document.addEventListener('input',e=>{const f=e.target.closest('#sg-booking-form');if(f)bookingEstimate(f)});
   document.addEventListener('change',e=>{
     const request=e.target.closest('[data-stay-request-status]');
     if(request){updateStayRequestStatus(request.dataset.stayRequestStatus,request.value).catch(err=>notify(err.message||'Could not update stay request.',true));return;}
@@ -1979,6 +2048,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop())||String(h.slug)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop()))||null;
     render();
+    const incomingFlight=new URLSearchParams(location.search).get('flight')||'';
+    if(location.pathname==='/flights/search'&&/^[A-Z]{1,3}\d{1,4}[A-Z]?$/i.test(incomingFlight))await searchFlight(incomingFlight);
     await loadAnnouncements();
     startRealtime();
     setInterval(async()=>{
