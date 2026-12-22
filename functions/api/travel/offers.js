@@ -31,13 +31,27 @@ export async function onRequest({request,env}) {
         {headers:{'X-Access-Token':token}});
       if (!res.ok) return reply({error:'The fare provider is temporarily unavailable.'},502);
       const data = await res.json();
-      const fares = (Array.isArray(data.data)?data.data:[]).filter(f=>
-        f && String(f.departure_at||'').slice(0,10)===date && Number(f.price)>0 &&
+      const today=new Date().toISOString().slice(0,10);
+      const mapFares=(payload,accept)=>(Array.isArray(payload.data)?payload.data:[]).filter(f=>
+        f && accept(String(f.departure_at||'').slice(0,10)) && Number(f.price)>0 &&
         typeof f.link==='string' && f.link.startsWith('/search/') && f.link.length<1500
       ).map(f=>({price:Number(f.price),currency:'USD',airline:String(f.airline||''),
         flightNumber:String(f.flight_number||''),departure:f.departure_at,transfers:Number(f.transfers||0),
         link:f.link})).sort((a,b)=>a.price-b.price);
-      return reply({fares,checkedAt:new Date().toISOString(),source:'Aviasales cached fares'});
+      let fares=mapFares(data,d=>d===date);
+      let alternativeDates=false;
+      if (!fares.length) {
+        try {
+          q.set('departure_at',date.slice(0,7));
+          const nearby=await fetch('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?'+q,
+            {headers:{'X-Access-Token':token}});
+          if (nearby.ok) {
+            fares=mapFares(await nearby.json(),d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>=today&&d!==date).slice(0,8);
+            alternativeDates=fares.length>0;
+          }
+        } catch {}
+      }
+      return reply({fares,alternativeDates,checkedAt:new Date().toISOString(),source:'Aviasales cached fares'});
     } catch { return reply({error:'The fare provider is temporarily unavailable.'},502); }
   }
   if (request.method === 'POST') {

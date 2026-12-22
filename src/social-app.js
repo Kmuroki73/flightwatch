@@ -1193,7 +1193,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(request!==f.request)return;
       if(!res.ok)throw new Error(data.error||'Fare comparison is temporarily unavailable.');
       f.fares=Array.isArray(data.fares)?data.fares:[];
-      f.message=f.fares.length?'Recent observations from Aviasales. Confirm the current price with the partner.':'No recent cached fares were found for this date. Try another date or check with Aviasales.';
+      f.message=data.alternativeDates?'No recent fares for the selected date. These are alternatives in the same month; check the date on each card.':f.fares.length?'Recent observations from Aviasales. Confirm the current price with the partner.':'No recent cached fares were found for this route and month. Check current prices with Aviasales.';
     }catch(e){if(request!==f.request)return;f.message=e.message||'Fare comparison is temporarily unavailable.';}
     finally{if(request===f.request){f.status='';if(state.page==='fare-compare')render();}}
   }
