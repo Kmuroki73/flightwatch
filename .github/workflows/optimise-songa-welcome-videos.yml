@@ -1,4 +1,5 @@
 name: Optimise Songa welcome videos
+# Mobile-first H.264 transcode; originals are replaced only when the output is smaller.
 
 on:
   workflow_dispatch:
