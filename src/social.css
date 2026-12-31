@@ -1629,3 +1629,40 @@ body,button,input,textarea,select{font-family:var(--sans)}
   .sg-2027-story-view-cover{min-height:240px;padding:18px}
 }
 @media(prefers-reduced-motion:reduce){.sg-2027-story-image img{transition:none}}
+
+
+/* SONGA 2027 · a dimensional thank-you, placed after the world clocks. */
+.sg-2027-thanks{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(130px,.7fr) minmax(0,2fr);align-items:center;gap:clamp(14px,3vw,34px);overflow:hidden;margin:clamp(18px,3vw,30px) 0 2px;padding:clamp(18px,3vw,30px);border:1px solid rgba(255,190,127,.27);border-radius:22px;background:radial-gradient(ellipse at 16% 48%,rgba(255,142,56,.22),transparent 36%),radial-gradient(ellipse at 95% 0%,rgba(117,91,192,.18),transparent 42%),linear-gradient(135deg,rgba(7,18,31,.96),rgba(14,28,45,.94) 54%,rgba(25,24,43,.95));box-shadow:0 22px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12)}
+.sg-2027-thanks:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.18;background:radial-gradient(circle at 18% 22%,#fff 0 1px,transparent 2px),radial-gradient(circle at 76% 70%,#ffd29b 0 1px,transparent 2px);background-size:37px 41px,53px 47px;mask-image:linear-gradient(90deg,#000,transparent 78%)}
+.sg-2027-thanks-orbit{position:relative;justify-self:center;width:clamp(116px,18vw,190px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 32% 25%,#fff6d8 0 1%,#ffbd70 3%,#e8752c 17%,#44233b 48%,#101d31 69%);box-shadow:inset -15px -18px 28px #020711aa,inset 5px 5px 18px #fff7,0 0 0 1px #ffd49a77,0 0 32px #f48a3c55,0 16px 30px #0008;transform:rotate(-12deg)}
+.sg-2027-thanks-orbit:before,.sg-2027-thanks-orbit:after{content:"";position:absolute;inset:-13%;border:1px solid rgba(255,195,129,.7);border-radius:50%;transform:rotateX(68deg) rotateZ(-24deg);box-shadow:0 0 13px #ffb56a44}
+.sg-2027-thanks-orbit:after{inset:-23%;border-color:rgba(130,188,255,.32);transform:rotateX(70deg) rotateZ(54deg)}
+.sg-2027-thanks-orbit i{position:absolute;width:13px;height:13px;top:12%;right:16%;border-radius:50%;background:#fff4d0;box-shadow:0 0 15px 5px #ffc16caa}
+.sg-2027-thanks-orbit b{position:absolute;width:35%;height:35%;border-radius:50%;background:linear-gradient(145deg,#ffe3ae,#e97929 46%,#7d351d);box-shadow:inset -6px -8px 10px #35132688,0 4px 20px #f78c3e55}
+.sg-2027-thanks-orbit span{z-index:1;color:#fff6e5;font-size:clamp(25px,4vw,42px);text-shadow:0 0 15px #fff,0 0 28px #ffb66d}
+.sg-2027-thanks-copy{display:grid;gap:10px;max-width:760px}
+.sg-2027-thanks-kicker{color:#ffca98;font:800 8px 'DM Mono',monospace;letter-spacing:1.7px}
+.sg-2027-thanks-copy h2{margin:0;color:#fff;font:400 clamp(25px,4.3vw,43px)/1.02 var(--display);letter-spacing:-.035em;text-wrap:balance}
+.sg-2027-thanks-copy h2 em{display:inline-block;color:#ff9a4d;font-style:normal;text-shadow:0 1px 0 #8b3a17,0 3px 0 #5a2c19,0 7px 15px #0009;transform:translateY(-1px)}
+.sg-2027-thanks-copy p{margin:0;color:#d1d9e1;font-size:clamp(11px,1.25vw,13px);line-height:1.75}
+.sg-2027-thanks-copy>strong{margin-top:3px;color:#ffc184;font:400 clamp(21px,3vw,31px)/1.1 var(--display);text-shadow:0 2px 0 #713519,0 5px 13px #0009}
+.sg-2027-thanks-copy>small{max-width:650px;color:#b5c3d0;font-size:11px;line-height:1.65}
+.sg-2027-thanks-signoff{display:flex;align-items:center;gap:11px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(255,211,164,.16)}
+.sg-2027-thanks-signoff>span{color:#8395a8;font:700 7px 'DM Mono',monospace;letter-spacing:1.4px}
+.sg-2027-thanks-signoff>b{color:#fff;font:800 10px var(--sans);letter-spacing:1.4px}
+.sg-2027-thanks-signoff i{color:#ff923f;font-style:normal}
+@media(max-width:640px){
+ .sg-2027-thanks{grid-template-columns:1fr;gap:13px;margin:16px 0 0;padding:17px 15px;border-radius:18px}
+ .sg-2027-thanks-orbit{width:96px;margin:8px auto 2px}
+ .sg-2027-thanks-copy{gap:9px}
+ .sg-2027-thanks-kicker{font-size:7px;letter-spacing:1.25px}
+ .sg-2027-thanks-copy h2{font-size:30px}
+ .sg-2027-thanks-copy p{font-size:11px}
+ .sg-2027-thanks-copy>strong{font-size:24px}
+ .sg-2027-thanks-copy>small{font-size:10px}
+ .sg-2027-thanks-signoff{margin-top:3px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sg-2027-thanks-orbit{animation:sg-thanks-float 7s ease-in-out infinite}
+ @keyframes sg-thanks-float{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-7px) rotate(-6deg)}}
+}

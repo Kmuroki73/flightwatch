@@ -2106,6 +2106,10 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div id="sg-2027-story-strip" class="sg-2027-story-strip">'+songa2027StoriesMarkup(new Date())+'</div>'+
       '<div class="sg-2027-world-heading"><b>THE WORLD IS TURNING TO 2027</b><small>Live local times · countdown to each city’s midnight</small></div>'+
       '<div class="sg-2027-world-clocks sg-2027-landing-clocks" id="sg-2027-landing-clocks"></div>'+
+      '<section class="sg-2027-thanks" aria-labelledby="sg-2027-thanks-title">'+
+        '<div class="sg-2027-thanks-orbit" aria-hidden="true"><i></i><b></b><span>✦</span></div>'+
+        '<div class="sg-2027-thanks-copy"><span class="sg-2027-thanks-kicker">A LITTLE NOTE FROM ALL OF US AT SONGA</span><h2 id="sg-2027-thanks-title">Every click. Every tap. <em>Every journey.</em></h2><p>Thank you for letting us be part of your plans, your discoveries and the moments that moved you. Every time we had the chance to help, you gave our journey a little more meaning.</p><strong>Happy New Year 2027.</strong><small>Here’s to more places discovered, more journeys made, more stays found — and many more ways we can help you go further.</small><div class="sg-2027-thanks-signoff"><span>WITH GRATITUDE,</span><b>TEAM SONGA <i>✦</i></b></div></div>'+
+      '</section>'+
     '</section>';
   }
   function songa2027GlobalSkyMarkup(){
