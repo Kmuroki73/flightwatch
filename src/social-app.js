@@ -36,6 +36,25 @@
   ];
   let songa2027ClockTimer=null;
   const SONGA_2027_FORMATTERS={zoned:new Map(),time:new Map(),date:new Map()};
+  const SONGA_2027_STORIES={
+    'kiritimati':{headline:'The first light of 2027',story:'Our Pacific postcard begins beneath a wide, quiet sky. A new year arrives with the ocean stretching towards every journey still waiting to happen.'},
+    'auckland':{headline:'Auckland opens the year',story:'Harbour reflections and the outline of the Sky Tower frame a fresh chapter. The first pages of 2027 are being written across Aotearoa.'},
+    'sydney':{headline:'A new chapter over Sydney Harbour',story:'The harbour, its bridge and the Opera House make a familiar silhouette for a brand-new beginning. The world is waking up to 2027.'},
+    'tokyo':{headline:'Tokyo welcomes the new year',story:'From the city streets to the first quiet moments of morning, Tokyo turns the page with a thousand journeys ready to begin.'},
+    'singapore':{headline:'A fresh year by Marina Bay',story:'The waterfront lights become a postcard for new plans, long-haul connections and the places waiting beyond the skyline.'},
+    'bangkok':{headline:'Bangkok begins again',story:'Along the Chao Phraya, the city starts another chapter. New routes, new tastes and new discoveries are waiting in 2027.'},
+    'dubai':{headline:'A bright beginning in Dubai',story:'The city skyline becomes a marker for big ideas and even bigger journeys. 2027 is now on the map in the Gulf.'},
+    'nairobi':{headline:'Nairobi is in 2027',story:'From the city skyline to the roads leading out towards the wild, Nairobi welcomes a year made for discovery, connection and new horizons.'},
+    'cairo':{headline:'A new year beside the Nile',story:'Cairo turns the page with the Nile flowing through a city of history, movement and stories that keep travelling.'},
+    'paris':{headline:'Paris turns the page',story:'Our Paris postcard follows the Seine beneath familiar city lights, with the Eiffel Tower on the horizon and a whole year of journeys ahead.'},
+    'london':{headline:'London welcomes 2027',story:'The Thames winds past the familiar London skyline as a fresh chapter begins. Somewhere, the next great journey is already taking shape.'},
+    'new-york':{headline:'A new year in New York',story:'The city that never sleeps turns another page. From bright avenues to quiet first mornings, 2027 arrives with possibility in every direction.'},
+    'los-angeles':{headline:'First light over Los Angeles',story:'Our West Coast postcard looks towards the Pacific horizon. A fresh year, a long coastline and a thousand ways to get moving.'},
+    'honolulu':{headline:'2027 reaches Honolulu',story:'A new chapter opens beside the Pacific, where the morning light meets the shoreline and the year begins with room to wander.'}
+  };
+  const SONGA_2027_SAVED_STORIES_KEY='songa-2027-community-stories-v1';
+  let songa2027SoundEnabled=(()=>{try{return localStorage.getItem('songa-2027-fireworks-sound')!=='false'}catch{return true}})();
+  let songa2027SoundContext=null,songa2027SoundBuffer=null,songa2027SoundUnlocked=false,songa2027SoundTimeout=null;
 
 
   const PUBLIC_INFO={"/carpool":{"heading":"Share the road.","body":"Songa Carpool is a planned travel service. Booking and matching are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/cargo":{"heading":"Move what matters.","body":"Songa Cargo is a planned travel service. Shipment booking and tracking are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/disruptions":{"heading":"When plans change, get clarity.","body":"Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.","links":[["/flights/search","Search a flight"],["/services","Travel assistance"],["/ai","Ask Songa AI"]]},"/ai":{"heading":"A clearer next move for your journey.","body":"Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.","links":[["/flights/search","Flight search"],["/homes","Find a stay"],["/services","Travel services"]]},"/services":{"heading":"Helpful services for the moments around your flight.","body":"Explore travel assistance, accommodation discovery and approved partner services. Affiliate relationships are labelled, and referral clicks are not confirmed bookings or revenue.","links":[["/disruptions","Flight disruption information"],["/homes","SongaHomes"],["/flights/search","Flight search"]]},"/connect":{"heading":"A better arrival for every guest.","body":"Songa Connect is the partner layer for property hosts, accommodation providers and transfer businesses. Contact Songa to discuss a listing or a partner pilot.","links":[["/host","Host Studio"],["/homes","SongaHomes"],["mailto:partners@songa.co.ke","Contact Songa partnerships"]]},"/about":{"heading":"The journey is more than the flight.","body":"Songa brings together flight status information, travel guidance and accommodation discovery. The product is designed for travellers in Kenya and international markets, with free property listings during launch.","links":[["/flights/search","Flight intelligence"],["/homes","SongaHomes"],["/host","List a property"]]},"/privacy":{"heading":"Your journey information remains yours.","body":"Songa uses account details, saved flights, travel preferences, property listings and enquiries to provide the services requested. Personal itineraries are not sold to advertisers. Essential storage supports requested services. If you allow analytics, Songa can store campaign labels and measure partner clicks. If you allow travel partner tracking, Travelpayouts Drive and affiliate links may be used. You can change your choices with Cookie settings in the footer. Partner sites have their own privacy notices. Contact privacy@songa.co.ke for privacy requests.","links":[["/about","About Songa"],["/homes","SongaHomes"],["/account","Account"]]},"/terms":{"heading":"Using Songa.","body":"Songa provides flight information from configured third-party providers and property details supplied by hosts or approved partners. Songa does not guarantee flight operations, property availability, pricing or booking outcomes. Confirm important details with airlines, hosts and booking partners.","links":[["/privacy","Privacy"],["/flights/search","Flight search"],["/homes","SongaHomes"]]}};
@@ -664,7 +683,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const prompt=state.user?
       '<form id="sg-community-form" class="sg-community-form sg-jetlag-composer"><div class="sg-composer-main"><span class="sg-composer-avatar">'+avatar+'</span><div class="sg-composer-editor"><textarea name="caption" maxlength="2000" placeholder="What’s your jetlag? Flight delay, airport moment, travel tip, connection or destination story…" aria-label="Write your Jetlag post"></textarea><div class="sg-composer-preview" id="sg-composer-preview" hidden></div><div class="sg-composer-count"><span>Share a moment with travellers everywhere</span><b id="sg-composer-count">0 / 2,000</b></div></div></div>'+
       '<div class="sg-post-location"><input name="location_label" maxlength="100" placeholder="Add a place (optional)" aria-label="Post location"><button type="button" data-action="post-location">⌖ Add location</button></div>'+
-      communityNameFields()+'<div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
+      communityNameFields()+'<div class="sg-text-only-prompt"><b>TEXT-ONLY POSTS WELCOME</b><span>No attachment required. Share words on their own, or optionally add a photo/video.</span></div><div class="sg-community-form-tools"><label class="sg-attach-label">＋ Add photo / video · optional<input type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><select name="moment_type" aria-label="Jetlag topic"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select><button class="sg-primary" type="submit">Post Jetlag ↗</button></div><small>Text is enough. Add a photo or video only if it helps tell your story.</small></form>':
       '<div class="sg-community-signin"><p>Share a flight delay, airport moment, travel tip or journey story.</p><button class="sg-primary" type="button" data-action="login">Sign in to post</button></div>';
     return '<section class="sg-community-composer sg-jetlag-compose"><div class="sg-jetlag-compose-heading"><span>SONGA · JETLAG</span><h2>Every journey has a story.</h2><p>Flight updates, delays, layovers, airport experiences, travel tips and destination moments.</p></div>'+prompt+'</section>';
   }
@@ -1382,7 +1401,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const mobileTabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']];
     return '<div class="sg-app '+(state.page==='live'?'is-journey-feed':'')+'">'+songa2027GlobalSkyMarkup()+'<header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
-      '<div class="sg-header-user">'+(new Date().getFullYear()===2027?'<button class="sg-2027-header-prints" type="button" data-action="open-2027-prints">✦ My Prints</button>':'')+'<button class="sg-desktop-post" type="button" data-action="post">＋ Post Jetlag</button>'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
+      '<div class="sg-header-user">'+(is2027WelcomeWindow()?'<button class="sg-2027-header-prints" type="button" data-action="open-2027-prints">✦ My Prints</button><button class="sg-2027-sound-control" type="button" data-action="toggle-2027-sound">'+(songa2027SoundEnabled?'♫ SOUND ON':'♫ SOUND OFF')+'</button>':'')+'<button class="sg-desktop-post" type="button" data-action="post">＋ Post Jetlag</button>'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post Jetlag</button></div>'+
       discoveryRail()+
       '<nav class="sg-travel-shortcuts" aria-label="Travel booking tools"><a href="/flights/fares" data-route="/flights/fares">Compare flight prices ↗</a><a href="/travel-offers" data-route="/travel-offers">Travel partners ↗</a></nav>'+
@@ -1507,8 +1526,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<form id="sg-post-form" class="sg-form sg-jetlag-modal-form"><label>Your Jetlag<textarea name="caption" maxlength="2000" required placeholder="What happened on your journey?"></textarea></label>'+
       '<label>Journey topic<select name="moment_type"><option value="travel">Travel moment</option><option value="flight-help">Flight delay / disruption</option><option value="stay-request">Looking for a stay</option><option value="trip-update">Trip story / travel tip</option></select></label>'+
       '<label>Destination (optional)<input name="destination" maxlength="100" placeholder="e.g. Nairobi, Doha or London"></label>'+
-      communityNameFields()+'<label>Add a photo or video (optional)<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>'+
-      '<small class="sg-upload-note">Text-only posts are welcome. Photos and videos are optional, up to 50 MB.</small>'+
+      communityNameFields()+'<div class="sg-text-only-prompt"><b>TEXT-ONLY POSTS WELCOME</b><span>Write your update and post it without attaching anything. Photos and videos are optional.</span></div><label>Add a photo or video · optional<input name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label>'+
+      '<small class="sg-upload-note">Text posts publish immediately. Add a photo/video only when it adds something to your story (up to 50 MB).</small>'+
       '<button class="sg-primary">Post Jetlag ↗</button><p id="sg-post-message" class="sg-form-message"></p></form>');
   }
   function filteredBySearch(){
@@ -1751,7 +1770,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!state.user)throw new Error('Sign in to post.');
     const fd=new FormData(form),mediaField=form.querySelector('[name=media]'),file=mediaField&&mediaField.files?mediaField.files[0]:null;
     const caption=String(fd.get('caption')||'').trim();
-    if(!caption&&!file)throw new Error('Write something or attach a photo/video.');
+    if(!caption&&!file)throw new Error('Write a text update or add a photo/video.');
     if(caption.length>2000)throw new Error('Community updates must be 2,000 characters or fewer.');
     let mediaUrl=null,mediaType='text';
     if(file){
@@ -1878,9 +1897,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     catch{notify('Your 2027 Prints could not be saved on this device. Check available storage.',true);}
   }
   function record2027Activity(type,details){
-    const date=localDateStamp();
+    const info=details||{},date=String(info.date||localDateStamp());
     if(!date.startsWith('2027-'))return;
-    const data=read2027Prints(),info=details||{};
+    const data=read2027Prints();
     const id=String(info.id||type+'-'+date+'-'+(info.label||info.place||Date.now()));
     if(data.events.some(x=>x&&x.type===type&&String(x.id)===id))return;
     data.events.push({
@@ -1926,6 +1945,97 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       }catch{return '';}
     }).join('');
   }
+  function updateSonga2027SoundButtons(){
+    document.querySelectorAll('.sg-2027-sound-control').forEach(button=>{
+      button.textContent=songa2027SoundEnabled?'♫ FIREWORKS SOUND ON':'♫ FIREWORKS MUTED';
+      button.setAttribute('aria-pressed',String(songa2027SoundEnabled));
+      button.setAttribute('aria-label',songa2027SoundEnabled?'Mute New Year fireworks sound':'Enable New Year fireworks sound');
+      button.title=songa2027SoundEnabled&&!songa2027SoundUnlocked?'Sound is on. Tap once to activate audio in your browser.':'Toggle New Year fireworks sound';
+    });
+  }
+  function stopSonga2027Sound(){
+    if(songa2027SoundTimeout){clearTimeout(songa2027SoundTimeout);songa2027SoundTimeout=null;}
+    if(songa2027SoundContext&&songa2027SoundContext.state==='running')songa2027SoundContext.suspend().catch(()=>{});
+  }
+  function playSonga2027FireworkSound(){
+    const ctx=songa2027SoundContext;if(!ctx||ctx.state!=='running'||!songa2027SoundEnabled)return;
+    const start=ctx.currentTime+.015,output=ctx.createGain();output.gain.value=.15;
+    const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+    if(pan){pan.pan.value=(Math.random()-.5)*1.7;output.connect(pan);pan.connect(ctx.destination);}else output.connect(ctx.destination);
+    const boom=ctx.createOscillator(),boomGain=ctx.createGain();boom.type='sine';
+    boom.frequency.setValueAtTime(105+Math.random()*45,start);boom.frequency.exponentialRampToValueAtTime(38+Math.random()*12,start+.72);
+    boomGain.gain.setValueAtTime(.0001,start);boomGain.gain.linearRampToValueAtTime(.7,start+.025);boomGain.gain.exponentialRampToValueAtTime(.0001,start+.95);
+    boom.connect(boomGain);boomGain.connect(output);boom.start(start);boom.stop(start+1);
+    if(!songa2027SoundBuffer){
+      const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.95),ctx.sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,1.7);
+      songa2027SoundBuffer=buffer;
+    }
+    const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),noiseGain=ctx.createGain();noise.buffer=songa2027SoundBuffer;
+    filter.type='lowpass';filter.frequency.setValueAtTime(6200,start);filter.frequency.exponentialRampToValueAtTime(500,start+.8);
+    noiseGain.gain.setValueAtTime(.0001,start);noiseGain.gain.linearRampToValueAtTime(.31,start+.035);noiseGain.gain.exponentialRampToValueAtTime(.0001,start+.88);
+    noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(output);noise.start(start);noise.stop(start+.9);
+    for(let i=0;i<5;i++){
+      const crackle=ctx.createOscillator(),gain=ctx.createGain(),at=start+.12+Math.random()*.42;
+      crackle.type='triangle';crackle.frequency.setValueAtTime(900+Math.random()*1800,at);crackle.frequency.exponentialRampToValueAtTime(180+Math.random()*250,at+.16);
+      gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.085,at+.008);gain.gain.exponentialRampToValueAtTime(.0001,at+.19);
+      crackle.connect(gain);gain.connect(output);crackle.start(at);crackle.stop(at+.2);
+    }
+    setTimeout(()=>{try{output.disconnect()}catch{}},1200);
+  }
+  function scheduleSonga2027FireworkSound(){
+    if(songa2027SoundTimeout){clearTimeout(songa2027SoundTimeout);songa2027SoundTimeout=null;}
+    if(!songa2027SoundEnabled||!songa2027SoundUnlocked||!is2027WelcomeWindow())return;
+    songa2027SoundTimeout=setTimeout(()=>{
+      if(!songa2027SoundEnabled||!is2027WelcomeWindow())return;
+      playSonga2027FireworkSound();scheduleSonga2027FireworkSound();
+    },1700+Math.random()*2300);
+  }
+  function startSonga2027SoundFromGesture(){
+    if(!songa2027SoundEnabled||!is2027WelcomeWindow())return;
+    const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;
+    try{if(!songa2027SoundContext)songa2027SoundContext=new AudioCtor()}catch{return;}
+    const resume=songa2027SoundContext.state==='suspended'?songa2027SoundContext.resume():Promise.resolve();
+    Promise.resolve(resume).then(()=>{
+      if(!songa2027SoundEnabled||!is2027WelcomeWindow())return;
+      if(!songa2027SoundUnlocked){songa2027SoundUnlocked=true;playSonga2027FireworkSound();}
+      scheduleSonga2027FireworkSound();updateSonga2027SoundButtons();
+    }).catch(()=>{});
+  }
+  function toggleSonga2027Sound(){
+    songa2027SoundEnabled=!songa2027SoundEnabled;
+    try{localStorage.setItem('songa-2027-fireworks-sound',String(songa2027SoundEnabled))}catch{}
+    if(songa2027SoundEnabled)startSonga2027SoundFromGesture();else stopSonga2027Sound();
+    updateSonga2027SoundButtons();
+  }
+  function songa2027StoryCards(now){
+    const arrived=SONGA_2027_CITIES.filter(city=>{try{return zoned2027Parts(now,city.zone).year>=2027}catch{return false}});
+    if(!arrived.length)return '<div class="sg-2027-story-wait">The first city postcards will appear as each local clock enters 2027.</div>';
+    const saved=(()=>{try{return new Set(JSON.parse(localStorage.getItem(SONGA_2027_SAVED_STORIES_KEY)||'[]'))}catch{return new Set()}})();
+    return arrived.map(city=>{
+      const story=SONGA_2027_STORIES[city.id];if(!story)return '';
+      const done=saved.has(city.id);
+      return '<article class="sg-2027-story-card"><div class="sg-2027-story-meta"><span>✦ SONGA CITY POSTCARD</span><small>'+esc(city.country)+'</small></div><b>'+esc(city.name)+' · 2027</b><h3>'+esc(story.headline)+'</h3><p>'+esc(story.story)+'</p><button type="button" data-action="save-2027-story" data-city-id="'+esc(city.id)+'" '+(done?'disabled':'')+'>'+(done?'✓ Saved to community':'Save story to Jetlag ↗')+'</button></article>';
+    }).join('');
+  }
+  function songa2027StoriesMarkup(now){return songa2027StoryCards(now);}
+  async function saveSonga2027CityStory(cityId){
+    const city=SONGA_2027_CITIES.find(item=>item.id===String(cityId)),story=city&&SONGA_2027_STORIES[city.id];
+    if(!city||!story)throw new Error('This city story is not available.');
+    if(zoned2027Parts(new Date(),city.zone).year<2027)throw new Error(city.name+' has not reached 2027 yet. Its story will appear at local midnight.');
+    if(!state.user){loginModal();notify('Sign in to save this city postcard to the Jetlag community.');return;}
+    const localKey=SONGA_2027_SAVED_STORIES_KEY;
+    const alreadySaved=(()=>{try{return new Set(JSON.parse(localStorage.getItem(localKey)||'[]')).has(city.id)}catch{return false}})();
+    const existing=(state.posts||[]).find(post=>String(post.owner_id||'')===String(state.user.id)&&post.title==='2027 in '+city.name&&String(post.caption||'').includes('SONGA CITY POSTCARD'));
+    const markSaved=()=>{const saved=new Set();try{JSON.parse(localStorage.getItem(localKey)||'[]').forEach(x=>saved.add(x))}catch{}saved.add(city.id);try{localStorage.setItem(localKey,JSON.stringify([...saved]))}catch{}};
+    if(existing||alreadySaved){markSaved();updateSonga2027WorldClocks();notify(city.name+' is already in your Jetlag community.');return;}
+    const parts=zoned2027Parts(new Date(),city.zone),date=String(parts.year)+'-'+String(parts.month).padStart(2,'0')+'-'+String(parts.day).padStart(2,'0');
+    const caption='SONGA CITY POSTCARD · '+city.name.toUpperCase()+' · 2027\n\n'+story.headline+'. '+story.story+'\n\nA little New Year moment from Songa. Where should we travel next?';
+    const body={owner_id:state.user.id,author_display_name:null,title:'2027 in '+city.name,caption,post_type:'travel',moment_type:'trip-update',destination:city.name,media_type:'text',media_url:null,status:'published',visibility:'public'};
+    await rest('songa_social_posts','',{method:'POST',body});
+    record2027Activity('moment',{id:'2027-city-'+city.id,date,label:'2027 in '+city.name,place:city.name});
+    markSaved();state.postsLoaded=false;await loadPosts(true);await loadEngagement();render();notify(city.name+'’s 2027 postcard has been saved to Jetlag.');
+  }
   function updateSonga2027WorldClocks(){
     const roots=[$('#sg-2027-world-clocks'),$('#sg-2027-landing-clocks')].filter(Boolean);
     if(!roots.length&&!document.querySelector('.sg-2027-map-point'))return;
@@ -1938,6 +2048,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Nairobi',local=zoned2027Parts(now,zone);
     const target=local.year>=2027?'WELCOME TO 2027':worldCountdown(Math.max(0,nextZonedMidnight(now,zone)-now.getTime()));
     document.querySelectorAll('[data-sg-2027-local-countdown]').forEach(node=>{node.textContent=target;});
+    const storyRoot=$('#sg-2027-story-strip');
+    if(storyRoot){const markup=songa2027StoriesMarkup(now);if(storyRoot.innerHTML!==markup)storyRoot.innerHTML=markup;}
   }
   function startSonga2027Clock(){
     if(!is2027WelcomeWindow())return;
@@ -1957,16 +2069,20 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function songa2027LandingHero(){
     if(!is2027WelcomeWindow())return '';
     return '<section class="sg-2027-landing" aria-labelledby="sg-2027-landing-title">'+
-      '<div class="sg-2027-landing-top"><span><i></i> SONGA · AROUND THE WORLD</span><button type="button" data-action="open-2027-prints">✦ MY 2027 PRINTS</button></div>'+
+      '<div class="sg-2027-landing-top"><span><i></i> SONGA · AROUND THE WORLD</span><div><button class="sg-2027-sound-control" type="button" data-action="toggle-2027-sound">'+(songa2027SoundEnabled?'♫ FIREWORKS SOUND ON':'♫ FIREWORKS MUTED')+'</button> <button type="button" data-action="open-2027-prints">✦ MY 2027 PRINTS</button></div></div>'+
       '<div class="sg-2027-landing-main"><div class="sg-2027-landing-copy"><small>FROM ALL OF US AT SONGA — AND ALL THE BIRDS IN THE SKY</small><h1 id="sg-2027-landing-title">HAPPY NEW YEAR <em>2027</em></h1><p>As the year turns across the planet, follow the first celebrations in the Pacific through Asia, Africa, Europe and the Americas. Your next journey starts here.</p><div class="sg-2027-local-clock"><span>YOUR LOCAL COUNTDOWN</span><b data-sg-2027-local-countdown>--h --m --s</b></div><div class="sg-2027-landing-actions"><button class="sg-primary" type="button" data-action="open-2027-prints">Save my 2027 Prints ↗</button><span>Places · Flights · Stays · Dreams · Songa moments</span></div></div>'+
       '<div class="sg-2027-sky-map"><div class="sg-2027-sky-firework sky-fw-a"></div><div class="sg-2027-sky-firework sky-fw-b"></div><div class="sg-2027-sky-firework sky-fw-c"></div><div class="sg-2027-globe-large"><div class="sg-2027-globe-orbit orbit-one"></div><div class="sg-2027-globe-orbit orbit-two"></div><div class="sg-2027-globe-shine"></div>'+songa2027MapSvg()+'<span class="sg-2027-globe-plane">✈</span></div><div class="sg-2027-map-caption"><b>ONE WORLD</b><i>·</i><span>14 CITIES</span><i>·</i><span>ONE SHARED NEW YEAR</span></div></div></div>'+
       '<div class="sg-2027-world-heading"><b>THE WORLD IS TURNING TO 2027</b><small>Live local times · countdown to each city’s midnight</small></div>'+
       '<div class="sg-2027-world-clocks sg-2027-landing-clocks" id="sg-2027-landing-clocks"></div>'+
+      '<div class="sg-2027-stories-heading"><div><span>THE WORLD IS WELCOMING 2027</span><b>City stories, one midnight at a time.</b></div><small>Save a Songa postcard to the Jetlag community.</small></div>'+
+      '<div id="sg-2027-story-strip" class="sg-2027-story-strip">'+songa2027StoriesMarkup(new Date())+'</div>'+
     '</section>';
   }
   function songa2027GlobalSkyMarkup(){
     if(!is2027WelcomeWindow())return '';
-    return '<div class="sg-2027-global-sky" aria-hidden="true"><span class="sg-2027-global-burst global-a"></span><span class="sg-2027-global-burst global-b"></span><span class="sg-2027-global-burst global-c"></span><span class="sg-2027-global-burst global-d"></span><i class="sg-2027-global-streak streak-a"></i><i class="sg-2027-global-streak streak-b"></i></div>';
+    const designs=['chrysanthemum','peony','willow','ring','palm','chrysanthemum','peony','willow','ring','palm'];
+    const positions=['burst-nw','burst-north','burst-ne','burst-west','burst-east','burst-sw','burst-south','burst-se','burst-midwest','burst-mideast'];
+    return '<div class="sg-2027-global-sky" aria-hidden="true"><div class="sg-2027-global-year">2027</div>'+positions.map((position,i)=>'<span class="sg-2027-firework '+position+' sg-burst-'+designs[i]+'" style="--burst-delay:'+((i*.43)%4.3)+'s;--burst-scale:'+(i%3===0?1.18:i%3===1?.88:1.02)+';--burst-tilt:'+(i%2===0?'-18deg':'16deg')+'"><i></i><b></b></span>').join('')+'<i class="sg-2027-global-streak streak-a"></i><i class="sg-2027-global-streak streak-b"></i><i class="sg-2027-global-streak streak-c"></i></div>';
   }
   function showSonga2027Welcome(){
     if(!is2027WelcomeWindow())return;
@@ -1981,7 +2097,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           '<div class="sg-2027-globe" aria-hidden="true"><div class="sg-2027-globe-grid"></div><svg viewBox="0 0 720 340"><path class="sg-2027-land" d="M48 92 72 62 116 48 154 56 172 82 155 102 133 106 120 132 94 145 82 181 61 166 57 135 39 119Z M145 178 176 188 196 224 189 265 168 301 153 272 146 235 129 204Z M258 70 283 53 321 62 341 83 329 105 299 110 286 95Z M345 93 367 70 414 64 442 78 465 72 507 91 555 81 608 96 647 117 625 142 594 139 568 160 538 149 515 169 484 153 454 170 430 153 407 174 381 151 355 157 334 128Z M351 165 383 172 405 202 398 235 381 279 362 308 340 274 331 235 319 202 329 180Z M555 223 578 214 601 224 614 243 593 256 566 249Z"/><g class="sg-2027-arcs"><path d="M90 126 Q250 8 370 168"/><path d="M370 168 Q490 66 598 122"/><path d="M370 168 Q500 242 603 240"/><path d="M370 168 Q320 260 360 288"/></g><g class="sg-2027-pins"><circle cx="90" cy="126" r="6"/><circle cx="370" cy="168" r="7"/><circle cx="598" cy="122" r="6"/><circle cx="603" cy="240" r="6"/><circle cx="360" cy="288" r="5"/></g></svg><span>ONE WORLD · MANY JOURNEYS</span></div>'+
         '</div>'+
         '<div class="sg-2027-world-wrap"><div class="sg-2027-world-title"><b>Midnight around the world</b><small>Live local times</small></div><div id="sg-2027-world-clocks" class="sg-2027-world-clocks"></div></div>'+
-        '<div class="sg-2027-welcome-actions"><button type="button" class="sg-primary" data-action="open-2027-prints">Save my 2027 Prints ↗</button><button type="button" class="sg-secondary" data-action="dismiss-2027-welcome">Continue to Songa</button></div>'+
+        '<div class="sg-2027-welcome-actions"><button type="button" class="sg-primary" data-action="open-2027-prints">Save my 2027 Prints ↗</button><button type="button" class="sg-secondary sg-2027-sound-control" data-action="toggle-2027-sound">'+(songa2027SoundEnabled?'♫ FIREWORKS SOUND ON':'♫ FIREWORKS MUTED')+'</button><button type="button" class="sg-secondary" data-action="dismiss-2027-welcome">Continue to Songa</button></div>'+
       '</section>'
     );
     startSonga2027Clock();
@@ -2119,6 +2235,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           main.innerHTML='<section class="sg-panel" role="status"><h1>This page could not finish loading.</h1><p>You can still use the navigation or try this page again.</p><button type="button" class="sg-primary" data-action="recover-view">Reload view</button></section>';
         }
       }
+      updateSonga2027SoundButtons();
       app.removeAttribute('data-render-error');
     }catch(error){
       renderFailure(error,'view mounting failed');
@@ -2225,6 +2342,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await whatsappStatus();notify(state.whatsappMessage||'WhatsApp updated.');render();
   }
   async function handleClick(e){
+    const soundToggle=e.target.closest('[data-action="toggle-2027-sound"]');
+    if(!soundToggle&&songa2027SoundEnabled)startSonga2027SoundFromGesture();
     const travelLink=e.target.closest('[data-travel-partner]');
     if(travelLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();await openTravelPartner(travelLink);return;}
     if(e.target.classList?.contains('sg-flight-search-backdrop')){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';return;}
@@ -2248,6 +2367,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='login')loginModal();
       else if(kind==='host-signup'){state.loginMode='signup';modal('<div class="sg-modal-kicker">BECOME A SONGA HOST</div><h2>Create your host account.</h2><p>Use your email and a password to get started.</p>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="sg-primary" type="submit">Create host account</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="login">Already registered? Sign in</button>');}
       else if(kind==='google-auth')await startGoogleOAuth();
+      else if(kind==='toggle-2027-sound')toggleSonga2027Sound();
+      else if(kind==='save-2027-story')await saveSonga2027CityStory(action.dataset.cityId);
       else if(kind==='toggle-sound'){
         state.soundEnabled=!state.soundEnabled;
         try{localStorage.setItem('songa-sound-enabled',String(state.soundEnabled))}catch{}
