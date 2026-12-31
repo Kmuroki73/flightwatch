@@ -1991,8 +1991,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const places=new Map(),flights=new Map(),stays=new Map(),dreams=new Map(),moments=new Map(),likes=new Map(),comments=new Map(),reposts=new Map(),bookings=new Map(),messages=new Map(),searches=new Map(),stayViews=new Map();
     const maps={place:places,flight:flights,stay:stays,dream:dreams,moment:moments,like:likes,comment:comments,repost:reposts,booking:bookings,message:messages,search:searches,'stay-view':stayViews};
     events.forEach(x=>{
+      if(x.type==='place'&&x.place){places.set(String(x.place).trim().toLowerCase(),x.place);return;}
       const map=maps[x.type];if(map)map.set(String(x.id||x.label||x.date),x);
-      if(x.type==='place'&&x.place)places.set(String(x.place).trim().toLowerCase(),x.place);
     });
     (state.watches||[]).forEach(x=>{
       const date=String(x.date||x.scheduledDeparture||'').slice(0,10),id=String(x.providerFlightId||x.id||x.flightNumber||'');
