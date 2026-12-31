@@ -2360,7 +2360,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{
       app.innerHTML=markup;
       startSonga2027Fireworks();
-      $('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+      $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
       const main=$('#sg-main');
       if(main){
         try{main.innerHTML=currentBody();if(is2027WelcomeWindow())updateSonga2027WorldClocks();}
