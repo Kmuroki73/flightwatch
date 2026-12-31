@@ -17,17 +17,26 @@
   const TODAY = new Date().toISOString().slice(0,10);
 
   const SONGA_2027_PRINTS_KEY='songa-2027-prints-v1';
-  const SONGA_2027_WELCOME_KEY='songa-2027-welcome-seen-v1';
+  const SONGA_2027_WELCOME_KEY='songa-2027-welcome-seen-v2';
   const SONGA_2027_CITIES=[
-    {name:'Kiritimati',zone:'Pacific/Kiritimati',country:'Kiribati'},
-    {name:'Sydney',zone:'Australia/Sydney',country:'Australia'},
-    {name:'Tokyo',zone:'Asia/Tokyo',country:'Japan'},
-    {name:'Dubai',zone:'Asia/Dubai',country:'UAE'},
-    {name:'Nairobi',zone:'Africa/Nairobi',country:'Kenya'},
-    {name:'London',zone:'Europe/London',country:'UK'},
-    {name:'New York',zone:'America/New_York',country:'USA'}
+    {id:'kiritimati',name:'Kiritimati',zone:'Pacific/Kiritimati',country:'Kiribati',x:46,y:188},
+    {id:'auckland',name:'Auckland',zone:'Pacific/Auckland',country:'New Zealand',x:708,y:268},
+    {id:'sydney',name:'Sydney',zone:'Australia/Sydney',country:'Australia',x:663,y:264},
+    {id:'tokyo',name:'Tokyo',zone:'Asia/Tokyo',country:'Japan',x:638,y:112},
+    {id:'singapore',name:'Singapore',zone:'Asia/Singapore',country:'Singapore',x:566,y:220},
+    {id:'bangkok',name:'Bangkok',zone:'Asia/Bangkok',country:'Thailand',x:548,y:187},
+    {id:'dubai',name:'Dubai',zone:'Asia/Dubai',country:'UAE',x:470,y:174},
+    {id:'nairobi',name:'Nairobi',zone:'Africa/Nairobi',country:'Kenya',x:434,y:175},
+    {id:'cairo',name:'Cairo',zone:'Africa/Cairo',country:'Egypt',x:422,y:130},
+    {id:'paris',name:'Paris',zone:'Europe/Paris',country:'France',x:364,y:103},
+    {id:'london',name:'London',zone:'Europe/London',country:'United Kingdom',x:360,y:94},
+    {id:'new-york',name:'New York',zone:'America/New_York',country:'USA',x:212,y:111},
+    {id:'los-angeles',name:'Los Angeles',zone:'America/Los_Angeles',country:'USA',x:124,y:117},
+    {id:'honolulu',name:'Honolulu',zone:'Pacific/Honolulu',country:'USA',x:46,y:145}
   ];
   let songa2027ClockTimer=null;
+  const SONGA_2027_FORMATTERS={zoned:new Map(),time:new Map(),date:new Map()};
+
 
   const PUBLIC_INFO={"/carpool":{"heading":"Share the road.","body":"Songa Carpool is a planned travel service. Booking and matching are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/cargo":{"heading":"Move what matters.","body":"Songa Cargo is a planned travel service. Shipment booking and tracking are not enabled until the service is connected.","links":[["/flights/search","Search flights"],["/homes","Explore stays"]]},"/disruptions":{"heading":"When plans change, get clarity.","body":"Songa helps travellers understand available flight status information and find relevant assistance. Flight status is not a guarantee, and legal eligibility or compensation outcomes are not determined by Songa.","links":[["/flights/search","Search a flight"],["/services","Travel assistance"],["/ai","Ask Songa AI"]]},"/ai":{"heading":"A clearer next move for your journey.","body":"Ask Songa about flight status, travel planning, accommodation discovery and practical next steps. Answers depend on configured AI services and available verified data.","links":[["/flights/search","Flight search"],["/homes","Find a stay"],["/services","Travel services"]]},"/services":{"heading":"Helpful services for the moments around your flight.","body":"Explore travel assistance, accommodation discovery and approved partner services. Affiliate relationships are labelled, and referral clicks are not confirmed bookings or revenue.","links":[["/disruptions","Flight disruption information"],["/homes","SongaHomes"],["/flights/search","Flight search"]]},"/connect":{"heading":"A better arrival for every guest.","body":"Songa Connect is the partner layer for property hosts, accommodation providers and transfer businesses. Contact Songa to discuss a listing or a partner pilot.","links":[["/host","Host Studio"],["/homes","SongaHomes"],["mailto:partners@songa.co.ke","Contact Songa partnerships"]]},"/about":{"heading":"The journey is more than the flight.","body":"Songa brings together flight status information, travel guidance and accommodation discovery. The product is designed for travellers in Kenya and international markets, with free property listings during launch.","links":[["/flights/search","Flight intelligence"],["/homes","SongaHomes"],["/host","List a property"]]},"/privacy":{"heading":"Your journey information remains yours.","body":"Songa uses account details, saved flights, travel preferences, property listings and enquiries to provide the services requested. Personal itineraries are not sold to advertisers. Essential storage supports requested services. If you allow analytics, Songa can store campaign labels and measure partner clicks. If you allow travel partner tracking, Travelpayouts Drive and affiliate links may be used. You can change your choices with Cookie settings in the footer. Partner sites have their own privacy notices. Contact privacy@songa.co.ke for privacy requests.","links":[["/about","About Songa"],["/homes","SongaHomes"],["/account","Account"]]},"/terms":{"heading":"Using Songa.","body":"Songa provides flight information from configured third-party providers and property details supplied by hosts or approved partners. Songa does not guarantee flight operations, property availability, pricing or booking outcomes. Confirm important details with airlines, hosts and booking partners.","links":[["/privacy","Privacy"],["/flights/search","Flight search"],["/homes","SongaHomes"]]}};
   function cleanPagePath(path){return String(path||'/').split('?')[0].replace(/\/+$/,'')||'/';}
@@ -1371,9 +1380,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   function shell(){
     const tabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']];
     const mobileTabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']];
-    return '<div class="sg-app '+(state.page==='live'?'is-journey-feed':'')+'"><header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
+    return '<div class="sg-app '+(state.page==='live'?'is-journey-feed':'')+'">'+songa2027GlobalSkyMarkup()+'<header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
-      '<div class="sg-header-user"><button class="sg-desktop-post" type="button" data-action="post">＋ Post Jetlag</button>'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
+      '<div class="sg-header-user">'+(new Date().getFullYear()===2027?'<button class="sg-2027-header-prints" type="button" data-action="open-2027-prints">✦ My Prints</button>':'')+'<button class="sg-desktop-post" type="button" data-action="post">＋ Post Jetlag</button>'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post Jetlag</button></div>'+
       discoveryRail()+
       '<nav class="sg-travel-shortcuts" aria-label="Travel booking tools"><a href="/flights/fares" data-route="/flights/fares">Compare flight prices ↗</a><a href="/travel-offers" data-route="/travel-offers">Travel partners ↗</a></nav>'+
@@ -1463,6 +1472,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!h||(h.rental_period||'night')!=='night'||h.available===false||!(Number(h.nightly_rate)>0)||!Number.isInteger(n)||n<1||n>90||a<currentFlightDate()||total===null||!Number.isInteger(guests)||guests<1||guests>Number(h.max_guests||1))throw new Error('Check your dates and guest count.');
     const body={checkIn:a,checkOut:z,guests,estimatedTotal:total,currency:h.currency||'KES',notes};
     await rest('songa_home_enquiries','',{method:'POST',body:{property_id:h.id,user_id:state.user.id,sender_name:accountName(),sender_email:state.user.email||'',sender_phone:'',message:BOOKING_PREFIX+JSON.stringify(body),enquiry_source:BOOKING_SOURCE}});
+    record2027Activity('booking',{id:makeAttributionId(),label:h.title,place:[h.city,h.country].filter(Boolean).join(', ')});
     $('#sg-modal').innerHTML='';notify('Stay request sent to the host. View it in your stay messages.');
   }
   async function loadGuestBookings(){
@@ -1528,6 +1538,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const aiIntent=/\b(what|how|why|when|can|should|explain|compare|plan|help|tell me|baggage|luggage|status|delay|delayed|cancelled|canceled|diverted|refund|compensation|fare|fares|price|prices|ticket|tickets|connection|transit|visa|weather|airport transfer|layover)\b/i.test(query);
     if(aiIntent&&!['homes','staysbnb'].includes(state.page)){await askSongaAI(query);return}
     const parsed=parseHomeSearch(query);state.homeQuery=query;state.homeBudget=parsed.budget;state.homeCurrency=parsed.currency;state.homeGuests=parsed.guests;
+    record2027Activity('search',{id:'stay-'+query.toLowerCase(),label:'Stay search: '+query});
     state.page='staysbnb';state.route='/homes?q='+encodeURIComponent(query);history.pushState({},'',state.route);await loadHomes();render();
   }
   async function askSongaAI(query){
@@ -1554,6 +1565,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       if(!READY)throw new Error('Flight search needs the existing Songa Supabase connection.');
       const data=await searchProviderFlights({flightNumber:state.flightQuery,travelDate:currentFlightDate()});
       state.searchFlights=(data.flights||[]).map(normalizeFlight);
+      if(state.searchFlights.length)record2027Activity('search',{id:'flight-'+state.flightQuery,label:state.flightQuery});
       if(state.searchFlights.length){
         trackedFlightSearch={number:state.flightQuery,date:currentFlightDate(),started:Date.now(),checked:Date.now(),busy:false,flights:new Map(state.searchFlights.map(f=>[String(f.providerFlightId||f.id),f]))};
       }
@@ -1772,7 +1784,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         console.warn('[Jetlag] Retrying post without unsupported column:',field,error);
       }
     }
-    if(inserted&&inserted[0]){announcedPostIds.add(String(inserted[0].id));upsertPublicPost(inserted[0],false);}
+    if(inserted&&inserted[0]){announcedPostIds.add(String(inserted[0].id));upsertPublicPost(inserted[0],false);record2027Activity('moment',{id:String(inserted[0].id),label:caption.slice(0,80)||'Jetlag moment'});}
     state.postsLoaded=false;
     await loadPosts(true);
     await loadEngagement();render();announce({type:'post',id:inserted&&inserted[0]&&inserted[0].id,title:'Your post is live on Songa',detail:'Everyone in the public Jetlag stream can see it now.',cta:'View Jetlag'});
@@ -1840,6 +1852,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const conversationId=form.dataset.conversationId;
     await rest('songa_home_messages','',{method:'POST',body:{conversation_id:conversationId,sender_id:state.user.id,body},prefer:'return=minimal'});
     const c=state.activeHomeConversation;const h=state.homes.concat(state.hostHomes).find(x=>String(x.id)===String(c?.property_id));
+    record2027Activity('message',{id:makeAttributionId(),label:h?.title||'SongaHomes chat',place:h?.city||''});
     await loadHomeChatMessages(conversationId);if(c&&h)modal(homeChatMarkup(h,c));notify('Message sent.');
   }
   async function whatsappStatus(){
@@ -1873,7 +1886,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     data.events.push({
       id,type,date,label:String(info.label||info.flightNumber||info.place||'').slice(0,120),
       place:String(info.place||'').slice(0,120),from:String(info.from||'').slice(0,12),
-      to:String(info.to||'').slice(0,12),country:String(info.country||'').slice(0,80)
+      to:String(info.to||'').slice(0,12),country:String(info.country||'').slice(0,80),createdAt:new Date().toISOString()
     });
     write2027Prints(data);
   }
@@ -1881,18 +1894,79 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const now=new Date(),start=new Date(2026,11,31,0,0,0),end=new Date(2027,0,16,0,0,0);
     return now>=start&&now<end;
   }
-  function updateSonga2027WorldClocks(){
-    const root=$('#sg-2027-world-clocks');if(!root)return;
-    const now=new Date();
-    root.innerHTML=SONGA_2027_CITIES.map(city=>{
+  function cached2027Formatter(cache,zone,options){
+    if(!cache.has(zone))cache.set(zone,new Intl.DateTimeFormat('en-GB',Object.assign({timeZone:zone},options)));
+    return cache.get(zone);
+  }
+  function zoned2027Parts(date,zone){
+    const parts=cached2027Formatter(SONGA_2027_FORMATTERS.zoned,zone,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+    const out={};parts.forEach(part=>{if(part.type!=='literal')out[part.type]=Number(part.value);});return out;
+  }
+  function nextZonedMidnight(now,zone){
+    const local=zoned2027Parts(now,zone),target=Date.UTC(local.year,local.month-1,local.day+1,0,0,0);
+    let guess=target;
+    for(let i=0;i<4;i++){
+      const shown=zoned2027Parts(new Date(guess),zone),represented=Date.UTC(shown.year,shown.month-1,shown.day,shown.hour,shown.minute,shown.second);
+      guess+=target-represented;
+    }
+    return guess;
+  }
+  function worldCountdown(ms){
+    const seconds=Math.max(0,Math.floor(ms/1000)),days=Math.floor(seconds/86400),hours=Math.floor(seconds%86400/3600),minutes=Math.floor(seconds%3600/60),secs=seconds%60;
+    return (days?days+'d ':'')+String(hours).padStart(2,'0')+'h '+String(minutes).padStart(2,'0')+'m '+String(secs).padStart(2,'0')+'s';
+  }
+  function songa2027CityCards(now){
+    return SONGA_2027_CITIES.map(city=>{
       try{
-        const date=new Intl.DateTimeFormat('en-GB',{timeZone:city.zone,day:'2-digit',month:'short',year:'numeric'}).format(now);
-        const time=new Intl.DateTimeFormat('en-GB',{timeZone:city.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
-        const yearParts=new Intl.DateTimeFormat('en-GB',{timeZone:city.zone,year:'numeric'}).formatToParts(now);
-        const year=Number((yearParts.find(x=>x.type==='year')||{}).value||0);
-        return '<div class="sg-2027-city '+(year>=2027?'is-new-year':'')+'"><b>'+esc(city.name)+'</b><strong>'+time+'</strong><small>'+esc(city.country)+' · '+esc(date)+'</small><i>'+(year>=2027?'2027 ARRIVED':'WAITING FOR MIDNIGHT')+'</i></div>';
+        const local=zoned2027Parts(now,city.zone);
+        const time=cached2027Formatter(SONGA_2027_FORMATTERS.time,city.zone,{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);
+        const date=cached2027Formatter(SONGA_2027_FORMATTERS.date,city.zone,{day:'2-digit',month:'short',year:'numeric'}).format(now);
+        const arrived=local.year>=2027,left=arrived?0:Math.max(0,nextZonedMidnight(now,city.zone)-now.getTime());
+        return '<article class="sg-2027-city '+(arrived?'is-new-year':'')+'" data-sg-city-card="'+esc(city.id)+'"><b>'+esc(city.name)+'</b><strong>'+time+'</strong><small>'+esc(city.country)+' · '+esc(date)+'</small><i>'+(arrived?'✦ 2027 HAS ARRIVED':'MIDNIGHT IN '+worldCountdown(left))+'</i></article>';
       }catch{return '';}
     }).join('');
+  }
+  function updateSonga2027WorldClocks(){
+    const roots=[$('#sg-2027-world-clocks'),$('#sg-2027-landing-clocks')].filter(Boolean);
+    if(!roots.length&&!document.querySelector('.sg-2027-map-point'))return;
+    const now=new Date(),cards=songa2027CityCards(now);
+    roots.forEach(root=>{root.innerHTML=cards;});
+    SONGA_2027_CITIES.forEach(city=>{
+      const arrived=zoned2027Parts(now,city.zone).year>=2027;
+      document.querySelectorAll('[data-sg-2027-city="'+city.id+'"]').forEach(point=>point.classList.toggle('is-new-year',arrived));
+    });
+    const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Nairobi',local=zoned2027Parts(now,zone);
+    const target=local.year>=2027?'WELCOME TO 2027':worldCountdown(Math.max(0,nextZonedMidnight(now,zone)-now.getTime()));
+    document.querySelectorAll('[data-sg-2027-local-countdown]').forEach(node=>{node.textContent=target;});
+  }
+  function startSonga2027Clock(){
+    if(!is2027WelcomeWindow())return;
+    updateSonga2027WorldClocks();
+    if(songa2027ClockTimer)return;
+    songa2027ClockTimer=setInterval(()=>{
+      if(!is2027WelcomeWindow()){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;return;}
+      updateSonga2027WorldClocks();
+    },1000);
+  }
+  function songa2027MapSvg(){
+    const markers=SONGA_2027_CITIES.map(city=>'<g class="sg-2027-map-point" data-sg-2027-city="'+city.id+'"><circle class="sg-2027-map-halo" cx="'+city.x+'" cy="'+city.y+'" r="9"/><circle class="sg-2027-map-dot" cx="'+city.x+'" cy="'+city.y+'" r="3.4"/></g>').join('');
+    return '<svg viewBox="0 0 720 340" role="img" aria-label="A world map showing cities counting down to 2027"><defs><linearGradient id="sg-2027-map-land" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bb3c6" stop-opacity=".62"/><stop offset="1" stop-color="#536e85" stop-opacity=".26"/></linearGradient></defs>'+
+      '<path class="sg-2027-map-land" d="M48 92 72 62 116 48 154 56 172 82 155 102 133 106 120 132 94 145 82 181 61 166 57 135 39 119Z M145 178 176 188 196 224 189 265 168 301 153 272 146 235 129 204Z M258 70 283 53 321 62 341 83 329 105 299 110 286 95Z M345 93 367 70 414 64 442 78 465 72 507 91 555 81 608 96 647 117 625 142 594 139 568 160 538 149 515 169 484 153 454 170 430 153 407 174 381 151 355 157 334 128Z M351 165 383 172 405 202 398 235 381 279 362 308 340 274 331 235 319 202 329 180Z M555 223 578 214 601 224 614 243 593 256 566 249Z"/>'+
+      '<g class="sg-2027-map-routes"><path d="M46 188 Q240 20 360 94"/><path d="M360 94 Q420 20 638 112"/><path d="M434 175 Q520 120 663 264"/><path d="M434 175 Q470 260 708 268"/><path d="M212 111 Q160 40 46 145"/></g>'+markers+'</svg>';
+  }
+  function songa2027LandingHero(){
+    if(!is2027WelcomeWindow())return '';
+    return '<section class="sg-2027-landing" aria-labelledby="sg-2027-landing-title">'+
+      '<div class="sg-2027-landing-top"><span><i></i> SONGA · AROUND THE WORLD</span><button type="button" data-action="open-2027-prints">✦ MY 2027 PRINTS</button></div>'+
+      '<div class="sg-2027-landing-main"><div class="sg-2027-landing-copy"><small>FROM ALL OF US AT SONGA — AND ALL THE BIRDS IN THE SKY</small><h1 id="sg-2027-landing-title">HAPPY NEW YEAR <em>2027</em></h1><p>As the year turns across the planet, follow the first celebrations in the Pacific through Asia, Africa, Europe and the Americas. Your next journey starts here.</p><div class="sg-2027-local-clock"><span>YOUR LOCAL COUNTDOWN</span><b data-sg-2027-local-countdown>--h --m --s</b></div><div class="sg-2027-landing-actions"><button class="sg-primary" type="button" data-action="open-2027-prints">Save my 2027 Prints ↗</button><span>Places · Flights · Stays · Dreams · Songa moments</span></div></div>'+
+      '<div class="sg-2027-sky-map"><div class="sg-2027-sky-firework sky-fw-a"></div><div class="sg-2027-sky-firework sky-fw-b"></div><div class="sg-2027-sky-firework sky-fw-c"></div><div class="sg-2027-globe-large"><div class="sg-2027-globe-orbit orbit-one"></div><div class="sg-2027-globe-orbit orbit-two"></div><div class="sg-2027-globe-shine"></div>'+songa2027MapSvg()+'<span class="sg-2027-globe-plane">✈</span></div><div class="sg-2027-map-caption"><b>ONE WORLD</b><i>·</i><span>14 CITIES</span><i>·</i><span>ONE SHARED NEW YEAR</span></div></div></div>'+
+      '<div class="sg-2027-world-heading"><b>THE WORLD IS TURNING TO 2027</b><small>Live local times · countdown to each city’s midnight</small></div>'+
+      '<div class="sg-2027-world-clocks sg-2027-landing-clocks" id="sg-2027-landing-clocks"></div>'+
+    '</section>';
+  }
+  function songa2027GlobalSkyMarkup(){
+    if(!is2027WelcomeWindow())return '';
+    return '<div class="sg-2027-global-sky" aria-hidden="true"><span class="sg-2027-global-burst global-a"></span><span class="sg-2027-global-burst global-b"></span><span class="sg-2027-global-burst global-c"></span><span class="sg-2027-global-burst global-d"></span><i class="sg-2027-global-streak streak-a"></i><i class="sg-2027-global-streak streak-b"></i></div>';
   }
   function showSonga2027Welcome(){
     if(!is2027WelcomeWindow())return;
@@ -1910,45 +1984,49 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         '<div class="sg-2027-welcome-actions"><button type="button" class="sg-primary" data-action="open-2027-prints">Save my 2027 Prints ↗</button><button type="button" class="sg-secondary" data-action="dismiss-2027-welcome">Continue to Songa</button></div>'+
       '</section>'
     );
-    updateSonga2027WorldClocks();
-    if(songa2027ClockTimer)clearInterval(songa2027ClockTimer);
-    songa2027ClockTimer=setInterval(updateSonga2027WorldClocks,30000);
+    startSonga2027Clock();
   }
   function songa2027PrintStats(){
     const events=read2027Prints().events.filter(x=>x&&String(x.date||'').startsWith('2027-'));
-    const places=new Map(),flights=new Map(),stays=new Map(),dreams=new Map();
+    const places=new Map(),flights=new Map(),stays=new Map(),dreams=new Map(),moments=new Map(),likes=new Map(),comments=new Map(),reposts=new Map(),bookings=new Map(),messages=new Map(),searches=new Map(),stayViews=new Map();
+    const maps={place:places,flight:flights,stay:stays,dream:dreams,moment:moments,like:likes,comment:comments,repost:reposts,booking:bookings,message:messages,search:searches,'stay-view':stayViews};
     events.forEach(x=>{
+      const map=maps[x.type];if(map)map.set(String(x.id||x.label||x.date),x);
       if(x.type==='place'&&x.place)places.set(String(x.place).trim().toLowerCase(),x.place);
-      if(x.type==='flight')flights.set('flight:'+String(x.id),x);
-      if(x.type==='stay')stays.set('stay:'+String(x.id),x);
-      if(x.type==='dream')dreams.set(String(x.id),x);
     });
     (state.watches||[]).forEach(x=>{
-      const date=String(x.date||x.scheduledDeparture||'').slice(0,10);
-      const id=String(x.providerFlightId||x.id||x.flightNumber||'');
-      if(id&&date.startsWith('2027-')&&!flights.has('flight:'+id))flights.set('flight:'+id,x);
+      const date=String(x.date||x.scheduledDeparture||'').slice(0,10),id=String(x.providerFlightId||x.id||x.flightNumber||'');
+      if(id&&date.startsWith('2027-')&&!flights.has(id))flights.set(id,x);
     });
     (state.hostHomes||[]).forEach(x=>{
       const date=String(x.created_at||'').slice(0,10),id=String(x.id||x.slug||'');
-      if(id&&date.startsWith('2027-')&&!stays.has('stay:'+id))stays.set('stay:'+id,x);
+      if(id&&date.startsWith('2027-')&&!stays.has(id))stays.set(id,x);
     });
-    return {
-      places:[...places.values()].sort((a,b)=>a.localeCompare(b)),
-      flights:flights.size,stays:stays.size,dreams:dreams.size,
-      events:events.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))
-    };
+    (state.posts||[]).forEach(x=>{
+      const date=String(x.created_at||'').slice(0,10),id=String(x.id||'');
+      if(state.user&&String(x.owner_id||'')===String(state.user.id)&&id&&date.startsWith('2027-')&&!moments.has(id))moments.set(id,x);
+    });
+    (state.guestBookingRequests||[]).forEach(x=>{
+      const date=String(x.created_at||'').slice(0,10),id=String(x.id||'');
+      if(id&&date.startsWith('2027-')&&!bookings.has(id))bookings.set(id,x);
+    });
+    const activity={moments:moments.size,likes:likes.size,comments:comments.size,reposts:reposts.size,bookings:bookings.size,messages:messages.size,searches:searches.size,stayViews:stayViews.size};
+    const actions=Object.values(activity).reduce((sum,value)=>sum+value,0);
+    const recent=events.slice().sort((a,b)=>String(b.createdAt||b.date).localeCompare(String(a.createdAt||a.date)));
+    return {places:[...places.values()].sort((a,b)=>a.localeCompare(b)),flights:flights.size,stays:stays.size,dreams:dreams.size,activity,actions,events:recent};
   }
   function songa2027PlaceForm(){
     const today=localDateStamp(),defaultDate=today.startsWith('2027-')?today:'2027-01-01';
     return '<form id="sg-2027-place-form" class="sg-form sg-2027-place-form"><div class="sg-2027-section-title"><b>Add a place to your map</b><small>Record a destination you visited in 2027.</small></div><div class="sg-form-grid"><label>Place / city<input name="place" maxlength="100" placeholder="e.g. Mombasa, Dubai, London" required></label><label>Date visited<input name="date" type="date" min="2027-01-01" max="2027-12-31" value="'+esc(defaultDate)+'" required></label></div><button class="sg-primary" type="submit">Save travel print</button><p class="sg-form-message" id="sg-2027-place-message" aria-live="polite"></p></form>';
   }
   function songa2027RecentPrints(events){
-    const rows=events.filter(x=>x.type==='place'||x.type==='dream'||x.type==='stay').slice(0,5);
+    const labels={place:'Place visited',flight:'Flight saved to My Flights',stay:'Stay listed in SongaHomes',dream:'Stay Dream created',moment:'Jetlag moment shared',like:'Moment liked',comment:'Comment posted',repost:'Moment reposted',booking:'Stay request sent',message:'Host message sent',search:'Travel search', 'stay-view':'Stay explored'};
+    const icons={place:'⌖',flight:'✈',stay:'⌂',dream:'✧',moment:'▣',like:'♥',comment:'☷',repost:'↗',booking:'⌂',message:'✉',search:'⌕','stay-view':'⌂'};
+    const rows=events.slice(0,8);
     if(!rows.length)return '<p class="sg-2027-empty">Your first 2027 print is waiting. Add a place you visit or keep using Songa to build your year.</p>';
-    return '<div class="sg-2027-recent">'+rows.map(x=>'<div><span>'+(x.type==='place'?'⌖':x.type==='dream'?'✧':'⌂')+'</span><section><b>'+esc(x.label||x.place||'Songa moment')+'</b><small>'+esc(x.type==='place'?'Place visited':x.type==='dream'?'Stay dream created':'Stay listed')+' · '+esc(x.date)+'</small></section></div>').join('')+'</div>';
+    return '<div class="sg-2027-recent">'+rows.map(x=>'<div><span>'+esc(icons[x.type]||'✦')+'</span><section><b>'+esc(x.label||x.place||'Songa moment')+'</b><small>'+esc(labels[x.type]||'Songa activity')+' · '+esc(x.date)+'</small></section></div>').join('')+'</div>';
   }
   function openSonga2027Prints(){
-    if(songa2027ClockTimer){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;}
     const stats=songa2027PrintStats();
     const recent=songa2027RecentPrints(stats.events);
     modal(
@@ -1958,14 +2036,24 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
         '<div class="sg-2027-stats">'+
           '<div><small>PLACES VISITED</small><b>'+stats.places.length+'</b></div>'+
           '<div><small>FLIGHTS WATCHED</small><b>'+stats.flights+'</b></div>'+
-          '<div><small>STAYS LISTED</small><b>'+stats.stays+'</b></div>'+
+          '<div><small>STAYS CREATED</small><b>'+stats.stays+'</b></div>'+
           '<div><small>DREAMS CREATED</small><b>'+stats.dreams+'</b></div>'+
         '</div>'+
+        '<div class="sg-2027-activity-summary"><div><b>YOUR SONGA ACTIVITY</b><strong>'+stats.actions+' recorded actions</strong></div><div class="sg-2027-activity-grid">'+
+          '<span><b>'+stats.activity.moments+'</b><small>MOMENTS SHARED</small></span>'+
+          '<span><b>'+stats.activity.likes+'</b><small>LIKES GIVEN</small></span>'+
+          '<span><b>'+stats.activity.comments+'</b><small>COMMENTS</small></span>'+
+          '<span><b>'+stats.activity.reposts+'</b><small>REPOSTS</small></span>'+
+          '<span><b>'+stats.activity.bookings+'</b><small>STAY REQUESTS</small></span>'+
+          '<span><b>'+stats.activity.messages+'</b><small>HOST MESSAGES</small></span>'+
+          '<span><b>'+stats.activity.searches+'</b><small>TRAVEL SEARCHES</small></span>'+
+          '<span><b>'+stats.activity.stayViews+'</b><small>STAYS EXPLORED</small></span>'+
+        '</div></div>'+
         '<div class="sg-2027-places"><b>YOUR PLACES</b><div>'+(stats.places.length?stats.places.map(x=>'<span>⌖ '+esc(x)+'</span>').join(''):'<small>No places recorded yet.</small>')+'</div></div>'+
         songa2027PlaceForm()+
         '<div class="sg-2027-activity"><b>RECENT PRINTS</b>'+recent+'</div>'+
         '<div class="sg-2027-print-actions"><button type="button" class="sg-secondary" data-action="share-2027-prints">Share my year ↗</button><button type="button" class="sg-secondary" data-action="close-modal">Back to Songa</button></div>'+
-        '<small class="sg-2027-privacy">Your place entries and activity summary are kept on this device. Flight counts include 2027-dated flights in My Flights and flights you add during 2027. Stay and Dream counts are recorded when you create them in Songa on this device.</small>'+
+        '<small class="sg-2027-privacy">Your place entries and actions recorded from Songa are kept on this device. Signed-in My Flights and Host Studio activity already loaded in this session is included where its 2027 date is available. This is a personal summary, not a synced account export.</small>'+
       '</section>'
     );
   }
@@ -2002,7 +2090,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<p class="sg-muted">'+esc(state.whatsappMessage||'Notifications require a verified number and active alert service.')+'</p></section>'+prints;
   }
   function currentBody(){
-    return pageContent()+(state.page==='my-flights'?myFlightsExtras():'');
+    return (state.page==='live'?songa2027LandingHero():'')+pageContent()+(state.page==='my-flights'?myFlightsExtras():'');
   }
   function renderFailure(error,stage){
     console.error('[Songa '+stage+'] '+String(error?.message||error),error);
@@ -2024,7 +2112,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
       const main=$('#sg-main');
       if(main){
-        try{main.innerHTML=currentBody();}
+        try{main.innerHTML=currentBody();if(is2027WelcomeWindow())updateSonga2027WorldClocks();}
         catch(error){
           renderFailure(error,'page rendering failed');
           main.innerHTML='<section class="sg-panel" role="status"><h1>This page could not finish loading.</h1><p>You can still use the navigation or try this page again.</p><button type="button" class="sg-primary" data-action="recover-view">Reload view</button></section>';
@@ -2140,13 +2228,13 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(travelLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();await openTravelPartner(travelLink);return;}
     if(e.target.classList?.contains('sg-flight-search-backdrop')){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';return;}
     // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
-    if(e.target.classList?.contains('sg-modal-backdrop')){if(songa2027ClockTimer){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;}$('#sg-modal').innerHTML='';return;}
+    if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
-    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes/messages')navigate('home-messages',path);else if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('staysbnb',path);else if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(path))navigate('homes',path);else if(path==='/homes/request')navigate('staysbnb-dream',path);else if(path==='/homes/host')navigate('staysbnb-host',path);else if(path==='/homes/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(publicInfoPage(path))navigate('info',path);else if(path==='/social')navigate('live',path);else if(path==='/account'||path==='/profile')navigate('profile',path);else if(path==='/host')navigate('host',path);else if(path==='/flights/fares')navigate('fare-compare',path);else if(path==='/travel-offers')navigate('travel-offers',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
+    const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes/messages')navigate('home-messages',path);else if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('staysbnb',path);else if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(path))navigate('homes',path);else if(path==='/homes/request')navigate('staysbnb-dream',path);else if(path==='/homes/host')navigate('staysbnb-host',path);else if(path==='/homes/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;if(state.selectedHome)record2027Activity('stay-view',{id:String(state.selectedHome.id),label:state.selectedHome.title,place:state.selectedHome.city||''});navigate('home-detail',path)}else if(publicInfoPage(path))navigate('info',path);else if(path==='/social')navigate('live',path);else if(path==='/account'||path==='/profile')navigate('profile',path);else if(path==='/host')navigate('host',path);else if(path==='/flights/fares')navigate('fare-compare',path);else if(path==='/travel-offers')navigate('travel-offers',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
     const kind=action.dataset.action;
     if(kind==='open-2027-prints'){openSonga2027Prints();return;}
-    if(kind==='dismiss-2027-welcome'){if(songa2027ClockTimer){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;}$('#sg-modal').innerHTML='';return;}
+    if(kind==='dismiss-2027-welcome'){$('#sg-modal').innerHTML='';return;}
     if(kind==='share-2027-prints'){shareSonga2027Prints();return;}
     try{
       if(kind==='travel-category'){travelCategory=action.dataset.category||'All';render();}
@@ -2222,7 +2310,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           field.value='Near '+lat+', '+lon+' (approx.)';action.disabled=false;action.textContent='⌖ Location added';
         },err=>{action.disabled=false;action.textContent='⌖ Use my location';notify(err.code===1?'Location permission was not granted. You can enter a place manually.':'Could not get your location. Enter a place manually.',true);},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
       }
-      else if(kind==='close-modal'){if(songa2027ClockTimer){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;}$('#sg-modal').innerHTML='';}
+      else if(kind==='close-modal')$('#sg-modal').innerHTML='';
       else if(kind==='back-to-socials'){const box=$('#sg-flight-results');if(box)box.innerHTML='';navigate('live','/social');}
       else if(kind==='close-flight-results'){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';}
       else if(kind==='watch-search-flight'){
@@ -2360,6 +2448,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       await rest('songa_social_likes','',{method:'POST',body:{media_key:key,user_id:state.user.id}});
       state.likedKeys.push(key);
       state.engagement[key]=Object.assign({},current,{likes:current.likes+1});
+      record2027Activity('like',{id:key,label:'Liked a Songa moment'});
       await recordJetlag(key,'like');
     }
     render();
@@ -2419,6 +2508,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const body=String(new FormData(form).get('body')||'').trim();
     if(!body)throw new Error('Write a comment first.');
     await rest('songa_social_comments','',{method:'POST',body:{media_key:form.dataset.mediaKey,user_id:state.user.id,author_name:accountName(),body:body,status:'published'}});
+    record2027Activity('comment',{id:makeAttributionId(),label:'Comment on a Songa moment'});
     await recordJetlag(form.dataset.mediaKey,'comment');
     await loadEngagement();await openComments(form.dataset.mediaKey);notify('Comment posted.');
   }
@@ -2430,6 +2520,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const caption=textOnly?'Reposted by '+accountName()+': '+String(source.caption||source.title||'Travel update'):'Reposted by '+accountName()+'.';
     await rest('songa_social_posts','',{method:'POST',body:{owner_id:state.user.id,title:'Reposted: '+String(source.title||'Travel moment').slice(0,105),caption:caption.slice(0,2000),post_type:source.post_type||'travel',moment_type:'repost',media_type:textOnly?'text':(source.media_type||'video'),media_url:mediaUrl,repost_of_media_key:key,status:'published',visibility:'public'}});
     await rest('songa_social_reposts','on_conflict=media_key,user_id',{method:'POST',body:{media_key:key,user_id:state.user.id},prefer:'resolution=ignore-duplicates,return=minimal'});
+    record2027Activity('repost',{id:key,label:'Reposted a Songa moment'});
     await recordJetlag(key,'repost');
     await loadPosts(true);await loadEngagement();render();notify('Reposted to the Songa community.');
   }
@@ -2451,6 +2542,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop())||String(h.slug)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop()))||null;
     render();
+    startSonga2027Clock();
     if(state.page==='fare-compare'&&fareParams.has('origin')&&fareParams.has('destination')&&fareParams.has('date')){
       const form=$('#sg-fare-form');if(form)void searchRecentFares(form);
     }
