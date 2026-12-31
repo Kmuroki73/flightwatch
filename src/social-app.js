@@ -53,7 +53,7 @@
     'honolulu':{headline:'2027 reaches Honolulu',story:'A new chapter opens beside the Pacific, where the morning light meets the shoreline and the year begins with room to wander.'}
   };
   const SONGA_2027_SAVED_STORIES_KEY='songa-2027-community-stories-v1';
-  let songa2027SoundEnabled=(()=>{try{return localStorage.getItem('songa-2027-fireworks-sound')!=='false'}catch{return true}})();
+  let songa2027SoundEnabled=(()=>{try{return localStorage.getItem('songa-2027-fireworks-sound-v2')!=='false'}catch{return true}})();
   let songa2027SoundContext=null,songa2027SoundBuffer=null,songa2027SoundUnlocked=false,songa2027SoundTimeout=null;
 
 
@@ -1401,7 +1401,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const mobileTabs=[['live','Jetlag','/jetlag'],['flights','Flights','/flights'],['my-flights','My flights','/my-flights'],['staysbnb','Homes','/homes'],['host','Host','/host']];
     return '<div class="sg-app '+(state.page==='live'?'is-journey-feed':'')+'">'+songa2027GlobalSkyMarkup()+'<header class="sg-header"><a class="sg-brand" href="/" data-route="/"><span class="sg-mark"><img src="/songa-logo.svg" alt="" /></span><b>songa<span>.</span></b></a>'+
       '<nav class="sg-nav" aria-label="Main navigation">'+tabs.map(t=>'<button type="button" data-page="'+t[0]+'" data-path="'+t[2]+'">'+t[1]+'</button>').join('')+'</nav>'+
-      '<div class="sg-header-user">'+(is2027WelcomeWindow()?'<button class="sg-2027-header-prints" type="button" data-action="open-2027-prints">✦ My Prints</button><button class="sg-2027-sound-control" type="button" data-action="toggle-2027-sound">'+(songa2027SoundEnabled?'♫ SOUND ON':'♫ SOUND OFF')+'</button>':'')+'<button class="sg-desktop-post" type="button" data-action="post">＋ Post Jetlag</button>'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
+      '<div class="sg-header-user">'+(is2027WelcomeWindow()?'<button class="sg-2027-header-prints" type="button" data-action="open-2027-prints">✦ Prints</button>':'')+'<button class="sg-desktop-post" type="button" data-action="post">＋ Post Jetlag</button>'+(state.user?'<button class="sg-jetlag-button" data-action="jetlag" title="Your Jetlag activity">✦ Jetlag'+(state.jetlagUnread?'<b>'+state.jetlagUnread+'</b>':'')+'</button><button class="sg-user-name" data-action="profile" title="Your profile">Hi, '+esc(accountName())+' <span>⌄</span></button>':'<button class="sg-signin" data-action="login">Sign in</button>')+'</div></header>'+
       '<div class="sg-search-row">'+flightSearchForm()+'<button class="sg-post-open" data-action="post">＋ Post Jetlag</button></div>'+
       discoveryRail()+
       '<nav class="sg-travel-shortcuts" aria-label="Travel booking tools"><a href="/flights/fares" data-route="/flights/fares">Compare flight prices ↗</a><a href="/travel-offers" data-route="/travel-offers">Travel partners ↗</a></nav>'+
@@ -1947,7 +1947,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function updateSonga2027SoundButtons(){
     document.querySelectorAll('.sg-2027-sound-control').forEach(button=>{
-      button.textContent=songa2027SoundEnabled?'♫ FIREWORKS SOUND ON':'♫ FIREWORKS MUTED';
+      button.textContent=songa2027SoundEnabled?(songa2027SoundUnlocked?'♫ FIREWORKS SOUND ON':'♫ SOUND READY · TAP'):'♫ FIREWORKS MUTED';
       button.setAttribute('aria-pressed',String(songa2027SoundEnabled));
       button.setAttribute('aria-label',songa2027SoundEnabled?'Mute New Year fireworks sound':'Enable New Year fireworks sound');
       button.title=songa2027SoundEnabled&&!songa2027SoundUnlocked?'Sound is on. Tap once to activate audio in your browser.':'Toggle New Year fireworks sound';
@@ -2004,21 +2004,51 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function toggleSonga2027Sound(){
     songa2027SoundEnabled=!songa2027SoundEnabled;
-    try{localStorage.setItem('songa-2027-fireworks-sound',String(songa2027SoundEnabled))}catch{}
+    try{localStorage.setItem('songa-2027-fireworks-sound-v2',String(songa2027SoundEnabled))}catch{}
     if(songa2027SoundEnabled)startSonga2027SoundFromGesture();else stopSonga2027Sound();
     updateSonga2027SoundButtons();
   }
+  const SONGA_2027_CITY_IMAGES={
+    'kiritimati':'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=260&h=260&q=82',
+    'auckland':'https://images.unsplash.com/photo-1507699622108-4be3abd695ad?auto=format&fit=crop&w=260&h=260&q=82',
+    'sydney':'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=260&h=260&q=82',
+    'tokyo':'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=260&h=260&q=82',
+    'singapore':'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=260&h=260&q=82',
+    'bangkok':'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=260&h=260&q=82',
+    'dubai':'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=260&h=260&q=82',
+    'nairobi':'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&w=260&h=260&q=82',
+    'cairo':'https://images.unsplash.com/photo-1572252009286-268acec5ca0a?auto=format&fit=crop&w=260&h=260&q=82',
+    'paris':'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=260&h=260&q=82',
+    'london':'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=260&h=260&q=82',
+    'new-york':'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=260&h=260&q=82',
+    'los-angeles':'https://images.unsplash.com/photo-1515894347714-4c2b9bfbf441?auto=format&fit=crop&w=260&h=260&q=82',
+    'honolulu':'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=260&h=260&q=82'
+  };
   function songa2027StoryCards(now){
-    const arrived=SONGA_2027_CITIES.filter(city=>{try{return zoned2027Parts(now,city.zone).year>=2027}catch{return false}});
-    if(!arrived.length)return '<div class="sg-2027-story-wait">The first city postcards will appear as each local clock enters 2027.</div>';
     const saved=(()=>{try{return new Set(JSON.parse(localStorage.getItem(SONGA_2027_SAVED_STORIES_KEY)||'[]'))}catch{return new Set()}})();
-    return arrived.map(city=>{
+    return '<div class="sg-2027-story-bubbles">'+SONGA_2027_CITIES.map(city=>{
       const story=SONGA_2027_STORIES[city.id];if(!story)return '';
+      const local=zoned2027Parts(now,city.zone),arrived=local.year>=2027;
+      const time=cached2027Formatter(SONGA_2027_FORMATTERS.time,city.zone,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
       const done=saved.has(city.id);
-      return '<article class="sg-2027-story-card"><div class="sg-2027-story-meta"><span>✦ SONGA CITY POSTCARD</span><small>'+esc(city.country)+'</small></div><b>'+esc(city.name)+' · 2027</b><h3>'+esc(story.headline)+'</h3><p>'+esc(story.story)+'</p><button type="button" data-action="save-2027-story" data-city-id="'+esc(city.id)+'" '+(done?'disabled':'')+'>'+(done?'✓ Saved to community':'Save story to Jetlag ↗')+'</button></article>';
-    }).join('');
+      return '<button type="button" class="sg-2027-story-bubble '+(arrived?'is-live':'is-up-next')+'" data-action="open-2027-city-story" data-city-id="'+esc(city.id)+'" aria-label="Open '+esc(city.name)+' 2027 city story">'+
+        '<span class="sg-2027-story-ring"><span class="sg-2027-story-image"><img src="'+esc(SONGA_2027_CITY_IMAGES[city.id]||'')+'" alt="" loading="lazy" decoding="async"></span><i>'+(done?'✓':arrived?'LIVE':'✦')+'</i></span>'+
+        '<b>'+esc(city.name)+'</b><small>'+(arrived?'2027 LIVE':'UP NEXT · '+time)+'</small></button>';
+    }).join('')+'</div>';
   }
   function songa2027StoriesMarkup(now){return songa2027StoryCards(now);}
+  function openSonga2027CityStory(cityId){
+    const city=SONGA_2027_CITIES.find(item=>item.id===String(cityId)),story=city&&SONGA_2027_STORIES[city.id];
+    if(!city||!story)return;
+    const now=new Date(),local=zoned2027Parts(now,city.zone),arrived=local.year>=2027;
+    const time=cached2027Formatter(SONGA_2027_FORMATTERS.time,city.zone,{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(now);
+    const image=SONGA_2027_CITY_IMAGES[city.id]||'';
+    modal('<section class="sg-2027-story-view">'+
+      '<div class="sg-2027-story-view-cover" style="--sg-city-cover:url(&quot;'+esc(image)+'&quot;)"><span>SONGA CITY STORY · 2027</span><strong>'+esc(city.name)+'</strong><small>'+esc(city.country)+' · LOCAL TIME '+esc(time)+'</small></div>'+
+      '<div class="sg-2027-story-view-copy"><span>'+(arrived?'✦ CELEBRATING 2027':'✦ COUNTING DOWN TO 2027')+'</span><h2>'+esc(story.headline)+'</h2><p>'+esc(story.story)+'</p>'+
+      (arrived?'<button type="button" class="sg-primary" data-action="save-2027-story" data-city-id="'+esc(city.id)+'">Save this story to Jetlag ↗</button>':'<button type="button" class="sg-secondary" disabled>Story unlocks at local midnight</button>')+
+      '</div></section>');
+  }
   async function saveSonga2027CityStory(cityId){
     const city=SONGA_2027_CITIES.find(item=>item.id===String(cityId)),story=city&&SONGA_2027_STORIES[city.id];
     if(!city||!story)throw new Error('This city story is not available.');
@@ -2072,17 +2102,120 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-2027-landing-top"><span><i></i> SONGA · AROUND THE WORLD</span><div><button class="sg-2027-sound-control" type="button" data-action="toggle-2027-sound">'+(songa2027SoundEnabled?'♫ FIREWORKS SOUND ON':'♫ FIREWORKS MUTED')+'</button> <button type="button" data-action="open-2027-prints">✦ MY 2027 PRINTS</button></div></div>'+
       '<div class="sg-2027-landing-main"><div class="sg-2027-landing-copy"><small>FROM ALL OF US AT SONGA — AND ALL THE BIRDS IN THE SKY</small><h1 id="sg-2027-landing-title">HAPPY NEW YEAR <em>2027</em></h1><p>As the year turns across the planet, follow the first celebrations in the Pacific through Asia, Africa, Europe and the Americas. Your next journey starts here.</p><div class="sg-2027-local-clock"><span>YOUR LOCAL COUNTDOWN</span><b data-sg-2027-local-countdown>--h --m --s</b></div><div class="sg-2027-landing-actions"><button class="sg-primary" type="button" data-action="open-2027-prints">Save my 2027 Prints ↗</button><span>Places · Flights · Stays · Dreams · Songa moments</span></div></div>'+
       '<div class="sg-2027-sky-map"><div class="sg-2027-sky-firework sky-fw-a"></div><div class="sg-2027-sky-firework sky-fw-b"></div><div class="sg-2027-sky-firework sky-fw-c"></div><div class="sg-2027-globe-large"><div class="sg-2027-globe-orbit orbit-one"></div><div class="sg-2027-globe-orbit orbit-two"></div><div class="sg-2027-globe-shine"></div>'+songa2027MapSvg()+'<span class="sg-2027-globe-plane">✈</span></div><div class="sg-2027-map-caption"><b>ONE WORLD</b><i>·</i><span>14 CITIES</span><i>·</i><span>ONE SHARED NEW YEAR</span></div></div></div>'+
+      '<div class="sg-2027-stories-heading"><div><span>LIVE AROUND THE WORLD</span><b>2027 is arriving, city by city.</b></div><small>Tap a place to open its story.</small></div>'+
+      '<div id="sg-2027-story-strip" class="sg-2027-story-strip">'+songa2027StoriesMarkup(new Date())+'</div>'+
       '<div class="sg-2027-world-heading"><b>THE WORLD IS TURNING TO 2027</b><small>Live local times · countdown to each city’s midnight</small></div>'+
       '<div class="sg-2027-world-clocks sg-2027-landing-clocks" id="sg-2027-landing-clocks"></div>'+
-      '<div class="sg-2027-stories-heading"><div><span>THE WORLD IS WELCOMING 2027</span><b>City stories, one midnight at a time.</b></div><small>Save a Songa postcard to the Jetlag community.</small></div>'+
-      '<div id="sg-2027-story-strip" class="sg-2027-story-strip">'+songa2027StoriesMarkup(new Date())+'</div>'+
     '</section>';
   }
   function songa2027GlobalSkyMarkup(){
     if(!is2027WelcomeWindow())return '';
-    const designs=['chrysanthemum','peony','willow','ring','palm','chrysanthemum','peony','willow','ring','palm'];
-    const positions=['burst-nw','burst-north','burst-ne','burst-west','burst-east','burst-sw','burst-south','burst-se','burst-midwest','burst-mideast'];
-    return '<div class="sg-2027-global-sky" aria-hidden="true"><div class="sg-2027-global-year">2027</div>'+positions.map((position,i)=>'<span class="sg-2027-firework '+position+' sg-burst-'+designs[i]+'" style="--burst-delay:'+((i*.43)%4.3)+'s;--burst-scale:'+(i%3===0?1.18:i%3===1?.88:1.02)+';--burst-tilt:'+(i%2===0?'-18deg':'16deg')+'"><i></i><b></b></span>').join('')+'<i class="sg-2027-global-streak streak-a"></i><i class="sg-2027-global-streak streak-b"></i><i class="sg-2027-global-streak streak-c"></i></div>';
+    return '<div class="sg-2027-global-sky" aria-hidden="true"><canvas id="sg-2027-fireworks-canvas"></canvas><div class="sg-2027-global-year">2027</div></div>';
+  }
+  let songa2027FireworksRuntime={canvas:null,raf:0,resize:null};
+  function startSonga2027Fireworks(){
+    const canvas=document.getElementById('sg-2027-fireworks-canvas');
+    const runtime=songa2027FireworksRuntime;
+    if(!canvas||!is2027WelcomeWindow()){
+      if(runtime.raf)cancelAnimationFrame(runtime.raf);
+      if(runtime.resize)window.removeEventListener('resize',runtime.resize);
+      songa2027FireworksRuntime={canvas:null,raf:0,resize:null};
+      return;
+    }
+    if(runtime.canvas===canvas&&runtime.raf)return;
+    if(runtime.raf)cancelAnimationFrame(runtime.raf);
+    if(runtime.resize)window.removeEventListener('resize',runtime.resize);
+    const ctx=canvas.getContext('2d',{alpha:true,desynchronized:true});
+    if(!ctx)return;
+    const mobile=window.matchMedia&&window.matchMedia('(max-width: 640px)').matches;
+    const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cap=mobile?560:1050;
+    const palette=[
+      ['#fff9e8','#ffd38e','#ff9b48','#f36a35'],
+      ['#ffffff','#c9e8ff','#70c9ff','#4d8eff'],
+      ['#fff7d8','#ffe7a1','#e8bd55','#fff0c7'],
+      ['#fff2f1','#ff9bb0','#ff6285','#f7d4ff'],
+      ['#f4fff7','#9ef0c7','#5bd7a1','#eafff2'],
+      ['#fffaf2','#ffffff','#e9ddff','#b8a1ff']
+    ];
+    let width=0,height=0,dpr=1,lastLaunch=0,frameCount=0;
+    const particles=[],rockets=[];
+    const resize=()=>{
+      width=Math.max(1,window.innerWidth);height=Math.max(1,window.innerHeight);
+      dpr=Math.min(window.devicePixelRatio||1,mobile?1.25:1.6);
+      canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+      canvas.style.width=width+'px';canvas.style.height=height+'px';
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    };
+    const rnd=(a,b)=>a+Math.random()*(b-a);
+    const project=p=>{
+      const scale=860/(860+p.z);
+      return {x:p.cx+p.x*scale,y:p.cy+p.y*scale,scale};
+    };
+    const burst=(x,y)=>{
+      const colors=palette[Math.floor(Math.random()*palette.length)];
+      const type=['chrysanthemum','peony','willow','ring','palm','crackle'][Math.floor(Math.random()*6)];
+      const count=(mobile?82:132)+Math.floor(Math.random()*(mobile?28:64));
+      const phase=Math.random()*Math.PI*2;
+      for(let i=0;i<count&&particles.length<cap;i++){
+        const angle=(i/count)*Math.PI*2+phase;
+        const spread=type==='ring'?1:type==='willow'?.78:type==='palm'?.88:rnd(.78,1.2);
+        const speed=rnd(1.25,3.35)*spread;
+        let vx=Math.cos(angle)*speed,vy=Math.sin(angle)*speed,vz=rnd(-1.45,1.45);
+        if(type==='willow'){vy=Math.sin(angle)*speed*1.22+.42;vz*=.72;}
+        if(type==='palm'){vy=Math.sin(angle)*speed*1.18-.12;vx*=.82;}
+        if(type==='crackle'){vx*=rnd(.72,1.42);vy*=rnd(.72,1.42);}
+        if(type==='ring')vz*=.42;
+        particles.push({cx:x,cy:y,x:0,y:0,z:0,vx,vy,vz,life:rnd(type==='willow'?105:66,type==='willow'?150:112),age:0,color:colors[Math.floor(Math.random()*colors.length)],width:rnd(.65,1.65),gravity:type==='willow'?.026:.037,drag:type==='willow'?.992:.985,twinkle:Math.random()>.72});
+      }
+    };
+    const launch=()=>{
+      if(rockets.length>5)return;
+      const edge=Math.random();let x,y;
+      if(edge<.62){x=rnd(width*.08,width*.92);y=height+12;}
+      else if(edge<.81){x=-12;y=rnd(height*.2,height*.78);}
+      else if(edge<.96){x=width+12;y=rnd(height*.2,height*.78);}
+      else{x=Math.random()<.5?-12:width+12;y=height*.76;}
+      const tx=rnd(width*.08,width*.92),ty=rnd(height*.09,height*.53),frames=rnd(34,58);
+      rockets.push({x,y,px:x,py:y,vx:(tx-x)/frames,vy:(ty-y)/frames,frames,color:palette[Math.floor(Math.random()*palette.length)][1]});
+    };
+    const drawRocket=r=>{
+      ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=r.color;ctx.globalAlpha=.92;ctx.lineWidth=2.1;ctx.shadowColor=r.color;ctx.shadowBlur=13;
+      ctx.beginPath();ctx.moveTo(r.px,r.py);ctx.lineTo(r.x,r.y);ctx.stroke();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(r.x,r.y,1.8,0,Math.PI*2);ctx.fill();ctx.restore();
+    };
+    const drawParticle=p=>{
+      const pt=project(p),alpha=Math.max(0,1-p.age/p.life);
+      if(alpha<=.015)return;
+      const previous=p.previous||pt;
+      ctx.globalAlpha=alpha*(p.twinkle&&frameCount%4===0?.45:1);
+      ctx.strokeStyle=p.color;ctx.lineWidth=Math.max(.55,p.width*pt.scale);
+      ctx.beginPath();ctx.moveTo(previous.x,previous.y);ctx.lineTo(pt.x,pt.y);ctx.stroke();
+      if(p.age<13){ctx.globalAlpha=alpha*.7;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(pt.x,pt.y,Math.max(.6,1.3*pt.scale),0,Math.PI*2);ctx.fill();}
+      p.previous=pt;
+    };
+    const tick=now=>{
+      if(!canvas.isConnected||!is2027WelcomeWindow()){
+        if(runtime.raf)cancelAnimationFrame(runtime.raf);
+        if(runtime.resize)window.removeEventListener('resize',runtime.resize);
+        songa2027FireworksRuntime={canvas:null,raf:0,resize:null};return;
+      }
+      frameCount++;ctx.clearRect(0,0,width,height);ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+      if(!reducedMotion&&now-lastLaunch>(mobile?780:660)){launch();lastLaunch=now+rnd(0,mobile?380:460);}
+      for(let i=rockets.length-1;i>=0;i--){
+        const r=rockets[i];r.px=r.x;r.py=r.y;r.x+=r.vx;r.y+=r.vy;r.frames--;drawRocket(r);
+        if(r.frames<=0){burst(r.x,r.y);rockets.splice(i,1);}
+      }
+      for(let i=particles.length-1;i>=0;i--){
+        const p=particles[i];p.age++;p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;p.vy+=p.gravity;p.vx*=p.drag;p.vy*=p.drag;p.vz*=.99;drawParticle(p);
+        if(p.age>=p.life)particles.splice(i,1);
+      }
+      ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+      if(!reducedMotion&&frameCount===1){burst(width*.16,height*.21);burst(width*.82,height*.18);burst(width*.5,height*.34);burst(width*.88,height*.62);launch();launch();}
+      runtime.raf=requestAnimationFrame(tick);
+    };
+    runtime.canvas=canvas;runtime.resize=resize;resize();window.addEventListener('resize',resize,{passive:true});
+    runtime.raf=requestAnimationFrame(tick);
   }
   function showSonga2027Welcome(){
     if(!is2027WelcomeWindow())return;
@@ -2226,7 +2359,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     try{markup=shell();}catch(error){renderFailure(error,'navigation rendering failed');markup=minimalShell();}
     try{
       app.innerHTML=markup;
-      $$('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+      startSonga2027Fireworks();
+      $('.sg-nav [data-page],.sg-bottom-nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
       const main=$('#sg-main');
       if(main){
         try{main.innerHTML=currentBody();if(is2027WelcomeWindow())updateSonga2027WorldClocks();}
@@ -2368,6 +2502,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(kind==='host-signup'){state.loginMode='signup';modal('<div class="sg-modal-kicker">BECOME A SONGA HOST</div><h2>Create your host account.</h2><p>Use your email and a password to get started.</p>'+authConfigNotice()+'<form id="sg-auth-form" class="sg-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="sg-primary" type="submit">Create host account</button><p id="sg-auth-message" class="sg-form-message" aria-live="polite"></p></form><button class="sg-google-button" type="button" data-action="google-auth">Continue with Google</button><button class="sg-link-button" type="button" data-action="login">Already registered? Sign in</button>');}
       else if(kind==='google-auth')await startGoogleOAuth();
       else if(kind==='toggle-2027-sound')toggleSonga2027Sound();
+      else if(kind==='open-2027-city-story')openSonga2027CityStory(action.dataset.cityId);
       else if(kind==='save-2027-story')await saveSonga2027CityStory(action.dataset.cityId);
       else if(kind==='toggle-sound'){
         state.soundEnabled=!state.soundEnabled;
