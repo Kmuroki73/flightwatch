@@ -1853,9 +1853,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const d=new Date();
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
-  function printsStorageKey(){
-    return SONGA_2027_PRINTS_KEY+':'+String(state.user?.id||'guest');
-  }
+  function printsStorageKey(){return SONGA_2027_PRINTS_KEY;}
   function read2027Prints(){
     try{
       const data=JSON.parse(localStorage.getItem(printsStorageKey())||'{}');
@@ -1898,7 +1896,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   function showSonga2027Welcome(){
     if(!is2027WelcomeWindow())return;
-    const key=SONGA_2027_WELCOME_KEY+':'+String(state.user?.id||'guest');
+    const key=SONGA_2027_WELCOME_KEY;
     try{if(localStorage.getItem(key)==='1')return;localStorage.setItem(key,'1');}catch{}
     modal(
       '<section class="sg-2027-welcome" aria-labelledby="sg-2027-welcome-title">'+
@@ -1921,18 +1919,18 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const places=new Map(),flights=new Map(),stays=new Map(),dreams=new Map();
     events.forEach(x=>{
       if(x.type==='place'&&x.place)places.set(String(x.place).trim().toLowerCase(),x.place);
-      if(x.type==='flight')flights.set(String(x.id),x);
-      if(x.type==='stay')stays.set(String(x.id),x);
+      if(x.type==='flight')flights.set('flight:'+String(x.id),x);
+      if(x.type==='stay')stays.set('stay:'+String(x.id),x);
       if(x.type==='dream')dreams.set(String(x.id),x);
     });
     (state.watches||[]).forEach(x=>{
       const date=String(x.date||x.scheduledDeparture||'').slice(0,10);
       const id=String(x.providerFlightId||x.id||x.flightNumber||'');
-      if(id&&date.startsWith('2027-')&&!flights.has('watch:'+id))flights.set('watch:'+id,x);
+      if(id&&date.startsWith('2027-')&&!flights.has('flight:'+id))flights.set('flight:'+id,x);
     });
     (state.hostHomes||[]).forEach(x=>{
       const date=String(x.created_at||'').slice(0,10),id=String(x.id||x.slug||'');
-      if(id&&date.startsWith('2027-')&&!stays.has('home:'+id))stays.set('home:'+id,x);
+      if(id&&date.startsWith('2027-')&&!stays.has('stay:'+id))stays.set('stay:'+id,x);
     });
     return {
       places:[...places.values()].sort((a,b)=>a.localeCompare(b)),
@@ -1994,13 +1992,14 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
 
   function myFlightsExtras(){
-    if(!state.user)return '<section class="sg-panel"><h2>My Flights</h2><p>Sign in to save flights and manage disruption alerts.</p><button class="sg-primary" data-action="login">Sign in</button></section>';+songa2027PrintShortcut();
+    const prints=songa2027PrintShortcut();
+    if(!state.user)return '<section class="sg-panel"><h2>My Flights</h2><p>Sign in to save flights and manage disruption alerts.</p><button class="sg-primary" data-action="login">Sign in</button></section>'+prints;
     const connected=Boolean(state.whatsapp&&state.whatsapp.status==='verified');
     return '<section class="sg-panel sg-alert-panel"><div><span>WHATSAPP FLIGHT ALERTS</span><h3>'+(connected?'WhatsApp connected':'Get disruption alerts on WhatsApp')+'</h3><p>'+(connected?'Your number is verified. Choose the updates you want.':'Verify your number to receive the disruption alerts that you enable.')+'</p></div>'+
       (connected?'<form id="sg-wa-prefs" class="sg-form"><label class="sg-check"><input type="checkbox" name="consent"'+(state.whatsapp.notificationsEnabled?' checked':'')+'> I agree to receive Songa flight notifications.</label><label class="sg-check"><input type="checkbox" name="notifyDelayChanges" checked> Delay and schedule changes</label><label class="sg-check"><input type="checkbox" name="notifyCancellationDiversion" checked> Cancellations and diversions</label><button class="sg-primary">Save alert preferences</button></form>':
       '<form id="sg-wa-start" class="sg-form"><label>WhatsApp number<input name="phone" placeholder="+2547…" required></label><button class="sg-primary">Send verification code</button></form>'+
       '<form id="sg-wa-verify" class="sg-form sg-wa-verify"><label>Phone used for verification<input name="phone" value="'+esc(state.whatsappPhone)+'" required></label><label>Verification code<input name="code" inputmode="numeric" maxlength="8" required></label><button class="sg-secondary">Verify WhatsApp</button></form>')+
-      '<p class="sg-muted">'+esc(state.whatsappMessage||'Notifications require a verified number and active alert service.')+'</p></section>'+songa2027PrintShortcut();
+      '<p class="sg-muted">'+esc(state.whatsappMessage||'Notifications require a verified number and active alert service.')+'</p></section>'+prints;
   }
   function currentBody(){
     return pageContent()+(state.page==='my-flights'?myFlightsExtras():'');
@@ -2141,7 +2140,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(travelLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();await openTravelPartner(travelLink);return;}
     if(e.target.classList?.contains('sg-flight-search-backdrop')){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';return;}
     // Close a modal only when the backdrop itself is clicked. Clicks inside it must reach delegated controls.
-    if(e.target.classList?.contains('sg-modal-backdrop')){$('#sg-modal').innerHTML='';return;}
+    if(e.target.classList?.contains('sg-modal-backdrop')){if(songa2027ClockTimer){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;}$('#sg-modal').innerHTML='';return;}
     const nav=e.target.closest('[data-page]');if(nav){e.preventDefault();const p=nav.dataset.page;navigate(p,nav.dataset.path);return}
     const route=e.target.closest('[data-route]');if(route){e.preventDefault();const path=route.dataset.route;if(path==='/homes/messages')navigate('home-messages',path);else if(path==='/community'||path==='/jetlag')navigate('live','/jetlag');else if(path==='/homes')navigate('staysbnb',path);else if(['/homes/listings','/homes/kenya','/homes/nairobi','/homes/mombasa','/homes/meru','/homes/kisumu','/homes/nakuru','/homes/kiambu','/homes/nyeri','/homes/maasai-mara','/homes/samburu','/homes/tsavo','/homes/nanyuki','/homes/naivasha','/homes/kilifi','/homes/diani','/homes/watamu','/homes/short-stays','/homes/rentals'].includes(path))navigate('homes',path);else if(path==='/homes/request')navigate('staysbnb-dream',path);else if(path==='/homes/host')navigate('staysbnb-host',path);else if(path==='/homes/nashipai-mara-river-view-villa')navigate('staysbnb-detail',path);else if(path==='/admin/staysbnb')navigate('staysbnb-admin',path);else if(path==='/admin/staysbnb/growth')navigate('staysbnb-growth',path);else if(path.startsWith('/homes/')){const slug=decodeURIComponent(path.split('/').pop());state.selectedHome=state.homes.find(h=>String(h.id)===slug||String(h.slug)===slug)||null;navigate('home-detail',path)}else if(publicInfoPage(path))navigate('info',path);else if(path==='/social')navigate('live',path);else if(path==='/account'||path==='/profile')navigate('profile',path);else if(path==='/host')navigate('host',path);else if(path==='/flights/fares')navigate('fare-compare',path);else if(path==='/travel-offers')navigate('travel-offers',path);else if(path==='/flights'||path.startsWith('/flights/'))navigate('flights',path);else if(path==='/my-flights'||path==='/my-journeys')navigate('my-flights','/my-flights');else navigate('live',path);return}
     const action=e.target.closest('[data-action]');if(!action)return;
@@ -2223,7 +2222,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
           field.value='Near '+lat+', '+lon+' (approx.)';action.disabled=false;action.textContent='⌖ Location added';
         },err=>{action.disabled=false;action.textContent='⌖ Use my location';notify(err.code===1?'Location permission was not granted. You can enter a place manually.':'Could not get your location. Enter a place manually.',true);},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
       }
-      else if(kind==='close-modal')$('#sg-modal').innerHTML='';
+      else if(kind==='close-modal'){if(songa2027ClockTimer){clearInterval(songa2027ClockTimer);songa2027ClockTimer=null;}$('#sg-modal').innerHTML='';}
       else if(kind==='back-to-socials'){const box=$('#sg-flight-results');if(box)box.innerHTML='';navigate('live','/social');}
       else if(kind==='close-flight-results'){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';}
       else if(kind==='watch-search-flight'){
@@ -2439,7 +2438,8 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(!app)return;
     // Capture attribution on the first landing request, before SPA navigation removes the query string.
     stayAttribution();
-    app.innerHTML='<div class="sg-boot"><div class="sg-boot-plane"><img src="/songa-logo.svg" alt="Songa aeroplane"><span class="sg-boot-spark sg-boot-spark-a"></span><span class="sg-boot-spark sg-boot-spark-b"></span><span class="sg-boot-spark sg-boot-spark-c"></span></div><b>songa<span>.</span></b><span class="sg-boot-2027">HAPPY 2027 <i>✦</i> THE WORLD IS YOUR RUNWAY</span><i>Getting your journey ready…</i></div>';
+    const newYearSplash=is2027WelcomeWindow();
+    app.innerHTML='<div class="sg-boot'+(newYearSplash?' sg-boot-new-year':'')+'"><div class="sg-boot-plane"><img src="/songa-logo.svg" alt="Songa aeroplane">'+(newYearSplash?'<span class="sg-boot-spark sg-boot-spark-a"></span><span class="sg-boot-spark sg-boot-spark-b"></span><span class="sg-boot-spark sg-boot-spark-c"></span>':'')+'</div><b>songa<span>.</span></b>'+(newYearSplash?'<span class="sg-boot-2027">HAPPY 2027 <i>✦</i> THE WORLD IS YOUR RUNWAY</span>':'')+'<i>Getting your journey ready…</i></div>';
     let oauthNotice='';
     try{await completeGoogleOAuth();}catch(e){oauthNotice=e.message||'Google sign-in could not be completed.';}
     await Promise.all([loadVideos(),loadHomes(),loadPosts(),loadUser()]);

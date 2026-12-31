@@ -1328,9 +1328,9 @@ body,button,input,textarea,select{font-family:var(--sans)}
 /* Songa 2027: a small New Year flourish on the existing Songa boot splash. */
 .sg-boot{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#142b43 0%,#09121e 42%,#05080d 78%)}
 .sg-boot-plane{position:relative;isolation:isolate}
-.sg-boot-plane:before,.sg-boot-plane:after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffd7a1;opacity:0;box-shadow:0 -32px 0 #f47b20,23px -23px 0 #ffd7a1,32px 0 0 #fff0d8,23px 23px 0 #f47b20,0 32px 0 #fff0d8,-23px 23px 0 #f47b20,-32px 0 0 #ffd7a1,-23px -23px 0 #fff0d8;animation:sg-boot-firework 2.8s ease-out infinite}
+.sg-boot.sg-boot-new-year .sg-boot-plane:before,.sg-boot.sg-boot-new-year .sg-boot-plane:after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffd7a1;opacity:0;box-shadow:0 -32px 0 #f47b20,23px -23px 0 #ffd7a1,32px 0 0 #fff0d8,23px 23px 0 #f47b20,0 32px 0 #fff0d8,-23px 23px 0 #f47b20,-32px 0 0 #ffd7a1,-23px -23px 0 #fff0d8;animation:sg-boot-firework 2.8s ease-out infinite}
 .sg-boot-plane:after{transform:scale(.65);animation-delay:1.15s}
-.sg-boot-spark{position:absolute;z-index:2;width:5px;height:5px;border-radius:50%;background:#ffd6a3;box-shadow:0 0 14px #f47b20}
+.sg-boot-new-year .sg-boot-spark{position:absolute;z-index:2;width:5px;height:5px;border-radius:50%;background:#ffd6a3;box-shadow:0 0 14px #f47b20}
 .sg-boot-spark-a{right:-5px;top:10px;animation:sg-boot-twinkle 1.8s ease-in-out infinite}
 .sg-boot-spark-b{left:1px;bottom:10px;animation:sg-boot-twinkle 2.1s ease-in-out .5s infinite}
 .sg-boot-spark-c{right:13px;bottom:-5px;animation:sg-boot-twinkle 1.7s ease-in-out 1s infinite}
@@ -1429,5 +1429,5 @@ body,button,input,textarea,select{font-family:var(--sans)}
  .sg-2027-prints-title h2{font-size:24px}
 }
 @media(prefers-reduced-motion:reduce){
- .sg-boot-plane:before,.sg-boot-plane:after,.sg-boot-spark,.sg-2027-plane,.sg-2027-firework,.sg-2027-globe,.sg-2027-arcs path{animation:none!important}
+ .sg-boot.sg-boot-new-year .sg-boot-plane:before,.sg-boot.sg-boot-new-year .sg-boot-plane:after,.sg-boot-new-year .sg-boot-spark,.sg-2027-plane,.sg-2027-firework,.sg-2027-globe,.sg-2027-arcs path{animation:none!important}
 }
