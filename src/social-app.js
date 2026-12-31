@@ -2174,18 +2174,17 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   async function handleClick(e){
     const passportAction=e.target.closest('[data-action]');
     if(passportAction){
-      const actionName=passportAction.dataset.action;
-      if(actionName==='dismiss-new-year'){dismissNewYear();return;}
-      if(actionName==='start-2027-passport'){dismissNewYear();openFootprintModal();return;}
-      if(actionName==='open-footprint'||actionName==='record-footprint'){openFootprintModal();return;}
-      if(actionName==='record-footprint-flight'){
+      const kind=passportAction.dataset.action;
+      if(kind==='dismiss-new-year'){dismissNewYear();return;}
+      if(kind==='start-2027-passport'){dismissNewYear();openFootprintModal();return;}
+      if(kind==='open-footprint'||kind==='record-footprint'){openFootprintModal();return;}
+      if(kind==='record-footprint-flight'){
         const id=passportAction.dataset.id;
         const flight=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(id)||String(x.providerFlightId)===String(id));
         openFootprintModal(flight||null);return;
       }
-      if(actionName==='share-footprint'){shareFootprint();return;}
-      if(actionName==='passport-alerts'){navigate('my-flights','/my-flights');setTimeout(()=>document.getElementById('sg-flight-alerts')?.scrollIntoView({behavior:'smooth',block:'center'}),80);return;}
-      if(actionName==='record-footprint-submit')return;
+      if(kind==='share-footprint'){shareFootprint();return;}
+      if(kind==='passport-alerts'){navigate('my-flights','/my-flights');setTimeout(()=>document.getElementById('sg-flight-alerts')?.scrollIntoView({behavior:'smooth',block:'center'}),80);return;}
     }
     const travelLink=e.target.closest('[data-travel-partner]');
     if(travelLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();await openTravelPartner(travelLink);return;}
