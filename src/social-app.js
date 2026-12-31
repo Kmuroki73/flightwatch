@@ -1631,7 +1631,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     const saved=watchFlightFromRow(result.row);
     state.watches=[saved,...state.watches.filter(w=>w._watchId!==saved._watchId)];
     await loadWatches(true);
-    record2027Activity('flight',{id:String(saved.providerFlightId||saved.id||saved._watchId||''),label:saved.flightNumber||f.flightNumber||'Flight',from:saved.origin?.code||'',to:saved.destination?.code||'',place:[saved.origin?.city,saved.destination?.city].filter(Boolean).join(' → ')});
+    if(typeof record2027Activity==='function')record2027Activity('flight',{id:String(saved.providerFlightId||saved.id||saved._watchId||''),label:saved.flightNumber||f.flightNumber||'Flight',from:saved.origin?.code||'',to:saved.destination?.code||'',place:[saved.origin?.city,saved.destination?.city].filter(Boolean).join(' → ')});
     notify('Flight saved to My Flights. Live alert delivery is not yet confirmed.');
   }
   async function loadHostHomes(force){
@@ -2089,8 +2089,9 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<form id="sg-wa-verify" class="sg-form sg-wa-verify"><label>Phone used for verification<input name="phone" value="'+esc(state.whatsappPhone)+'" required></label><label>Verification code<input name="code" inputmode="numeric" maxlength="8" required></label><button class="sg-secondary">Verify WhatsApp</button></form>')+
       '<p class="sg-muted">'+esc(state.whatsappMessage||'Notifications require a verified number and active alert service.')+'</p></section>'+prints;
   }
+  function currentPageContent(){return pageContent();}
   function currentBody(){
-    return (state.page==='live'?songa2027LandingHero():'')+pageContent()+(state.page==='my-flights'?myFlightsExtras():'');
+    return (state.page==='live'?songa2027LandingHero():'')+currentPageContent()+(state.page==='my-flights'?myFlightsExtras():'');
   }
   function renderFailure(error,stage){
     console.error('[Songa '+stage+'] '+String(error?.message||error),error);
