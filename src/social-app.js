@@ -2114,7 +2114,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
   }
   let songa2027FireworksRuntime={canvas:null,raf:0,resize:null};
   function startSonga2027Fireworks(){
-    const canvas=document.getElementById('sg-2027-fireworks-canvas');
+    const canvas=document.getElementById?document.getElementById('sg-2027-fireworks-canvas'):null;
     const runtime=songa2027FireworksRuntime;
     if(!canvas||!is2027WelcomeWindow()){
       if(runtime.raf)cancelAnimationFrame(runtime.raf);
