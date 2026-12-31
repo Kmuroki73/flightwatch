@@ -32,6 +32,34 @@
   let realtimeClient=null,realtimeFallbackTimer=null,flightPollTimer=null,trackedFlightSearch=null;
   const FLIGHT_REFRESH_MS=300000, FLIGHT_TRACK_WINDOW_MS=6*60*60*1000;
   function currentFlightDate(){return new Date().toISOString().slice(0,10)}
+
+  const NEW_YEAR_CITIES=[
+    {name:"Kiritimati",country:"Kiribati",zone:"Pacific/Kiritimati"},
+    {name:"Auckland",country:"New Zealand",zone:"Pacific/Auckland"},
+    {name:"Sydney",country:"Australia",zone:"Australia/Sydney"},
+    {name:"Tokyo",country:"Japan",zone:"Asia/Tokyo"},
+    {name:"Singapore",country:"Singapore",zone:"Asia/Singapore"},
+    {name:"Dubai",country:"UAE",zone:"Asia/Dubai"},
+    {name:"Nairobi",country:"Kenya",zone:"Africa/Nairobi"},
+    {name:"Paris",country:"France",zone:"Europe/Paris"},
+    {name:"London",country:"United Kingdom",zone:"Europe/London"},
+    {name:"New York",country:"USA",zone:"America/New_York"},
+    {name:"Los Angeles",country:"USA",zone:"America/Los_Angeles"}
+  ];
+  const FOOTPRINT_KEY="songa-2027-flight-passport-v1";
+  const NEW_YEAR_SEEN_KEY="songa-new-year-2027-seen-v1";
+  const PASSPORT_WELCOME_KEY="songa-2027-passport-welcome-v1";
+  const FOOTPRINT_AIRPORTS={
+    NBO:[-1.3192,36.9278],MBA:[-4.0348,39.5942],KIS:[-0.0861,34.7289],EDL:[0.4045,35.2389],WIL:[-1.3217,36.8148],
+    DOH:[25.2731,51.6081],DXB:[25.2532,55.3657],AUH:[24.433,54.6511],ADD:[8.9779,38.7993],JNB:[-26.1367,28.2411],
+    CPT:[-33.9715,18.6021],DAR:[-6.8781,39.2026],EBB:[0.0424,32.4435],KGL:[-1.9686,30.1395],LOS:[6.5774,3.3212],
+    LHR:[51.47,-0.4543],LGW:[51.1537,-0.1821],CDG:[49.0097,2.5479],AMS:[52.3105,4.7683],FRA:[50.0379,8.5622],
+    IST:[41.2753,28.7519],JFK:[40.6413,-73.7781],EWR:[40.6895,-74.1745],LAX:[33.9416,-118.4085],SFO:[37.6213,-122.379],
+    YYZ:[43.6777,-79.6248],SIN:[1.3644,103.9915],HND:[35.5494,139.7798],NRT:[35.772,140.3929],SYD:[-33.9399,151.1753],
+    MEL:[-37.669,-144.841],AKL:[-37.0082,174.785],HKG:[22.308,-113.9185],BOM:[19.0896,72.8656],DEL:[28.5562,77.1]
+  };
+  let newYearClockTimer=null;
+
   const announcedPostIds=new Set();
   const app = $('#app');
 
@@ -541,7 +569,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       '<div class="sg-flight-info"><div class="sg-flight-heading"><span class="sg-creator">'+esc(f.airline||'Flight intelligence')+'</span><span class="sg-status '+(disrupted(f)?'is-alert':'')+'">'+esc(niceStatus(f.status))+'</span></div>'+
       '<h3>'+esc(f.flightNumber||'Flight')+'</h3><div class="sg-flight-route"><div><b>'+esc(f.origin.code)+'</b><small>'+esc(f.origin.city)+'</small></div><span aria-hidden="true">✈</span><div><b>'+esc(f.destination.code)+'</b><small>'+esc(f.destination.city)+'</small></div></div>'+
       '<div class="sg-flight-times"><div><small>Departure</small><b>'+esc(flightTimeSummary(f,'departure'))+'</b></div><div><small>Arrival</small><b>'+esc(flightTimeSummary(f,'arrival'))+'</b></div></div>'+
-      more+'<div class="sg-actions"><button data-action="watch" data-id="'+esc(f.id||'')+'">＋ My Flights</button>'+aid+'</div></div>'+engagementRail(key,f.id)+'</article>';
+      more+'<div class="sg-actions"><button data-action="watch" data-id="'+esc(f.id||'')+'">＋ My Flights</button>'+((String(f.status||'').toLowerCase().includes('land')&&String(date||'').startsWith('2027'))?'<button class="sg-passport-record" data-action="record-footprint-flight" data-id="'+esc(f.id||'')+'">✦ 2027 Passport</button>':'')+aid+'</div></div>'+engagementRail(key,f.id)+'</article>';
   }
   function homeCard(h,i){
     const url=mediaForHome(h),title=h.title||'SongaHomes stay',price=h.price_note||(h.nightly_rate!=null?money(h.nightly_rate,h.currency||'KES')+' / '+(h.rental_period||'night'):'Contact host for rates'),holidayPick=h.is_featured?'<span class="sg-holiday-pick">✦ FESTIVE PICK</span>':'';
@@ -1830,10 +1858,180 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     catch(e){state.whatsappMessage=e.message}
     render();
   }
+
+  function readFootprint(){
+    try{
+      const rows=JSON.parse(localStorage.getItem(FOOTPRINT_KEY)||"[]");
+      return Array.isArray(rows)?rows.filter(x=>x&&String(x.date||"").startsWith("2027")):[];
+    }catch{return []}
+  }
+  function writeFootprint(rows){
+    try{localStorage.setItem(FOOTPRINT_KEY,JSON.stringify(rows.slice(0,500)));return true}
+    catch{throw new Error("This browser could not save your passport. Check available device storage and try again.")}
+  }
+  function airportPoint(code){return FOOTPRINT_AIRPORTS[String(code||"").trim().toUpperCase()]||null}
+  function routeDistanceKm(from,to){
+    const a=airportPoint(from),b=airportPoint(to);if(!a||!b)return null;
+    const radians=x=>x*Math.PI/180,lat1=radians(a[0]),lat2=radians(b[0]),dLat=radians(b[0]-a[0]),dLon=radians(b[1]-a[1]);
+    const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+    return Math.round(6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)));
+  }
+  function footprintStats(rows){
+    const airports=new Set(),airlines=new Set();let hours=0,km=0;
+    rows.forEach(x=>{
+      if(x.from)airports.add(String(x.from).toUpperCase());
+      if(x.to)airports.add(String(x.to).toUpperCase());
+      if(x.airline)airlines.add(String(x.airline).trim().toLowerCase());
+      hours+=Number(x.hours)||0;km+=Number(x.km)||0;
+    });
+    return {flights:rows.length,airports:airports.size,airlines:airlines.size,hours:hours,km:km};
+  }
+  function footprintMap(rows){
+    const points=[];
+    rows.forEach(x=>{
+      const a=airportPoint(x.from),b=airportPoint(x.to);
+      if(a&&b){const xy=p=>({x:(p[1]+180)/360*720,y:(90-p[0])/180*340});points.push({a:xy(a),b:xy(b)});}
+    });
+    const paths=points.map((p,i)=>{
+      const mx=(p.a.x+p.b.x)/2,my=Math.min(p.a.y,p.b.y)-Math.max(18,Math.abs(p.a.x-p.b.x)*.12);
+      return "<path class='fp-route' d='M "+p.a.x.toFixed(1)+" "+p.a.y.toFixed(1)+" Q "+mx.toFixed(1)+" "+my.toFixed(1)+" "+p.b.x.toFixed(1)+" "+p.b.y.toFixed(1)+"'/>"+
+        "<circle class='fp-dot' cx='"+p.a.x.toFixed(1)+"' cy='"+p.a.y.toFixed(1)+"' r='3'/>"+
+        "<circle class='fp-dot' cx='"+p.b.x.toFixed(1)+"' cy='"+p.b.y.toFixed(1)+"' r='3'/>";
+    }).join("");
+    return "<svg viewBox='0 0 720 340' role='img' aria-label='Map of recorded flight routes'><defs><linearGradient id='fp-land' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#6b8fa4' stop-opacity='.42'/><stop offset='1' stop-color='#31485e' stop-opacity='.2'/></linearGradient></defs>"+
+      "<path class='fp-land' d='M48 92 72 62 116 48 154 56 172 82 155 102 133 106 120 132 94 145 82 181 61 166 57 135 39 119Z M145 178 176 188 196 224 189 265 168 301 153 272 146 235 129 204Z M258 70 283 53 321 62 341 83 329 105 299 110 286 95Z M345 93 367 70 414 64 442 78 465 72 507 91 555 81 608 96 647 117 625 142 594 139 568 160 538 149 515 169 484 153 454 170 430 153 407 174 381 151 355 157 334 128Z M351 165 383 172 405 202 398 235 381 279 362 308 340 274 331 235 319 202 329 180Z M555 223 578 214 601 224 614 243 593 256 566 249Z'/>"+
+      "<g class='fp-routes'>"+paths+"</g></svg>";
+  }
+  function passportPanelMarkup(){
+    const rows=readFootprint(),s=footprintStats(rows);
+    return "<section class='sg-panel sg-passport-panel'><div class='sg-passport-heading'><div><span>YOUR 2027 TRAVEL FOOTPRINT</span><h2>Make every journey count.</h2><p>Record the flights you take this year and build your own Songa Flight Passport.</p></div><div class='sg-passport-stamp'>2027<br><b>✈</b></div></div>"+
+      "<div class='sg-passport-stats'><div><small>FLIGHTS</small><b>"+s.flights+"</b></div><div><small>DISTANCE</small><b>"+(s.km?Math.round(s.km).toLocaleString()+" km":"—")+"</b></div><div><small>FLIGHT TIME</small><b>"+(s.hours?Number(s.hours.toFixed(1))+" h":"—")+"</b></div><div><small>AIRPORTS</small><b>"+s.airports+"</b></div><div><small>AIRLINES</small><b>"+s.airlines+"</b></div></div>"+
+      "<div class='sg-passport-actions'><button class='sg-primary' type='button' data-action='open-footprint'>Open my 2027 passport ↗</button><button class='sg-secondary' type='button' data-action='record-footprint'>＋ Record a flight</button></div><small class='sg-passport-local-note'>Saved privately on this device. Entries are not synced to an account.</small></section>";
+  }
+  function footprintEntryMarkup(x){
+    return "<article class='sg-footprint-entry'><span>✈</span><div><b>"+esc(x.flight||"Flight")+" · "+esc(x.airline||"Airline not added")+"</b><small>"+esc(x.from)+" → "+esc(x.to)+" · "+esc(x.date)+"</small></div><strong>"+(x.km?Number(x.km).toLocaleString()+" km":"Logged")+"</strong></article>";
+  }
+  function footprintFormMarkup(f){
+    f=f||{};
+    return "<form id='sg-footprint-form' class='sg-form sg-footprint-form'>"+
+      "<div class='sg-footprint-form-intro'><b>Log a completed flight</b><small>Only flights dated in 2027 count toward this passport.</small></div>"+
+      "<div class='sg-form-grid'><label>Flight date<input name='date' type='date' min='2027-01-01' max='2027-12-31' value='"+esc(f.date&&String(f.date).startsWith("2027")?f.date:"2027-01-01")+"' required></label><label>Flight number<input name='flight' maxlength='16' placeholder='e.g. KQ100' value='"+esc(f.flightNumber||"")+"' required></label></div>"+
+      "<label>Airline<input name='airline' maxlength='80' placeholder='e.g. Kenya Airways' value='"+esc(f.airline||"")+"' required></label>"+
+      "<div class='sg-form-grid'><label>From · airport code<input name='from' maxlength='4' minlength='3' placeholder='NBO' value='"+esc(f.origin&&f.origin.code||"")+"' required></label><label>To · airport code<input name='to' maxlength='4' minlength='3' placeholder='LHR' value='"+esc(f.destination&&f.destination.code||"")+"' required></label></div>"+
+      "<div class='sg-form-grid'><label>Origin city<input name='fromCity' maxlength='70' placeholder='Nairobi' value='"+esc(f.origin&&f.origin.city||"")+"' required></label><label>Destination city<input name='toCity' maxlength='70' placeholder='London' value='"+esc(f.destination&&f.destination.city||"")+"' required></label></div>"+
+      "<div class='sg-form-grid'><label>Flight time · hours<input name='hours' type='number' inputmode='decimal' min='0' max='36' step='.1' placeholder='e.g. 8.5'></label><label>Distance · km (optional)<input name='km' type='number' inputmode='decimal' min='1' max='22000' step='1' placeholder='Auto-calculated when supported'></label></div>"+
+      "<button class='sg-primary' type='submit'>Save flight to my passport ↗</button><p class='sg-form-message' id='sg-footprint-message' aria-live='polite'></p></form>";
+  }
+  function openFootprintModal(prefill){
+    const rows=readFootprint(),s=footprintStats(rows);
+    const recent=rows.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
+    const stats="<div class='sg-passport-stats sg-passport-stats-modal'><div><small>FLIGHTS</small><b>"+s.flights+"</b></div><div><small>DISTANCE</small><b>"+(s.km?Math.round(s.km).toLocaleString()+" km":"—")+"</b></div><div><small>FLIGHT TIME</small><b>"+(s.hours?Number(s.hours.toFixed(1))+" h":"—")+"</b></div><div><small>AIRPORTS</small><b>"+s.airports+"</b></div><div><small>AIRLINES</small><b>"+s.airlines+"</b></div></div>";
+    const map="<div class='sg-footprint-map'>"+footprintMap(rows)+"<span>YOUR ROUTES · 2027</span></div>";
+    modal("<div class='sg-modal-kicker'>SONGA · FLIGHT PASSPORT</div><div class='sg-footprint-title-row'><div><h2>Your 2027 Flight Passport</h2><p>Every airport, every airline, every story along the way.</p></div><span>✈ 2027</span></div>"+map+stats+
+      "<div class='sg-footprint-recent'><b>RECENT FLIGHTS</b>"+(recent.length?recent.map(footprintEntryMarkup).join(""):"<p class='sg-muted'>Your first 2027 flight is waiting to be recorded.</p>")+"</div>"+
+      footprintFormMarkup(prefill)+"<div class='sg-footprint-modal-actions'><button type='button' class='sg-secondary' data-action='share-footprint'>Share my passport ↗</button><button type='button' class='sg-secondary' data-action='passport-alerts'>Set up flight alerts</button></div>"+
+      "<small class='sg-passport-local-note'>Your entries stay in this browser on this device. Distances are great-circle estimates when both airport coordinates are available; otherwise you can enter a distance yourself.</small>");
+  }
+  function saveFootprintFlight(form){
+    const fd=new FormData(form),date=String(fd.get("date")||""),flight=String(fd.get("flight")||"").trim().toUpperCase().replace(/\s+/g,"");
+    const airline=String(fd.get("airline")||"").trim(),from=String(fd.get("from")||"").trim().toUpperCase(),to=String(fd.get("to")||"").trim().toUpperCase();
+    const fromCity=String(fd.get("fromCity")||"").trim(),toCity=String(fd.get("toCity")||"").trim(),hours=Number(fd.get("hours")||0),manualKm=Number(fd.get("km")||0);
+    if(!/^2027-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T00:00:00"))||new Date(date+"T00:00:00").getFullYear()!==2027)throw new Error("Choose a valid 2027 flight date.");
+    if(!/^[A-Z0-9]{2,8}$/.test(flight)||!/[A-Z]/.test(flight)||!/\d/.test(flight))throw new Error("Enter a valid flight number, such as KQ100.");
+    if(!airline||airline.length>80)throw new Error("Enter the airline name.");
+    if(!/^[A-Z0-9]{3,4}$/.test(from)||!/^[A-Z0-9]{3,4}$/.test(to)||from===to)throw new Error("Enter two different 3- or 4-character airport codes.");
+    if(!fromCity||!toCity||fromCity.length>70||toCity.length>70)throw new Error("Enter both departure and arrival cities.");
+    if(hours<0||hours>36||manualKm<0||manualKm>22000)throw new Error("Check the flight time and distance values.");
+    const rows=readFootprint(),duplicate=rows.some(x=>String(x.flight).toUpperCase()===flight&&x.date===date&&x.from===from&&x.to===to);
+    if(duplicate)throw new Error("That flight is already in your 2027 passport.");
+    const km=manualKm||routeDistanceKm(from,to)||0;
+    rows.push({id:makeAttributionId(),date,flight,airline,from,to,fromCity,toCity,hours:Number(hours.toFixed(1)),km:Math.round(km),createdAt:new Date().toISOString()});
+    writeFootprint(rows);openFootprintModal();notify("Flight added to your 2027 passport.");
+  }
+  function shareFootprint(){
+    const rows=readFootprint(),s=footprintStats(rows);
+    const summary="My 2027 Songa Flight Passport: "+s.flights+" flights, "+s.airports+" airports, "+s.airlines+" airlines"+(s.km?", "+Math.round(s.km).toLocaleString()+" km flown":"")+(s.hours?", "+Number(s.hours.toFixed(1))+" flight hours":"")+". #SongaFlightPassport";
+    if(navigator.share){navigator.share({title:"My 2027 Flight Passport",text:summary,url:location.href}).catch(()=>{});}
+    else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(summary).then(()=>notify("Passport summary copied to your clipboard."),()=>notify("Sharing is unavailable in this browser.",true));}
+    else notify(summary);
+  }
+  function zonedParts(date,zone){
+    const p=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
+    const o={};p.forEach(x=>{if(x.type!=="literal")o[x.type]=Number(x.value)});return o;
+  }
+  function zonedMidnightUtc(year,month,day,zone){
+    const target=Date.UTC(year,month-1,day,0,0,0);let guess=target;
+    for(let i=0;i<4;i++){
+      const p=zonedParts(new Date(guess),zone);
+      const represented=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+      guess+=target-represented;
+    }
+    return guess;
+  }
+  function cityClockMarkup(now){
+    return NEW_YEAR_CITIES.map(c=>{
+      try{
+        const p=zonedParts(now,c.zone),time=new Intl.DateTimeFormat("en-GB",{timeZone:c.zone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
+        const date=new Intl.DateTimeFormat("en-GB",{timeZone:c.zone,day:"2-digit",month:"short"}).format(now);
+        const entered=p.year>=2027,remaining=entered?0:Math.max(0,zonedMidnightUtc(p.year,p.month,p.day+1,c.zone)-now.getTime());
+        const countdown=entered?"2027 HAS ARRIVED":Math.floor(remaining/3600000)+"h "+Math.floor((remaining%3600000)/60000)+"m TO GO";
+        return "<article class='ny27-clock "+(entered?"is-2027":"")+"' data-zone='"+esc(c.zone)+"'><span>"+esc(c.name)+"</span><b>"+time+"</b><small>"+esc(c.country)+" · "+date+"</small><i>"+countdown+"</i></article>";
+      }catch{return "";}
+    }).join("");
+  }
+  function updateNewYearClocks(){
+    const now=new Date(),grid=document.getElementById("ny27-world-clocks");if(grid)grid.innerHTML=cityClockMarkup(now);
+    const countdown=document.getElementById("ny27-local-countdown");
+    if(countdown){
+      const p=zonedParts(now,Intl.DateTimeFormat().resolvedOptions().timeZone||"Africa/Nairobi");
+      if(p.year>=2027)countdown.textContent="WELCOME TO 2027";
+      else{
+        const end=zonedMidnightUtc(p.year,p.month,p.day+1,Intl.DateTimeFormat().resolvedOptions().timeZone||"Africa/Nairobi"),left=Math.max(0,end-now.getTime());
+        countdown.textContent=String(Math.floor(left/3600000)).padStart(2,"0")+":"+String(Math.floor((left%3600000)/60000)).padStart(2,"0")+":"+String(Math.floor((left%60000)/1000)).padStart(2,"0");
+      }
+    }
+  }
+  function dismissNewYear(){
+    const overlay=document.getElementById("sg-ny27-overlay");
+    if(overlay)overlay.remove();
+    document.body.classList.remove("sg-ny27-open");
+    if(newYearClockTimer){clearInterval(newYearClockTimer);newYearClockTimer=null;}
+    try{localStorage.setItem(NEW_YEAR_SEEN_KEY,"1");localStorage.setItem(PASSPORT_WELCOME_KEY,"1");}catch{}
+  }
+  function launchFirstVisitExperience(){
+    const now=new Date(),year=now.getFullYear(),month=now.getMonth(),day=now.getDate();
+    let seen=false;try{seen=localStorage.getItem(NEW_YEAR_SEEN_KEY)==="1";}catch{}
+    if(!seen&&((year===2026&&month===11&&day===31)||(year===2027&&month===0&&day===1))){
+      const html="<section class='ny27-overlay' id='sg-ny27-overlay' role='dialog' aria-modal='true' aria-labelledby='ny27-title'>"+
+        "<div class='ny27-sky' aria-hidden='true'><i class='ny27-firework fw-one'></i><i class='ny27-firework fw-two'></i><i class='ny27-firework fw-three'></i><i class='ny27-firework fw-four'></i><div class='ny27-stars'></div></div>"+
+        "<header class='ny27-header'><a class='ny27-brand' href='/'><span>✈</span> SONGA <small>FLIGHTWATCH</small></a><button type='button' data-action='dismiss-new-year' aria-label='Close New Year celebration'>×</button></header>"+
+        "<main class='ny27-main'><section class='ny27-copy'><span class='ny27-kicker'><i></i> AROUND THE WORLD · ONE NEW YEAR</span><p class='ny27-overline'>YOUR NEXT CHAPTER TAKES OFF</p><h1 id='ny27-title'>HAPPY <em>2027</em><span>THE WORLD IS YOUR RUNWAY.</span></h1>"+
+        "<p class='ny27-message'>From the first sunrise over the Pacific to midnight above Africa, every new year begins with a journey. Here’s to more places, more stories and every safe landing.</p>"+
+        "<div class='ny27-countdown-wrap'><span>YOUR LOCAL MIDNIGHT IN</span><b id='ny27-local-countdown'>--:--:--</b><small>Live clocks · local time in each city</small></div>"+
+        "<div class='ny27-actions'><button type='button' class='ny27-primary' data-action='start-2027-passport'>Create my 2027 Flight Passport <span>↗</span></button><button type='button' class='ny27-secondary' data-action='dismiss-new-year'>Enter Flightwatch</button></div></section>"+
+        "<section class='ny27-globe-stage' aria-label='A three-dimensional globe with flight paths'><div class='ny27-orbit orbit-a'></div><div class='ny27-orbit orbit-b'></div><div class='ny27-globe'><div class='ny27-globe-grid'></div><svg viewBox='0 0 720 340' aria-hidden='true'><path class='ny27-continent' d='M48 92 72 62 116 48 154 56 172 82 155 102 133 106 120 132 94 145 82 181 61 166 57 135 39 119Z M145 178 176 188 196 224 189 265 168 301 153 272 146 235 129 204Z M258 70 283 53 321 62 341 83 329 105 299 110 286 95Z M345 93 367 70 414 64 442 78 465 72 507 91 555 81 608 96 647 117 625 142 594 139 568 160 538 149 515 169 484 153 454 170 430 153 407 174 381 151 355 157 334 128Z M351 165 383 172 405 202 398 235 381 279 362 308 340 274 331 235 319 202 329 180Z M555 223 578 214 601 224 614 243 593 256 566 249Z'/>"+
+        "<g class='ny27-routes'><path d='M91 128 Q240 20 367 168'/><path d='M367 168 Q468 45 590 126'/><path d='M367 168 Q500 225 595 238'/><path d='M367 168 Q320 270 360 285'/></g><g class='ny27-pins'><circle cx='91' cy='128' r='6'/><circle cx='367' cy='168' r='7'/><circle cx='590' cy='126' r='6'/><circle cx='595' cy='238' r='6'/><circle cx='360' cy='285' r='5'/></g></svg><span class='ny27-plane'>✈</span></div><div class='ny27-globe-caption'><span>ONE PLANET</span><b>8 BILLION STORIES</b><span>COUNTLESS NEW DESTINATIONS</span></div></section></main>"+
+        "<section class='ny27-world'><div class='ny27-world-heading'><span>THE NEW YEAR, LIVE</span><b>Follow midnight around the globe <i>● LIVE</i></b></div><div class='ny27-clocks' id='ny27-world-clocks'></div></section>"+
+        "<footer class='ny27-footer'><span>SONGA FLIGHTWATCH · 2027</span><span>MADE FOR THE JOURNEYS AHEAD <b>✦</b></span></footer></section>";
+      document.body.insertAdjacentHTML("beforeend",html);
+      document.body.classList.add("sg-ny27-open");
+      updateNewYearClocks();newYearClockTimer=setInterval(updateNewYearClocks,1000);
+      return;
+    }
+    if(year===2027){
+      let welcomed=false;try{welcomed=localStorage.getItem(PASSPORT_WELCOME_KEY)==="1";}catch{}
+      if(!welcomed){
+        try{localStorage.setItem(PASSPORT_WELCOME_KEY,"1");}catch{}
+        modal("<div class='sg-modal-kicker'>SONGA · 2027 FLIGHT PASSPORT</div><h2>Your year. Your routes. Your story.</h2><p>Start recording the flights you take in 2027. Your Songa Flight Passport turns your journeys into a personal travel footprint.</p><button type='button' class='sg-primary' data-action='open-footprint'>Create my passport ↗</button><p class='sg-muted'>You can also find your passport in My Flights. Entries are saved on this device.</p>");
+      }
+    }
+  }
+
   function myFlightsExtras(){
-    if(!state.user)return '<section class="sg-panel"><h2>My Flights</h2><p>Sign in to save flights and manage disruption alerts.</p><button class="sg-primary" data-action="login">Sign in</button></section>';
+    const passport=passportPanelMarkup();
+    if(!state.user)return passport+'<section class="sg-panel sg-alert-panel" id="sg-flight-alerts"><div><span>FLIGHT WATCH · ALERTS</span><h3>Keep an eye on every journey.</h3><p>Sign in to save flights and manage the flight notifications available to your account.</p><button class="sg-primary" type="button" data-action="login">Sign in to Flight Watch</button></div></section>';
     const connected=Boolean(state.whatsapp&&state.whatsapp.status==='verified');
-    return '<section class="sg-panel sg-alert-panel"><div><span>WHATSAPP FLIGHT ALERTS</span><h3>'+(connected?'WhatsApp connected':'Get disruption alerts on WhatsApp')+'</h3><p>'+(connected?'Your number is verified. Choose the updates you want.':'Verify your number to receive the disruption alerts that you enable.')+'</p></div>'+
+    return passport+'<section class="sg-panel sg-alert-panel" id="sg-flight-alerts"><div><span>WHATSAPP FLIGHT ALERTS</span><h3>'+(connected?'WhatsApp connected':'Get disruption alerts on WhatsApp')+'</h3><p>'+(connected?'Your number is verified. Choose the updates you want.':'Verify your number to receive the disruption alerts that you enable.')+'</p></div>'+
       (connected?'<form id="sg-wa-prefs" class="sg-form"><label class="sg-check"><input type="checkbox" name="consent"'+(state.whatsapp.notificationsEnabled?' checked':'')+'> I agree to receive Songa flight notifications.</label><label class="sg-check"><input type="checkbox" name="notifyDelayChanges" checked> Delay and schedule changes</label><label class="sg-check"><input type="checkbox" name="notifyCancellationDiversion" checked> Cancellations and diversions</label><button class="sg-primary">Save alert preferences</button></form>':
       '<form id="sg-wa-start" class="sg-form"><label>WhatsApp number<input name="phone" placeholder="+2547…" required></label><button class="sg-primary">Send verification code</button></form>'+
       '<form id="sg-wa-verify" class="sg-form sg-wa-verify"><label>Phone used for verification<input name="phone" value="'+esc(state.whatsappPhone)+'" required></label><label>Verification code<input name="code" inputmode="numeric" maxlength="8" required></label><button class="sg-secondary">Verify WhatsApp</button></form>')+
@@ -1974,6 +2172,21 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     await whatsappStatus();notify(state.whatsappMessage||'WhatsApp updated.');render();
   }
   async function handleClick(e){
+    const passportAction=e.target.closest('[data-action]');
+    if(passportAction){
+      const actionName=passportAction.dataset.action;
+      if(actionName==='dismiss-new-year'){dismissNewYear();return;}
+      if(actionName==='start-2027-passport'){dismissNewYear();openFootprintModal();return;}
+      if(actionName==='open-footprint'||actionName==='record-footprint'){openFootprintModal();return;}
+      if(actionName==='record-footprint-flight'){
+        const id=passportAction.dataset.id;
+        const flight=state.searchFlights.concat(state.liveFlights,state.watches).find(x=>String(x.id)===String(id)||String(x.providerFlightId)===String(id));
+        openFootprintModal(flight||null);return;
+      }
+      if(actionName==='share-footprint'){shareFootprint();return;}
+      if(actionName==='passport-alerts'){navigate('my-flights','/my-flights');setTimeout(()=>document.getElementById('sg-flight-alerts')?.scrollIntoView({behavior:'smooth',block:'center'}),80);return;}
+      if(actionName==='record-footprint-submit')return;
+    }
     const travelLink=e.target.closest('[data-travel-partner]');
     if(travelLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&e.button===0){e.preventDefault();await openTravelPartner(travelLink);return;}
     if(e.target.classList?.contains('sg-flight-search-backdrop')){state.flightSearchOpen=false;const box=$('#sg-flight-results');if(box)box.innerHTML='';return;}
@@ -2125,6 +2338,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
       else if(f.id==='sg-host-form'){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await submitHost(f)}
       else if(f.id==='sg-edit-home-form'){e.preventDefault();await updateHostHome(f)}
       else if((f.id==='sg-post-form'||f.id==='sg-community-form')){e.preventDefault();const btn=$('button[type=submit]',f);if(btn)btn.disabled=true;await createSocialPost(f);if(f.id==='sg-post-form')$('#sg-modal').innerHTML=''}
+      else if(f.id==='sg-footprint-form'){e.preventDefault();const btn=f.querySelector('button[type=submit]');if(btn)btn.disabled=true;saveFootprintFlight(f)}
       else if(f.id==='sg-wa-start'||f.id==='sg-wa-verify'||f.id==='sg-wa-prefs'){e.preventDefault();await submitWhatsApp(f)}
       else if(f.id==='sg-enquiry-form'){
         e.preventDefault();
@@ -2284,6 +2498,7 @@ function base64Url(bytes){return btoa(String.fromCharCode(...new Uint8Array(byte
     if(state.page==='staysbnb-admin'||state.page==='staysbnb-growth')await loadSongaHomesAdmin(true);
     if(state.page==='home-detail')state.selectedHome=state.homes.find(h=>String(h.id)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop())||String(h.slug)===decodeURIComponent(cleanPagePath(location.pathname).split('/').pop()))||null;
     render();
+    launchFirstVisitExperience();
     if(state.page==='fare-compare'&&fareParams.has('origin')&&fareParams.has('destination')&&fareParams.has('date')){
       const form=$('#sg-fare-form');if(form)void searchRecentFares(form);
     }

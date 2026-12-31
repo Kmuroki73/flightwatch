@@ -1323,3 +1323,169 @@ body,button,input,textarea,select{font-family:var(--sans)}
     border-radius: 0;
   }
 }
+
+
+/* 2027 Flight Passport */
+.sg-passport-panel{position:relative;overflow:hidden;border-color:rgba(126,155,255,.27);background:radial-gradient(ellipse at 92% 5%,rgba(117,100,255,.2),transparent 42%),linear-gradient(135deg,#11182d,#101b2b 68%,#17152c)}
+.sg-passport-panel:after{content:"";position:absolute;right:-65px;bottom:-120px;width:270px;height:270px;border:1px solid rgba(177,166,255,.13);border-radius:50%;box-shadow:0 0 0 24px rgba(177,166,255,.025),0 0 0 54px rgba(177,166,255,.025);pointer-events:none}
+.sg-passport-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;position:relative;z-index:1}
+.sg-passport-heading>div:first-child>span{color:#c2b7ff;font:700 9px 'DM Mono',monospace;letter-spacing:1.5px}
+.sg-passport-heading h2{margin:8px 0 5px;font:700 clamp(23px,3vw,31px) var(--display);color:#fff}
+.sg-passport-heading p{margin:0;max-width:560px;color:#aab8cc;font-size:11px;line-height:1.65}
+.sg-passport-stamp{display:grid;place-items:center;flex:none;width:75px;height:88px;border:1px solid rgba(214,204,255,.42);border-radius:12px;background:linear-gradient(160deg,rgba(127,105,255,.3),rgba(12,20,38,.7));color:#e7e0ff;font:800 13px 'DM Mono',monospace;box-shadow:inset 0 0 22px rgba(153,133,255,.16),0 10px 25px #0003;transform:rotate(4deg)}
+.sg-passport-stamp b{font-size:24px}
+.sg-passport-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:22px 0 14px;position:relative;z-index:1}
+.sg-passport-stats>div{display:grid;gap:6px;min-width:0;padding:12px 10px;border:1px solid rgba(200,193,255,.11);border-radius:12px;background:rgba(5,10,22,.36)}
+.sg-passport-stats small{color:#9ca9bd;font:600 8px 'DM Mono',monospace;letter-spacing:1px}
+.sg-passport-stats b{font:700 clamp(16px,2.2vw,24px) var(--display);color:#f2efff;overflow-wrap:anywhere}
+.sg-passport-actions{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.sg-passport-actions button,.sg-footprint-modal-actions button{min-height:39px}
+.sg-passport-local-note{display:block;margin-top:12px;color:#8391a6;font-size:9px;line-height:1.55}
+.sg-footprint-title-row{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0 13px}
+.sg-footprint-title-row h2{margin:0 0 4px;font:700 25px var(--display)}
+.sg-footprint-title-row p{margin:0;color:#9eacba;font-size:10px;line-height:1.5}
+.sg-footprint-title-row>span{flex:none;padding:9px 11px;border:1px solid rgba(166,148,255,.35);border-radius:10px;background:rgba(130,107,255,.12);color:#d8ceff;font:700 10px 'DM Mono',monospace}
+.sg-footprint-map{position:relative;overflow:hidden;margin:12px 0 6px;border:1px solid rgba(166,148,255,.22);border-radius:14px;background:radial-gradient(ellipse at 50% 55%,rgba(94,91,189,.29),transparent 55%),linear-gradient(135deg,#0e1c31,#11112a)}
+.sg-footprint-map svg{display:block;width:100%;height:auto;max-height:190px}
+.fp-land{fill:url(#fp-land);stroke:#9a9bdb;stroke-opacity:.24;stroke-width:1}
+.fp-route{fill:none;stroke:#c0a8ff;stroke-width:2.1;stroke-linecap:round;opacity:.9}
+.fp-dot{fill:#f7d8ff;stroke:#fff;stroke-width:1}
+.sg-footprint-map>span{position:absolute;left:12px;bottom:10px;color:#c9baff;font:700 8px 'DM Mono',monospace;letter-spacing:1.2px;text-shadow:0 1px 4px #000}
+.sg-passport-stats-modal{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0}
+.sg-passport-stats-modal>div{padding:9px 7px}
+.sg-passport-stats-modal small{font-size:7px}
+.sg-passport-stats-modal b{font-size:18px}
+.sg-footprint-recent{margin:14px 0}
+.sg-footprint-recent> b{display:block;margin-bottom:7px;color:#b3a8f7;font:700 8px 'DM Mono',monospace;letter-spacing:1.2px}
+.sg-footprint-entry{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08)}
+.sg-footprint-entry>span{display:grid;place-items:center;width:29px;height:29px;flex:none;border-radius:9px;background:rgba(132,111,255,.14);color:#c9baff}
+.sg-footprint-entry>div{display:grid;gap:3px;min-width:0;flex:1}
+.sg-footprint-entry b{color:#f0effb;font-size:10px}
+.sg-footprint-entry small{color:#9caabd;font-size:8px}
+.sg-footprint-entry strong{color:#d4c9ff;font:600 9px 'DM Mono',monospace}
+.sg-footprint-form{padding:14px;border:1px solid rgba(165,150,255,.2);border-radius:14px;background:rgba(106,91,205,.08)}
+.sg-footprint-form-intro{display:grid;gap:3px;margin-bottom:8px}
+.sg-footprint-form-intro b{font-size:13px;color:#fff}
+.sg-footprint-form-intro small{font-size:9px;color:#9daabd}
+.sg-footprint-form label{min-width:0}
+.sg-footprint-form .sg-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sg-footprint-modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.sg-passport-record{border-color:rgba(190,170,255,.35)!important;background:rgba(121,101,235,.16)!important;color:#e0d8ff!important}
+@media(max-width:620px){
+ .sg-passport-stamp{width:59px;height:72px;font-size:11px}
+ .sg-passport-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:17px}
+ .sg-passport-stats>div:last-child{grid-column:span 2}
+ .sg-passport-stats-modal{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sg-passport-stats-modal>div:last-child{grid-column:span 2}
+ .sg-footprint-form .sg-form-grid{grid-template-columns:1fr 1fr}
+ .sg-footprint-title-row h2{font-size:21px}
+}
+
+
+/* Songa Flightwatch · 2027 global New Year experience */
+body.sg-ny27-open{overflow:hidden}
+.ny27-overlay{position:fixed;z-index:20000;inset:0;display:flex;flex-direction:column;overflow:auto;isolation:isolate;background:radial-gradient(ellipse at 75% 16%,rgba(100,78,230,.34),transparent 33%),radial-gradient(ellipse at 12% 85%,rgba(9,116,158,.2),transparent 35%),linear-gradient(135deg,#080d1b 0%,#11132d 48%,#080d1c 100%);color:#f8f7ff;padding:clamp(14px,2.3vw,30px) clamp(15px,4vw,62px) 18px}
+.ny27-overlay:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.25;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(180deg,#000,transparent 88%)}
+.ny27-sky{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.ny27-stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 13% 24%,#fff9 40%,transparent 100%),radial-gradient(2px 2px at 38% 11%,#fff8 40%,transparent 100%),radial-gradient(1px 1px at 67% 34%,#fff9 40%,transparent 100%),radial-gradient(1px 1px at 86% 18%,#fff9 40%,transparent 100%),radial-gradient(2px 2px at 54% 73%,#fff8 40%,transparent 100%),radial-gradient(1px 1px at 24% 83%,#fff9 40%,transparent 100%)}
+.ny27-firework{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 -38px 0 #9ee7ff,27px -27px 0 #ffd4a0,38px 0 0 #bfacff,27px 27px 0 #fff0a9,0 38px 0 #a7f1df,-27px 27px 0 #e5aaff,-38px 0 0 #92dbff,-27px -27px 0 #ffd3aa;filter:drop-shadow(0 0 10px #a9a0ff);animation:ny27-burst 3s ease-out infinite}
+.fw-one{top:25%;left:14%;animation-delay:0s}.fw-two{top:19%;right:18%;transform:scale(.7);animation-delay:1s}.fw-three{top:61%;left:53%;transform:scale(.5);animation-delay:1.8s}.fw-four{top:45%;right:8%;transform:scale(.6);animation-delay:2.3s}
+@keyframes ny27-burst{0%,100%{opacity:0;transform:scale(.2)}15%{opacity:1;transform:scale(1)}55%{opacity:.55;transform:scale(.75)}}
+.ny27-header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:45px}
+.ny27-brand{display:flex;align-items:center;gap:9px;color:#fff;font:800 13px 'Manrope',sans-serif;letter-spacing:2px}
+.ny27-brand>span{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(190,177,255,.5);border-radius:10px;background:rgba(124,103,245,.17);color:#d3c8ff;font-size:16px}
+.ny27-brand small{margin-left:2px;color:#a99de6;font:600 8px 'DM Mono',monospace;letter-spacing:1.3px}
+.ny27-header>button{width:38px;height:38px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.06);color:#fff;font-size:24px;cursor:pointer}
+.ny27-main{position:relative;z-index:1;display:grid;grid-template-columns:minmax(330px,.85fr) minmax(420px,1.15fr);align-items:center;gap:clamp(20px,4vw,65px);width:min(1480px,100%);margin:auto;flex:1;padding:clamp(24px,4vh,55px) 0}
+.ny27-copy{max-width:630px}
+.ny27-kicker{display:inline-flex;align-items:center;gap:9px;color:#c4bcff;font:700 9px 'DM Mono',monospace;letter-spacing:1.7px}
+.ny27-kicker i{width:7px;height:7px;border-radius:50%;background:#67e7d2;box-shadow:0 0 0 5px #67e7d21b}
+.ny27-overline{margin:30px 0 7px;color:#a4b5e8;font:600 10px 'DM Mono',monospace;letter-spacing:2px}
+.ny27-copy h1{margin:0;color:#fff;font:800 clamp(62px,8.6vw,136px)/.83 'Manrope',sans-serif;letter-spacing:-.095em;text-shadow:0 15px 48px #0005}
+.ny27-copy h1 em{display:block;color:#c2a7ff;font-style:normal;text-shadow:0 0 38px #a385ff66}
+.ny27-copy h1 span{display:block;margin-top:19px;color:#e3e4f8;font:700 clamp(12px,1.25vw,18px)/1.35 'DM Mono',monospace;letter-spacing:.12em}
+.ny27-message{max-width:495px;margin:23px 0 0;color:#adb9d4;font-size:12px;line-height:1.8}
+.ny27-countdown-wrap{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px;width:max-content;max-width:100%;margin:22px 0 0;padding:10px 15px;border:1px solid rgba(176,164,255,.25);border-radius:13px;background:rgba(124,103,245,.1);box-shadow:inset 0 0 30px #a68dff0c}
+.ny27-countdown-wrap>span{grid-column:1;color:#aaa5dd;font:700 8px 'DM Mono',monospace;letter-spacing:1.1px}
+.ny27-countdown-wrap>b{grid-row:1/3;grid-column:2;color:#fff;font:700 23px 'DM Mono',monospace;letter-spacing:1px}
+.ny27-countdown-wrap>small{grid-column:1;color:#8e9db8;font-size:8px}
+.ny27-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.ny27-actions button{min-height:45px;padding:0 16px;border-radius:11px;font-size:10px;font-weight:900;cursor:pointer}
+.ny27-primary{border:1px solid #c4adff;background:linear-gradient(135deg,#d6c5ff,#9a7eff);color:#17122d;box-shadow:0 12px 35px #9b7cff35}
+.ny27-primary span{padding-left:8px;font-size:15px}
+.ny27-secondary{border:1px solid rgba(255,255,255,.17);background:rgba(255,255,255,.06);color:#f0efff}
+.ny27-globe-stage{position:relative;display:grid;place-items:center;min-height:460px;perspective:1100px}
+.ny27-globe{position:relative;width:min(100%,570px);aspect-ratio:1;border-radius:50%;overflow:hidden;transform:rotateX(8deg) rotateY(-13deg);background:radial-gradient(circle at 34% 27%,#7b89c9 0%,#384a83 21%,#1d2b55 45%,#0e1737 68%,#060e22 100%);box-shadow:inset -35px -20px 70px #020817, inset 18px 18px 48px #d1d4ff55,0 38px 95px #000b,0 0 0 1px #b8aeff44,0 0 70px #9482ff32;animation:ny27-globe-float 8s ease-in-out infinite}
+.ny27-globe:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(105deg,transparent 35%,#02081666 78%,#020816dd 100%),radial-gradient(ellipse at 29% 22%,#ffffff2c,transparent 36%);pointer-events:none}
+.ny27-globe-grid{position:absolute;inset:-3%;border-radius:50%;background:repeating-linear-gradient(0deg,transparent 0 31px,#c0d5ff22 32px 33px),repeating-linear-gradient(90deg,transparent 0 46px,#c0d5ff22 47px 48px);mask-image:radial-gradient(ellipse,#000 54%,transparent 68%);transform:rotate(-17deg) scaleX(.82)}
+.ny27-globe svg{position:absolute;inset:7%;width:86%;height:86%;filter:drop-shadow(0 2px 8px #050a22)}
+.ny27-continent{fill:#9aadd8;fill-opacity:.48;stroke:#e1e4ff;stroke-opacity:.32;stroke-width:1}
+.ny27-routes path{fill:none;stroke:#ffd7ac;stroke-width:2.5;stroke-dasharray:4 7;stroke-linecap:round;filter:drop-shadow(0 0 7px #ffd29b);animation:ny27-route-flow 8s linear infinite}
+.ny27-pins circle{fill:#fff2c1;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 9px #fff)}
+.ny27-plane{position:absolute;left:45%;top:43%;color:#fff2d4;font-size:28px;text-shadow:0 0 18px #fff;animation:ny27-flight 7s ease-in-out infinite}
+.ny27-orbit{position:absolute;width:112%;height:44%;border:1px solid rgba(184,169,255,.3);border-radius:50%;transform:rotate(-23deg);box-shadow:0 0 25px #8a83ff14;pointer-events:none}
+.orbit-b{width:106%;height:61%;transform:rotate(38deg);border-color:#9ae7ff31}
+.ny27-globe-caption{position:absolute;bottom:2%;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;color:#8d9bbc;font:700 7px 'DM Mono',monospace;letter-spacing:1.2px}
+.ny27-globe-caption b{color:#d6ceff}
+@keyframes ny27-globe-float{0%,100%{transform:translateY(0) rotateX(8deg) rotateY(-13deg)}50%{transform:translateY(-13px) rotateX(11deg) rotateY(7deg)}}
+@keyframes ny27-route-flow{to{stroke-dashoffset:-110}}
+@keyframes ny27-flight{0%,100%{left:25%;top:48%;transform:rotate(16deg)}50%{left:70%;top:31%;transform:rotate(-8deg)}}
+.ny27-world{position:relative;z-index:1;width:min(1480px,100%);margin:0 auto;padding:13px 0 9px;border-top:1px solid rgba(190,183,255,.14);border-bottom:1px solid rgba(190,183,255,.14)}
+.ny27-world-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ny27-world-heading>span{color:#aaa1e7;font:700 8px 'DM Mono',monospace;letter-spacing:1.5px}
+.ny27-world-heading>b{color:#e5e8fa;font-size:10px}
+.ny27-world-heading i{margin-left:8px;color:#75ebd0;font:700 8px 'DM Mono',monospace;font-style:normal}
+.ny27-clocks{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+.ny27-clock{display:grid;gap:3px;min-width:0;padding:8px 7px;border:1px solid rgba(255,255,255,.09);border-radius:9px;background:rgba(255,255,255,.035)}
+.ny27-clock>span{overflow:hidden;color:#c4c8df;font-size:8px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.ny27-clock>b{color:#fff;font:700 14px 'DM Mono',monospace}
+.ny27-clock>small{overflow:hidden;color:#7e8bab;font-size:7px;text-overflow:ellipsis;white-space:nowrap}
+.ny27-clock>i{color:#a6a3ce;font:600 6px 'DM Mono',monospace;font-style:normal;white-space:nowrap}
+.ny27-clock.is-2027{border-color:#7bdbcb55;background:linear-gradient(140deg,#247a7150,#fff0 75%)}
+.ny27-clock.is-2027>i{color:#75ebd0}
+.ny27-footer{display:flex;justify-content:space-between;gap:15px;padding-top:10px;color:#717e9f;font:700 7px 'DM Mono',monospace;letter-spacing:1.2px}
+.ny27-footer b{color:#b7a3ff}
+@media(max-width:1100px){
+ .ny27-main{grid-template-columns:minmax(270px,.9fr) minmax(320px,1fr);gap:20px}
+ .ny27-clocks{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .ny27-clock:last-child{display:none}
+ .ny27-globe-stage{min-height:390px}
+}
+@media(max-width:760px){
+ .ny27-overlay{padding:12px 13px calc(14px + env(safe-area-inset-bottom))}
+ .ny27-header{min-height:36px}
+ .ny27-brand{font-size:11px;letter-spacing:1.4px}
+ .ny27-brand>span{width:27px;height:27px}
+ .ny27-main{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:23px 0 16px}
+ .ny27-copy{order:1}
+ .ny27-overline{margin:15px 0 7px;font-size:8px}
+ .ny27-copy h1{font-size:clamp(58px,18vw,91px)}
+ .ny27-copy h1 span{margin-top:12px;font-size:10px}
+ .ny27-message{margin-top:13px;font-size:10px;line-height:1.6}
+ .ny27-countdown-wrap{margin-top:12px;padding:8px 11px}
+ .ny27-countdown-wrap>b{font-size:18px}
+ .ny27-actions{margin-top:13px}
+ .ny27-actions button{min-height:41px;flex:1;padding:0 9px;font-size:9px}
+ .ny27-globe-stage{order:2;min-height:245px;margin-top:5px}
+ .ny27-globe{width:min(69vw,280px)}
+ .ny27-globe-caption{bottom:0;font-size:6px}
+ .ny27-world{padding:10px 0 8px}
+ .ny27-world-heading{align-items:flex-start;flex-direction:column;gap:4px}
+ .ny27-world-heading>b{font-size:9px}
+ .ny27-clocks{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .ny27-clock{padding:7px}
+ .ny27-clock>b{font-size:13px}
+ .ny27-clock>i{font-size:6px}
+ .ny27-clock:last-child{display:grid}
+ .ny27-footer{font-size:6px}
+}
+@media(max-width:380px){
+ .ny27-copy h1{font-size:55px}
+ .ny27-globe-stage{min-height:215px}
+ .ny27-globe{width:68vw}
+ .ny27-actions{flex-direction:column;align-items:stretch}
+ .ny27-footer{font-size:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .ny27-firework,.ny27-globe,.ny27-routes path,.ny27-plane{animation:none!important}
+}
